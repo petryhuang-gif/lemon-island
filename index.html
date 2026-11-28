@@ -893,7 +893,24 @@ function chapOpen(c){return c===0||(state&&state.unlockAll)||chapDone(c-1);}
 function fresh(){return {v:1,tasks:{},log:[],speak:{},created:new Date().toISOString()};}
 var saveOK=true;
 function load(){try{var s=JSON.parse(localStorage.getItem(KEY)||"null");if(s&&s.v===1&&s.tasks)return s;}catch(e){}return fresh();}
-function save(){try{localStorage.setItem(KEY,JSON.stringify(state));saveOK=true;}catch(e){saveOK=false;}}
+function save(){try{state.savedAt=new Date().toISOString();localStorage.setItem(KEY,JSON.stringify(state));saveOK=localStorage.getItem(KEY)!==null;}catch(e){saveOK=false;}}
+var persisted=null;try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().then(function(v){persisted=v;}).catch(function(){});}catch(e){}
+function inFrame(){try{return window.top!==window.self;}catch(e){return true;}}
+function runMode(){if(inFrame())return "frame";if(navigator.standalone||(window.matchMedia&&window.matchMedia("(display-mode: standalone)").matches))return "app";return "tab";}
+function fmtT(x){if(!x)return "—";var d=new Date(x);return (d.getMonth()+1)+"/"+d.getDate()+" "+("0"+d.getHours()).slice(-2)+":"+("0"+d.getMinutes()).slice(-2);}
+function saveStatusHTML(){
+  if(inFrame())return '<div class="note" style="background:#ffe0e8">⚠️ 遊戲現在是嵌在別的網頁裡（例如 claude.ai），關掉就會清掉紀錄。請改用 <b>petryhuang-gif.github.io/lemon-island</b> 這個網址打開。</div>';
+  if(!saveOK)return '<div class="note" style="background:#ffe0e8">⚠️ 這個視窗不能存檔（可能是無痕瀏覽，或從 LINE 裡直接打開）。請用 Safari 一般模式打開。</div>';
+  return '';
+}
+function storageCheckHTML(){
+  var m=runMode(),mt={app:"主畫面 App（圖示打開）",tab:"Safari 分頁",frame:"嵌在別的網頁裡（會被清掉）"}[m];
+  var n=0;try{n=Object.keys(state.tasks||{}).length+((state.spell&&state.spell.sessions)||[]).length;}catch(e){}
+  return '<section class="panel"><h2>紀錄健檢</h2>'+
+   '<p style="margin:0">現在的打開方式：<b>'+mt+'</b>　網址：<b>'+esc(location.host+location.pathname)+'</b></p>'+
+   '<p style="margin:0">最後存檔：<b>'+fmtT(state.savedAt)+'</b>　可以存檔：<b>'+(saveOK?'是':'否')+'</b>　長期保存：<b>'+(persisted===true?'已開啟':(persisted===false?'未開啟':'不明'))+'</b>　紀錄筆數：<b>'+n+'</b></p>'+
+   '<p class="note" style="margin:0">iPad 上「主畫面圖示」和「Safari 分頁」的紀錄是<b>分開兩份</b>，互相看不到。請固定只用其中一種打開（建議主畫面圖示），不要混用。</p></section>';
+}
 var state=load();
 function doneCount(){var n=0;TASKS.forEach(function(t){if(state.tasks[t.id]&&state.tasks[t.id].done)n++});return n;}
 function firstOpen(){for(var i=0;i<TASKS.length;i++){if(!(state.tasks[TASKS[i].id]&&state.tasks[TASKS[i].id].done))return i;}return TASKS.length;}
@@ -1238,6 +1255,7 @@ function renderParent(){
   var json=JSON.stringify(state);
   app.innerHTML='<div class="topbar"><button class="btn small" data-act="home">← 首頁</button><span class="chip">家長區</span></div>'+
    '<div style="display:grid;gap:16px">'+
+   storageCheckHTML()+
    recordsPanelHTML()+
    mockParentHTML()+
    shopParentHTML()+
@@ -2015,8 +2033,8 @@ function renderHome(){
    (state.bigPrize?'<div class="bigprize">🏆 找回五顆守護星，就能得到：<b>'+esc(state.bigPrize)+'</b></div>':'')+
    '<div class="stats"><span class="chip">⭐ 守護星 '+CHAPTERS.filter(function(c,i){return i<5&&chapDone(i)}).length+' / 5</span><span class="chip">📍 已過關 '+dn+' / '+tot+'</span><span class="chip">⚡ 魔法能量 '+(state.energy||0)+'</span></div></div>'+
    mockBanner()+todayHTML()+schoolBanner()+islandHTML()+
-   (hasTTS?'':'<p class="note">這台裝置不能朗讀英文。聽力任務請家長點「家長看原文」唸給她聽。</p>')+
-   '<p class="foot">🌸 Cambridge A1 Movers 練習遊戲 · 原創練習題，不是劍橋官方試題 · 用字已對照劍橋官方 Starters / Movers 單字表<br><button class="parentlink" data-act="parent">家長區</button></p>'+
+   saveStatusHTML()+(hasTTS?'':'<p class="note">這台裝置不能朗讀英文。聽力任務請家長點「家長看原文」唸給她聽。</p>')+
+   '<p class="foot">🌸 Cambridge A1 Movers 練習遊戲 · 原創練習題，不是劍橋官方試題 · 用字已對照劍橋官方 Starters / Movers 單字表<br><span class="muted" style="font-size:12px">💾 最後存檔 '+fmtT(state.savedAt)+'</span><br><button class="parentlink" data-act="parent">家長區</button></p>'+
   '</section>';
 }
 function coverLine(){
@@ -2370,6 +2388,8 @@ app.addEventListener("keydown",function(e){
 
 function migrateState(){if(state.migr2)return;Object.keys(state.tasks).forEach(function(id){var r=state.tasks[id];if(r&&r.lastHints>=4)r.retry=true;});state.chapEndSeen=state.chapEndSeen||{};CHAPTERS.forEach(function(c,i){if(chapDone(i))state.chapEndSeen[c.id]=1;});state.migr2=1;save();}
 migrateState();
+save();
+if(window.addEventListener)window.addEventListener("pageshow",function(e){if(e.persisted){state=load();if(!spS&&!cur)renderHome();}});
 if(/test/.test(location.hash))window.__LI={st:function(){return state},cur:function(){return cur},sp:function(){return spS},READS:READS};
 if(!state.introSeen)renderIntro(0);else renderHome();
 })();
