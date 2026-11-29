@@ -1247,7 +1247,7 @@ function renderPinGate(msg){
 }
 function checkPin(){var i=document.getElementById("pinin"),v=(i&&i.value||"").trim();if(h32("lemon-pin:"+v,11)===PIN_CHECK){parentOK=true;renderParent();}else renderPinGate("密碼不對，再試一次。");}
 app.addEventListener("submit",function(e){if(e.target.getAttribute("data-form")==="pin"){e.preventDefault();checkPin();}});
-function renderParent(){
+function renderParent(){setTimeout(fillExport,0);
   if(typeof cancelArm==='undefined')cancelArm=null;
   setBg(null);
   resetArmed=false;
@@ -1256,6 +1256,7 @@ function renderParent(){
   app.innerHTML='<div class="topbar"><button class="btn small" data-act="home">← 首頁</button><span class="chip">家長區</span></div>'+
    '<div style="display:grid;gap:16px">'+
    storageCheckHTML()+
+   '<section class="panel"><h2>魔法能量調整</h2><p class="muted" style="margin:0">紀錄還原後能量不對，可以在這裡改成正確的數字。</p><div class="row"><input id="energyin" type="number" inputmode="numeric" min="0" value="'+(state.energy||0)+'" style="font-size:20px;width:120px;padding:6px;border-radius:12px;border:2px solid var(--line)"><button class="btn small" data-act="setenergy">設定</button><span id="energymsg" class="muted"></span></div></section>'+
    recordsPanelHTML()+
    mockParentHTML()+
    shopParentHTML()+
@@ -1276,10 +1277,11 @@ function renderParent(){
    '<section class="panel"><h2>備份進度</h2>'+
      '<p class="note">進度存在這台 iPad 的瀏覽器裡，可能會被清掉。每天做完任務都按一次「複製備份碼」，貼到備忘錄或 LINE 保存。</p>'+
      (saveOK?'':'<p class="note" style="background:#ffe0e8">注意：目前這個視窗無法存檔（可能是私密瀏覽）。請務必使用備份碼。</p>')+
-     '<textarea id="exportbox" readonly>'+esc(json)+'</textarea>'+
-     '<div class="row"><button class="btn small lav" data-act="copy">複製備份碼</button><span id="copymsg" class="muted"></span></div>'+
+     '<p class="muted" style="margin:0">最後備份：<b>'+fmtT(state.lastBackupAt)+'</b></p>'+
+     '<textarea id="exportbox" readonly></textarea>'+backupButtonsHTML()+
      '<h3 style="font-size:18px">從備份碼還原（會覆蓋這台的進度）</h3>'+
      '<textarea id="importbox" placeholder="把之前複製的備份碼貼在這裡"></textarea>'+
+     '<label class="muted" style="display:block">或選擇備份檔：<input type="file" id="importfile" accept=".txt,.json,text/plain"></label>'+
      '<div class="row"><button class="btn small" data-act="import">還原進度</button><span id="importmsg" class="muted"></span></div>'+
    '</section>'+
    '<section class="panel"><h2>重新開始</h2><p class="muted" style="margin:0">清除這台裝置上的所有進度與紀錄。建議先複製備份碼。</p>'+
@@ -2104,13 +2106,39 @@ function openTaskById(id){var r=findTask(id);if(!r)return;setChap(r.c);state.cha
 var pendingTask=null;
 function toast(m){var o=document.getElementById("toast");if(o)o.remove();o=document.createElement("div");o.id="toast";o.className="toast";o.textContent=m;document.body.appendChild(o);setTimeout(function(){if(o.parentNode)o.remove();},2600);}
 function missionTag(id){var r=state.tasks[id]||{},t=findTask(id).t;if(r.retry)return "再挑戰";if(!r.done&&isWeakTask(t))return "弱點挑戰";if(!r.done)return "新關卡";return "複習";}
+/* ---------- backup code: compressed, completeness-checked ---------- */
+function b64(u8){var s="",i;for(i=0;i<u8.length;i+=0x8000)s+=String.fromCharCode.apply(null,u8.subarray(i,i+0x8000));return btoa(s);}
+function unb64(t){var b=atob(t),u=new Uint8Array(b.length);for(var i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u;}
+function streamBytes(input,ts){return new Response(new Blob([input]).stream().pipeThrough(ts)).arrayBuffer().then(function(b){return new Uint8Array(b);});}
+function makeBackup(){var json=JSON.stringify(state);
+  if(window.CompressionStream){try{return streamBytes(new TextEncoder().encode(json),new CompressionStream("gzip")).then(function(u){return "LI2:"+b64(u)+":END";}).catch(function(){return json;});}catch(e){}}
+  return Promise.resolve(json);}
+function readBackup(text){text=String(text||"").trim();
+  var bad=function(m){return Promise.reject(new Error(m));};
+  var CUT="備份碼不完整，最後一段不見了。常見原因：LINE 一則訊息最多 1 萬字，太長會被截斷。請改用「下載備份檔」。";
+  if(text.indexOf("LI2:")===0){if(!/:END$/.test(text))return bad(CUT);
+    if(!window.DecompressionStream)return bad("這台裝置太舊，讀不了壓縮的備份碼。");
+    var u;try{u=unb64(text.slice(4,-4).replace(/\s+/g,""));}catch(e){return bad("備份碼有缺字或多了字，請重新複製。");}
+    return streamBytes(u,new DecompressionStream("gzip")).then(function(b){return JSON.parse(new TextDecoder().decode(b));}).catch(function(){throw new Error(CUT);}).then(chk);}
+  if(text.charAt(0)!=="{")return bad("這看起來不是冒險島的備份碼。");
+  try{return Promise.resolve(chk(JSON.parse(text)));}catch(e){return bad(e&&e.message&&e.message.indexOf("備份")===0?e.message:CUT);}
+  function chk(o){if(!o||o.v!==1||!o.tasks)throw new Error("這看起來不是冒險島的備份碼。");return o;}}
+function fillExport(){var box=document.getElementById("exportbox"),n=document.getElementById("exportlen");if(!box)return;box.value="產生中…";
+  makeBackup().then(function(c){box.value=c;if(n)n.textContent="共 "+c.length.toLocaleString()+" 字"+(c.length>9000?"（太長，LINE 可能會截斷，請用「下載備份檔」）":"");});}
+function backupFileName(){var d=new Date();return "冒險島備份-"+d.getFullYear()+("0"+(d.getMonth()+1)).slice(-2)+("0"+d.getDate()).slice(-2)+".txt";}
+function downloadBackup(msgEl){makeBackup().then(function(c){var name=backupFileName();
+  try{var f=new File([c],name,{type:"text/plain"});if(navigator.canShare&&navigator.canShare({files:[f]})){navigator.share({files:[f],title:name}).then(function(){if(msgEl)msgEl.textContent="已分享備份檔。";},function(){});state.lastBackupAt=nowISO();save();return;}}catch(e){}
+  var a=document.createElement("a");a.href=URL.createObjectURL(new Blob([c],{type:"text/plain"}));a.download=name;document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove();},1000);
+  state.lastBackupAt=nowISO();save();if(msgEl)msgEl.textContent="已下載："+name+"（在「檔案」App 的「下載項目」）";});}
+function restoreFrom(obj){state=obj;migrateState();if(state.daily&&state.daily.day===dayIdx()&&!Object.keys(state.daily.done||{}).length)state.daily=null;save();}
+function backupButtonsHTML(){return '<div class="row"><button class="btn small lav" data-act="copy">複製備份碼</button><button class="btn small lav" data-act="bkfile">💾 下載／分享備份檔</button><span id="copymsg" class="muted"></span></div><p class="muted" id="exportlen" style="margin:0"></p>';}
 function renderBackup(){
   setBg("home");stopSpeak();cur=null;spS=null;
   app.innerHTML='<div class="topbar"><button class="btn small" data-act="home">← 首頁</button></div>'+
    '<section class="panel" style="max-width:640px;margin:0 auto"><h2>📋 備份今天的紀錄（請爸媽來按）</h2>'+
-   '<p class="muted" style="margin:0">按「複製備份碼」，貼到備忘錄或 LINE 傳給自己。紀錄不見的時候，到家長區「還原」貼回來就好。</p>'+
-   '<textarea id="exportbox" readonly rows="4" style="width:100%;font-size:12px">'+esc(JSON.stringify(state))+'</textarea>'+
-   '<div class="row"><button class="btn main" data-act="copy">複製備份碼</button><span id="copymsg" class="muted"></span></div></section>';
+   '<p class="muted" style="margin:0">建議按「下載／分享備份檔」存到「檔案」或傳到 LINE（以檔案傳送，不會被截斷）。也可以複製備份碼貼到備忘錄。紀錄不見的時候，到家長區「還原」貼回來就好。</p>'+
+   '<textarea id="exportbox" readonly rows="4" style="width:100%;font-size:12px"></textarea>'+backupButtonsHTML()+'</section>';
+  fillExport();
 }
 function nextStep(){
   for(var c=0;c<CHAPTERS.length;c++){if(!chapOpen(c))break;var ts=CHAPTERS[c].tasks;for(var i=0;i<ts.length;i++){if(!(state.tasks[ts[i].id]&&state.tasks[ts[i].id].done))return {c:c,i:i,t:ts[i]};}}
@@ -2317,14 +2345,14 @@ app.addEventListener("click",function(e){
   if(act==="intronext"){renderIntro(introIdx+1);return;}
   if(act==="introprev"){renderIntro(Math.max(0,introIdx-1));return;}
   if(act==="introdone"){state.introSeen=1;save();renderHome();return;}
-  if(act==="viewother"){var vb=document.getElementById("viewbox"),vm=document.getElementById("viewmsg");try{var o=JSON.parse(vb.value.trim());if(!o||o.v!==1||!o.tasks)throw 0;renderOtherReport(o);}catch(err){if(vm)vm.textContent="備份碼格式不對，請確認有完整貼上。";}return;}
+  if(act==="viewother"){var vb=document.getElementById("viewbox"),vm=document.getElementById("viewmsg");readBackup(vb.value).then(renderOtherReport,function(err){if(vm)vm.textContent=err.message;});return;}
   if(act==="resetstory"){state.chapSeen={};save();renderParent();return;}
   if(act==="skiptrain"){state.skipTraining=!state.skipTraining;save();renderParent();return;}
   if(act==="unlock"){state.unlockAll=!state.unlockAll;save();renderParent();return;}
   if(act==="task"){var i=+el.getAttribute("data-i");if(canPlay(TASKS[i].id))renderTask(i);else toast(state.tasks[TASKS[i].id]&&state.tasks[TASKS[i].id].done&&missionToday().done[TASKS[i].id]?"這關今天做過了，明天再來！":"這關不是今天的任務。看首頁的任務清單喔！");return;}
   if(act==="next"){renderTask(Math.min(cur.i+1,TASKS.length-1));return;}
   if(act.indexOf("sp-")===0)return;
-  if(!cur&&["copy","import","reset"].indexOf(act)<0)return;
+  if(!cur&&["copy","import","reset","bkfile","setenergy"].indexOf(act)<0)return;
   var t=cur&&cur.t;
   switch(act){
     case "say":
@@ -2366,12 +2394,13 @@ app.addEventListener("click",function(e){
     case "copy":
       var box=document.getElementById("exportbox"),msg=document.getElementById("copymsg");
       var fallback=function(){box.focus();box.select();msg.textContent="已選取，請按「拷貝」。";};
-      try{if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(box.value).then(function(){msg.textContent="已複製，貼到備忘錄保存。";},fallback);}else fallback();}catch(err){fallback();}
+      try{if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(box.value).then(function(){state.lastBackupAt=nowISO();save();msg.textContent="已複製（"+box.value.length.toLocaleString()+" 字），貼到備忘錄保存。";},fallback);}else fallback();}catch(err){fallback();}
       break;
+    case "bkfile":downloadBackup(document.getElementById("copymsg"));break;
+    case "setenergy":var ev=parseInt((document.getElementById("energyin")||{}).value,10);if(ev>=0){state.energy=ev;save();document.getElementById("energymsg").textContent="已設定為 ⚡"+ev;}break;
     case "import":
       var im=document.getElementById("importbox"),m2=document.getElementById("importmsg");
-      try{var s=JSON.parse(im.value.trim());if(!s||s.v!==1||!s.tasks)throw 0;state=s;migrateState();if(state.daily&&state.daily.day===dayIdx()&&!Object.keys(state.daily.done||{}).length)state.daily=null;save();m2.textContent="已還原。";setTimeout(renderParent,600);}
-      catch(err){m2.textContent="備份碼格式不對，請確認有完整貼上。";}
+      readBackup(im.value).then(function(o){restoreFrom(o);m2.textContent="已還原。";setTimeout(renderParent,600);},function(err){m2.textContent=err.message;});
       break;
     case "reset":
       if(!resetArmed){resetArmed=true;el.textContent="確定要清除？再按一次";el.classList.add("main");}
@@ -2380,6 +2409,7 @@ app.addEventListener("click",function(e){
   }
 });
 app.addEventListener("change",function(e){
+  if(e.target&&e.target.id==="importfile"&&e.target.files&&e.target.files[0]){var m3=document.getElementById("importmsg");e.target.files[0].text().then(readBackup).then(function(o){restoreFrom(o);if(m3)m3.textContent="已從檔案還原。";setTimeout(renderParent,600);},function(err){if(m3)m3.textContent=err.message;});return;}
   if(e.target&&e.target.id==="voicesel"){var uri=e.target.value;var v=(speechSynthesis.getVoices()||[]).filter(function(x){return x.voiceURI===uri})[0];if(v){voice=v;state.voiceURI=uri;save();renderParent();speak("Hello, Lemon. Listen carefully.");}}
 });
 app.addEventListener("keydown",function(e){
