@@ -1309,7 +1309,7 @@ function pickWords(n){
   var due=POOL.filter(function(w){var r=s.words[w[0]];return r&&r.due<=today;}).sort(function(a,b){return s.words[a[0]].box-s.words[b[0]].box;});
   var out=due.slice(0,Math.min(n,3));
   if(out.length<n){
-    var wk=teacherWeek(),mv0=SPELLM.filter(function(w){return !s.words[w[0]];}),mv=mv0.filter(function(w){return inWeek(w[0],wk)}).concat(mv0.filter(function(w){return !inWeek(w[0],wk)})),st=WORDS.filter(function(w){return w[2]==="S"&&!s.words[w[0]];});
+    var wk=teacherWeek(),mv0=SPELLM.filter(function(w){return !s.words[w[0]];}),mv=byWeek(mv0,function(w){return w[0];}),st=WORDS.filter(function(w){return w[2]==="S"&&!s.words[w[0]];});
     out=out.concat(mv.concat(st).slice(0,n-out.length));
   }
   if(out.length<n){out=out.concat(due.slice(out.length,n));}
@@ -1333,7 +1333,7 @@ function startSpell(){
   var items=[];
   pickLetters(lettersNeeded()).forEach(function(L){items.push({k:"letter",a:L});});
   var rl=pickRec();if(rl.length)items.push({k:"rec",list:rl,j:0});
-  pickWords(4).forEach(function(w){items.push({k:"word",a:w[0],e:w[1],lv:w[2]});});
+  pickWords(6).forEach(function(w){items.push({k:"word",a:w[0],e:w[1],lv:w[2]});});
   pickNames(1).forEach(function(nm){items.push({k:"name",a:nm});});
   var bk=bigKind();
   if(bk==="dialog")items.push({k:"dialog",d:pickLeast(DIALOGS,"dlg")});
@@ -1609,6 +1609,13 @@ var TSCHED=[
 ];
 function teacherWeek(){var t=dayIdx();for(var i=0;i<TSCHED.length;i++){var d=TSCHED[i].due,di=Math.floor(Date.UTC(d[0],d[1]-1,d[2])/864e5);if(t<=di)return TSCHED[i];}return null;}
 function inWeek(w,wk){wk=wk||teacherWeek();if(!wk)return false;var lw=String(w).toLowerCase();return wk.letters.indexOf(lw.charAt(0))>=0||(" "+wk.words+" ").indexOf(" "+lw+" ")>=0;}
+/* 0＝本週老師進度、1＝前面已過的週（補進度）、2＝其他 */
+function weekRank(w){var t=dayIdx(),cur=teacherWeek();if(cur&&inWeek(w,cur))return 0;
+  for(var i=0;i<TSCHED.length;i++){var d=TSCHED[i].due,di=Math.floor(Date.UTC(d[0],d[1]-1,d[2])/864e5);if(di<t&&inWeek(w,TSCHED[i]))return 1;}return 2;}
+/* 新字排序：每 2 個本週字插 1 個前面週還沒學的字，本週字用完再補其他 */
+function byWeek(arr,key){var g=[[],[],[]];arr.forEach(function(x){g[weekRank(key(x))].push(x);});
+  var out=[],a=g[0],b=g[1],i=0,j=0;while(i<a.length||j<b.length){for(var k=0;k<2&&i<a.length;k++)out.push(a[i++]);if(j<b.length)out.push(b[j++]);}
+  return out.concat(g[2]);}
 function weekLabel(wk){wk=wk||teacherWeek();return wk?wk.topic+"＋"+wk.letters.toUpperCase().split("").join("、")+" 開頭的字":"";}
 function vEmoji(w){for(var i=0;i<WORDS.length;i++)if(WORDS[i][0]===w)return WORDS[i][1];return null;}
 var SPELLM=VOCAB.filter(function(v){return v.pr;}).map(function(v){return [v.w,vEmoji(v.w.toLowerCase())||v.zh,"M"];});
@@ -1618,7 +1625,7 @@ function pickRec(){
   var s=sp3(),today=dayIdx();
   var due=VOCAB.filter(function(v){var r=s.rec[v.w];return r&&r.due<=today;}).sort(function(a,b){return s.rec[a.w].box-s.rec[b.w].box;}).slice(0,8);
   var wk=teacherWeek(),freshAll=VOCAB.filter(function(v){return !s.rec[v.w];});
-  var fresh=freshAll.filter(function(v){return inWeek(v.w,wk)}).concat(freshAll.filter(function(v){return !inWeek(v.w,wk)})).slice(0,10);
+  var fresh=byWeek(freshAll,function(v){return v.w;}).slice(0,10);
   var list=due.concat(fresh);
   for(var i=list.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var x=list[i];list[i]=list[j];list[j]=x;}
   return list.map(function(v){
@@ -1635,7 +1642,7 @@ function renderRec(){
   var opts=q[2].map(function(o){var c="choice";if(it.ans!=null){if(o===q[1])c+=" sel";else if(o===it.ans)c+=" bad";}return '<button class="'+c+'" data-act="sp-rec" data-v="'+esc(o)+'"'+(it.ans!=null?' disabled':'')+'>'+esc(o)+'</button>';}).join("");
   app.innerHTML='<div class="topbar"><button class="btn small" data-act="home">← 首頁</button><span class="chip">'+spLabel()+(spS.i+1)+' / '+n+'</span></div>'+
    '<div class="progress" style="margin:0 auto 16px"><i style="width:'+(spS.i/n*100)+'%"></i></div>'+
-   '<section class="card spellcard"><p class="chip">認單字 '+(it.j+1)+' / '+it.list.length+(inWeek(q[0])?'　📘 本週老師進度':'（Movers 單字）')+'</p>'+
+   '<section class="card spellcard"><p class="chip">認單字 '+(it.j+1)+' / '+it.list.length+(inWeek(q[0])?'　📘 本週老師進度':(weekRank(q[0])===1?'　📗 補前面的進度':'（Movers 單字）'))+'</p>'+
    '<div class="answord" style="font-size:44px">'+esc(q[0])+'</div>'+
    '<div class="row" style="justify-content:center"><button class="btn lav small" data-act="sp-say">🔊 聽發音</button></div>'+
    '<p class="prompt" style="text-align:center">這個字是什麼意思？</p><div class="choices" style="display:grid;gap:10px;width:100%">'+opts+'</div>'+
