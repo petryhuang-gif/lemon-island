@@ -1210,6 +1210,26 @@ function renderEnd(){
 }
 
 var resetArmed=false;
+/* ---------- 遊玩時間：兩次操作間隔 3 分鐘內才算在玩 ---------- */
+var lastAct=0,lastPlaySave=0;
+function playTick(){var n=Date.now();if(lastAct&&n-lastAct<180000){var k=String(dayIdx());if(!state.play)state.play={};state.play[k]=(state.play[k]||0)+Math.round((n-lastAct)/1000);
+  var ks=Object.keys(state.play);if(ks.length>60){ks.sort(function(a,b){return a-b;}).slice(0,ks.length-60).forEach(function(x){delete state.play[x];});}
+  if(n-lastPlaySave>15000){lastPlaySave=n;save();}}lastAct=n;}
+if(document.addEventListener){["pointerdown","keydown"].forEach(function(ev){document.addEventListener(ev,playTick,true);});
+  document.addEventListener("visibilitychange",function(){if(document.hidden){playTick();lastAct=0;save();}});}
+function playtimeHTML(){
+  var pl=state.play||{},t=dayIdx(),rows="",wkMin=0,wkDays=0,mx=1,i,k,seen={};
+  var di=function(iso){var d=new Date(iso);return String(Math.floor((d.getTime()-d.getTimezoneOffset()*60000)/864e5));};
+  (state.log||[]).forEach(function(x){seen[di(x.at)]=1;});((state.spell&&state.spell.sessions)||[]).forEach(function(x){seen[di(x.at)]=1;});(state.mocks||[]).forEach(function(x){seen[di(x.at)]=1;});
+  for(i=0;i<14;i++){k=String(t-i);mx=Math.max(mx,pl[k]||0);}
+  for(i=0;i<14;i++){k=String(t-i);var sec=pl[k]||0,m=Math.round(sec/60),old=!sec&&seen[k];if(i<7&&(sec>=60||old)){wkMin+=m;wkDays++;}
+    var d=new Date((t-i)*864e5),lab=(d.getUTCMonth()+1)+"/"+d.getUTCDate()+"（"+"日一二三四五六".charAt(d.getUTCDay())+"）";
+    rows+='<tr><td>'+lab+'</td><td>'+(sec>=60?m+' 分鐘':(sec>0?'不到 1 分鐘':(old?'有玩（當時還沒計時）':'—')))+'</td><td><span class="mbar" style="width:160px"><i style="width:'+Math.round(sec/mx*100)+'%"></i></span></td></tr>';}
+  return '<section class="panel"><h2>每天遊玩時間</h2>'+
+   '<p style="margin:0">最近 7 天：玩了 <b>'+wkDays+' 天</b>，有計時的共 <b>'+wkMin+' 分鐘</b>。</p>'+
+   '<p class="muted" style="margin:0">只算實際在操作的時間：停超過 3 分鐘沒動就不算。2026/12/6 起開始記錄。</p>'+
+   '<div class="tablewrap"><table><tbody>'+rows+'</tbody></table></div></section>';
+}
 function recordsPanelHTML(){
   var rateTxt={3:"完整清楚",2:"部分",1:"需多練"};
   var rows=[];CHAPTERS.forEach(function(ch,ci){rows.push('<tr><th colspan="6">'+ch.name+'｜'+esc(ch.title)+'</th></tr>');rows=rows.concat(ch.tasks.map(function(t,i){
@@ -1228,7 +1248,7 @@ function recordsPanelHTML(){
 }
 function renderOtherReport(other){
   var mine=state;state=other;var html;
-  try{html=recordsPanelHTML()+mockParentHTML()+spellParentHTML();}finally{state=mine;}
+  try{html=playtimeHTML()+recordsPanelHTML()+mockParentHTML()+spellParentHTML();}finally{state=mine;}
   app.innerHTML='<div class="topbar"><button class="btn small" data-act="parent">← 回家長區</button><span class="chip">別台裝置的紀錄（只供查看）</span></div>'+
    '<p class="note">這是從備份碼讀出來的報表，不會改到這台裝置的進度。</p>'+
    '<div style="display:grid;gap:16px">'+html+'</div>';
@@ -1255,6 +1275,7 @@ function renderParent(){setTimeout(fillExport,0);
   var json=JSON.stringify(state);
   app.innerHTML='<div class="topbar"><button class="btn small" data-act="home">← 首頁</button><span class="chip">家長區</span></div>'+
    '<div style="display:grid;gap:16px">'+
+   playtimeHTML()+
    storageCheckHTML()+
    '<section class="panel"><h2>魔法能量調整</h2><p class="muted" style="margin:0">紀錄還原後能量不對，可以在這裡改成正確的數字。</p><div class="row"><input id="energyin" type="number" inputmode="numeric" min="0" value="'+(state.energy||0)+'" style="font-size:20px;width:120px;padding:6px;border-radius:12px;border:2px solid var(--line)"><button class="btn small" data-act="setenergy">設定</button><span id="energymsg" class="muted"></span></div></section>'+
    recordsPanelHTML()+
