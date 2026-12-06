@@ -1214,9 +1214,11 @@ var resetArmed=false;
 var lastAct=0,lastPlaySave=0;
 function playTick(){var n=Date.now();if(lastAct&&n-lastAct<180000){var k=String(dayIdx());if(!state.play)state.play={};state.play[k]=(state.play[k]||0)+Math.round((n-lastAct)/1000);
   var ks=Object.keys(state.play);if(ks.length>60){ks.sort(function(a,b){return a-b;}).slice(0,ks.length-60).forEach(function(x){delete state.play[x];});}
-  if(n-lastPlaySave>15000){lastPlaySave=n;save();}}lastAct=n;}
+  if(n-lastPlaySave>15000){lastPlaySave=n;savePlay();}}lastAct=n;}
+/* 只把遊玩時間寫回存檔，不用畫面上的舊資料蓋掉別頁（例如學校單字）剛存的東西 */
+function savePlay(){try{var o=JSON.parse(localStorage.getItem(KEY)||'null');if(o&&o.v===1){o.play=state.play;localStorage.setItem(KEY,JSON.stringify(o));}}catch(e){}}
 if(document.addEventListener){["pointerdown","keydown"].forEach(function(ev){document.addEventListener(ev,playTick,true);});
-  document.addEventListener("visibilitychange",function(){if(document.hidden){playTick();lastAct=0;save();}});}
+  document.addEventListener("visibilitychange",function(){if(document.hidden){playTick();lastAct=0;savePlay();}});}
 function playtimeHTML(){
   var pl=state.play||{},t=dayIdx(),rows="",wkMin=0,wkDays=0,mx=1,i,k,seen={};
   var di=function(iso){var d=new Date(iso);return String(Math.floor((d.getTime()-d.getTimezoneOffset()*60000)/864e5));};
