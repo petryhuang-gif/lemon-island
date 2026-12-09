@@ -137,6 +137,12 @@ const KEY='lemon-school-v1',ISLAND='lemon-island-ch1-v1';
 let S={qwk:12,wr:{},wc:{},en:{},pend:0};
 try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s)S=Object.assign(S,s)}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+/* 遊玩時間：兩次操作間隔 3 分鐘內才累計，按天記在 S.play（給冒險島家長區看） */
+let lastAct=0,lastPS=0;const dIdx=()=>{const d=new Date();return Math.floor((d.getTime()-d.getTimezoneOffset()*60000)/864e5)};
+function playTick(){const n=Date.now();if(lastAct&&n-lastAct<180000){const k=String(dIdx());S.play=S.play||{};S.play[k]=(S.play[k]||0)+Math.round((n-lastAct)/1000);
+  const ks=Object.keys(S.play);if(ks.length>60)ks.sort((a,b)=>a-b).slice(0,ks.length-60).forEach(x=>delete S.play[x]);if(n-lastPS>15000){lastPS=n;save()}}lastAct=n}
+['pointerdown','keydown'].forEach(ev=>document.addEventListener(ev,playTick,true));
+document.addEventListener('visibilitychange',()=>{if(document.hidden){playTick();lastAct=0;save()}});
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
