@@ -94,6 +94,19 @@ button:focus-visible{outline:4px solid var(--yel);outline-offset:3px}
 .qbtn{display:flex;gap:10px;flex-wrap:wrap}.qbtn .big{font-size:22px;padding:8px 20px}.big.alt2{background:#4361ee;box-shadow:0 6px 0 #2a3aa8}
 .tag{background:var(--yel);color:#3b2a00;border-radius:999px;padding:0 10px;font-size:14px;font-weight:800}
 .lnw{text-align:center;font:800 clamp(48px,10vw,76px)/1.1 'Baloo 2';margin-top:6px;letter-spacing:2px}.lnz{text-align:center;font-size:26px;font-weight:800;margin-bottom:14px;opacity:.9}
+.hub{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}.hub .big{font-size:22px;padding:10px 12px}
+.big.alt3{background:#7d4cdb;box-shadow:0 6px 0 #5a33a8}.big.alt4{background:#ff4d6d;box-shadow:0 6px 0 #c22f4c}.big.sm{font-size:20px;padding:6px 18px;min-height:52px}
+.big[disabled]{background:#ffffff26;box-shadow:none;color:#ffffffaa;font-size:16px}
+.shoplist{display:grid;gap:10px}.item{display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--bg2);border-radius:20px;padding:12px 14px}
+.item b{display:block;font-size:19px}.item .cost{color:var(--yel);font-weight:800}.item.lock{opacity:.75}
+.pinbox{position:fixed;inset:0;background:#000a;display:none;place-items:center;z-index:20;padding:16px}.pinbox.on{display:grid}
+.pincard{background:var(--bg2);border-radius:24px;padding:20px;width:min(360px,100%);display:grid;gap:10px}
+.pincard input{font:800 32px 'Baloo 2';text-align:center;letter-spacing:12px;border-radius:14px;border:0;padding:8px;min-height:56px}
+.mq{font:800 clamp(20px,4.5vw,28px)/1.25 'Baloo 2'}.mz{font-size:16px;opacity:.85}
+.mo{text-align:left;font-size:22px;min-height:64px}.ot{display:block;font:800 22px/1.2 'Baloo 2'}.oz{display:block;font-size:14px;opacity:.75;font-weight:500}
+.many{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;align-items:center;max-height:100%}.many img{width:64px;height:64px;object-fit:contain}
+.emo{font-size:110px;line-height:1}
+@media(max-width:600px){.hub{grid-template-columns:1fr}.mo .ot{font-size:19px}.many img{width:48px;height:48px}.item b{font-size:17px}}
 .hint{opacity:.8;font-size:16px;text-align:center;margin:8px 0 0}
 .result{text-align:center;padding-top:6vh}
 .result .bigst{font-size:72px;color:var(--yel);letter-spacing:8px}
@@ -119,6 +132,7 @@ button:focus-visible{outline:4px solid var(--yel);outline-offset:3px}
     <svg class="rocket" id="rocketHome" viewBox="0 0 120 200" aria-hidden="true"></svg>
   </div>
   <div class="quiz"><div><b class="zh">本週小考</b> <select id="qwk" aria-label="本週小考週次"></select> <select id="qday" aria-label="星期幾的小考"></select><div class="zh" style="font-size:15px;opacity:.85">每週由爸媽改週次・星期會自動對到今天</div></div><div class="qbtn"><button class="big" id="goQuiz">小考特訓</button><button class="big alt2" id="goFinal">期末總複習 W9–16</button></div></div>
+  <div class="hub"><button class="big alt3" id="goExam">🏆 期末特訓</button><button class="big alt4" id="goShop">🎁 獎勵商店 <span id="ptsHome"></span></button></div>
   <div class="top" style="margin-top:14px"><span class="pill" id="totalSt"></span><span class="pill">選一顆星球出發</span></div>
   <div class="planets" id="planets"></div>
 </section>
@@ -143,6 +157,24 @@ button:focus-visible{outline:4px solid var(--yel);outline-offset:3px}
   <div class="row"><button class="ghost" id="lnSay" style="min-height:64px;font-size:22px">🔊 再聽一次</button><button class="big" id="lnNext"></button></div>
 </section>
 
+<section id="exam" class="screen">
+  <div class="top"><button class="ghost" data-go="home">← 回地圖</button><span class="pill">12/29 Reading・12/30 Science・12/31 Grammar</span></div>
+  <h2>🏆 期末特訓</h2>
+  <p class="zh" style="margin:0 0 6px;opacity:.85">每關 8 題，看圖聽題目，選對的答案。每天前兩次玩，點數加倍！</p>
+  <div class="modes" id="examList"></div>
+  <p class="zh" style="font-size:14px;opacity:.7;margin-top:14px">故事題是照繪本一般版本出的，細節以課本為準。</p>
+</section>
+
+<section id="shop" class="screen">
+  <div class="top"><button class="ghost" data-go="home">← 回地圖</button><span class="pill" id="shopPts"></span></div>
+  <h2>🎁 獎勵商店</h2>
+  <p class="zh" id="shopMsg" style="margin:0 0 8px;color:var(--yel);font-weight:800;min-height:1.4em"></p>
+  <div class="shoplist" id="shopList"></div>
+  <h2 style="font-size:20px;margin-top:20px">換過的獎勵</h2>
+  <ul class="zh" id="shopLog" style="margin:0;padding-left:20px;opacity:.85"></ul>
+  <button class="ghost" id="pinChange" style="margin-top:18px">爸媽：改密碼</button>
+</section>
+
 <section id="done" class="screen">
   <div class="result">
     <svg class="rocket" id="rocketDone" viewBox="0 0 120 200" aria-hidden="true"></svg>
@@ -154,6 +186,7 @@ button:focus-visible{outline:4px solid var(--yel);outline-offset:3px}
 </section>
 
 </div>
+<div class="pinbox" id="pinBox"><form class="pincard" id="pinForm"><b class="zh" id="pinT"></b><input id="pinIn" type="password" inputmode="numeric" maxlength="4" autocomplete="off" aria-label="密碼"><div class="zh" id="pinMsg" style="color:var(--red);min-height:1.3em;font-weight:800"></div><div class="row" style="margin-top:6px"><button class="big sm" type="submit">確定</button><button class="ghost" type="button" id="pinNo">取消</button></div></form></div>
 <div class="toast" id="toast"><div class="en" id="tEn"></div><div class="z" id="tZh"></div></div>
 
 <script>
@@ -170,8 +203,9 @@ const MODES=[
  {id:'fill',name:'補字母',desc:'跟小考一樣：把缺的字母補上',c:'#3ddc84',ic:'D'}];
 const MAXW=MODES.length*3;
 const KEY='aliang-rocket-v1';
-let S={st:{},bonus:{},wr:{},wc:{},qwk:12};
+let S={st:{},bonus:{},wr:{},wc:{},qwk:12,pin:'0000',log:[],dc:{}};
 try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s&&s.st)S=Object.assign(S,s)}catch(e){}
+if(typeof S.pts!=='number')S.pts=[...Object.values(S.st),...Object.values(S.bonus)].reduce((a,b)=>a+b,0);
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -199,7 +233,7 @@ function home(){
   const t=total(),li=level(),nx=LV[li+1];
   $('lvl').textContent=`${LV[li][0]}`+(nx?`｜再 ${nx[1]-t} 顆星升級成${nx[0]}`:'｜最高等級！');
   $('fuel').style.width=(nx?((t-LV[li][1])/(nx[1]-LV[li][1])*100):100)+'%';
-  $('totalSt').textContent=`★ ${t}`;
+  $('totalSt').textContent=`★ ${t}`;$('ptsHome').textContent=`🪙${S.pts}`;
   drawRocket($('rocketHome'));$('qwk').value=S.qwk;$('qday').value=QDAY;$('goQuiz').textContent=`今天的小考（${words(S.qwk).filter(w=>w.d.includes(QDAY)).length} 個字）`;
   $('planets').innerHTML=WEEKS.map((w,i)=>{const s=MODES.reduce((a,m)=>a+(S.st[w+m.id]||0),0);
     return `<button class="planet" data-wk="${w}"><span class="ball" style="background:${PCOL[i%10]}"></span><b>Week ${w}</b>${w===S.qwk?'<span class="tag zh">本週小考</span>':''}<span class="zh" style="font-size:15px">${PNAME[i%10]}</span><span class="st" style="font-size:16px">★ ${s}/${MAXW}</span></button>`}).join('');
@@ -254,7 +288,7 @@ function question(){
   }
 }
 $('stage').addEventListener('click',e=>{
-  if(!G||G.lock||G.mode==='memory')return;
+  if(!G||G.lock||G.mode==='memory'||G.mode==='mcq')return;
   const b=e.target.closest('[data-k]');if(!b)return;const k=+b.dataset.k,o=G.opts[k],w=G.q[G.i];
   if(G.mode==='boss'&&G.sel!==k){G.sel=k;document.querySelectorAll('.opt').forEach(x=>x.classList.toggle('sel',x===b));say(o.en);return}
   if(o===w){G.lock=true;b.classList.add('ok');beep(true);say(w.en);toast(w);G.res[G.i]=G.tries?0:1;
@@ -264,7 +298,7 @@ $('stage').addEventListener('click',e=>{
     if(G.tries>=2){G.lock=true;G.res[G.i]=0;const r=document.querySelector(`[data-k="${G.opts.indexOf(w)}"]`);r.classList.add('ok');say(w.en);toast(w,1800);setTimeout(next,2000)}
     else if(G.mode==='listen')setTimeout(()=>say(w.en),500)}
 });
-function next(){G.i++;if(G.i>=G.n)finish();else if(G.mode==='fill')fill();else question()}
+function next(){G.i++;if(G.i>=G.n)finish();else if(G.mode==='fill')fill();else if(G.mode==='mcq')mcq();else question()}
 function blanks(en){const pos=[...en].map((c,i)=>/[a-z]/i.test(c)?i:-1).filter(i=>i>=0);const n=Math.max(1,Math.round(pos.length*.4));return new Set(shuf(pos).slice(0,n))}
 function fill(){prog();const w=G.q[G.i];G.tries=0;G.lock=false;G.hole=blanks(w.en);G.need=[...G.hole].sort((a,b)=>a-b);G.got=0;
   const miss=G.need.map(i=>w.en[i].toLowerCase());const pool='abcdefghijklmnopqrstuvwxyz'.split('').filter(c=>!miss.includes(c));G.keys=shuf([...miss,...shuf(pool).slice(0,Math.max(3,6-miss.length))]);
@@ -294,21 +328,137 @@ function finish(){
   const lim=G.mode==='memory'?[4,8]:G.mode==='fill'?[2,5]:[1,3];
   const st=G.miss<=lim[0]?3:G.miss<=lim[1]?2:1;
   const before=level(),bag=cur.special?S.bonus:S.st,key=cur.special?today()+cur.special:cur.wk+G.mode,old=bag[key]||0;
-  if(st>old){bag[key]=st;save()}
+  if(st>old){bag[key]=st}
+  const dk=today()+'#'+(cur.special||'n');for(const k in S.dc)if(!k.startsWith(today()+'#'))delete S.dc[k];S.dc[dk]=(S.dc[dk]||0)+1;
+  const dbl=!!cur.special&&S.dc[dk]<=2,gain=st*(dbl?2:1);S.pts+=gain;save();
   go('done');drawRocket($('rocketDone'));
   $('doneT').textContent=st===3?'太厲害了！':st===2?'很棒喔！':'完成任務！';
   $('doneSt').innerHTML=starStr(st);
   const up=level()>before;
-  $('doneMsg').textContent=(st>old?`火箭加了 ${st-old} 顆星的油！`:'再挑戰看看，拿更多星星！')+(up?` 火箭升級成「${LV[level()][0]}」了！`:'');
+  $('doneMsg').textContent=`得到 🪙${gain} 點${dbl?'（今天前兩次，加倍！）':''}，現在共 ${S.pts} 點。`+(st>old?`火箭加了 ${st-old} 顆星的油！`:'')+(up?` 火箭升級成「${LV[level()][0]}」了！`:'');
   const r=$('rocketDone');r.classList.remove('fly');if(st===3){void r.offsetWidth;setTimeout(()=>r.classList.add('fly'),700)}
 }
-$('again').onclick=()=>cur.special?startSpecial(cur.special):start(cur.mode);
-$('back2').onclick=()=>go(cur.special?'home':'week');
+$('again').onclick=()=>cur.special&&cur.special.startsWith('exam-')?startExam(cur.special.slice(5)):cur.special?startSpecial(cur.special):start(cur.mode);
+$('back2').onclick=()=>cur.special&&cur.special.startsWith('exam-')?examMenu():go(cur.special?'home':'week');
 $('goQuiz').onclick=()=>learnFirst();$('goFinal').onclick=()=>startSpecial('final');
 $('qwk').innerHTML=WEEKS.map(w=>`<option value="${w}">Week ${w}</option>`).join('');
 $('qwk').onchange=e=>{S.qwk=+e.target.value;save();home()};
 $('qday').innerHTML=[1,2,3,4,5].map(d=>`<option value="${d}">星期${DAYN[d]}</option>`).join('');
 $('qday').onchange=e=>{QDAY=+e.target.value;home()};
+/* ===== 期末特訓 ===== */
+const ALLW={};WEEKS.forEach(wk=>words(wk).forEach(w=>{if(!ALLW[w.en.toLowerCase()]&&w.img)ALLW[w.en.toLowerCase()]=w}));
+const IMGW=en=>ALLW[en.toLowerCase()];
+const picOf=en=>{const w=IMGW(en);return w?imgTag(w):`<div class="alt">${esc(en)}</div>`};
+const O=(t,z)=>({t,z});
+const mk=(q,zh,pic,right,wrongs)=>{const opts=shuf([right,...wrongs]);return {q,zh,pic,opts,a:opts.indexOf(right)}};
+const pick=a=>a[Math.random()*a.length|0];
+const SCI_LIVING=['pigeon','hare','buffalo','baboon','manta ray','crocodile','potted plant','flower'];
+const SCI_NONLIVING=['bench','fountain','marble','ball','balloon','car','robot','teddy bear','bottle','kite','truck','doll'];
+const SCI_HOME={'manta ray':['water','水裡'],hare:['land','陸地'],buffalo:['land','陸地'],baboon:['land','陸地'],pigeon:['sky','天空']};
+const SCI_MOVE={hare:['hop','跳'],pigeon:['fly','飛'],'manta ray':['swim','游泳'],buffalo:['walk','走路']};
+const SCI_MADE=[['tyre','rubber','橡膠'],['T-shirt','cloth','布'],['window','glass','玻璃'],['wood','wood','木頭'],['paper','paper','紙'],['bottle','plastic','塑膠']];
+const SCI_SHAPE=[['rectangle','長方形'],['square','正方形'],['triangle','三角形'],['circle','圓形']];
+function sciQ(){
+  const t=pick(['life','life','home','move','made','shape','feel','part','grow']);
+  if(t==='life'){const live=Math.random()<.5,en=pick(live?SCI_LIVING:SCI_NONLIVING);
+    return mk('Is it a living thing or a non-living thing?','這是生物還是非生物？',picOf(en),live?O('living thing','生物'):O('non-living thing','非生物'),[live?O('non-living thing','非生物'):O('living thing','生物')])}
+  if(t==='home'){const en=pick(Object.keys(SCI_HOME)),[a,z]=SCI_HOME[en];const all=[['land','陸地'],['water','水裡'],['sky','天空']];
+    return mk(`Where does the ${en} live?`,`${IMGW(en)?IMGW(en).zh:en}住在哪裡？`,picOf(en),O(a,z),all.filter(x=>x[0]!==a).map(x=>O(...x)))}
+  if(t==='move'){const en=pick(Object.keys(SCI_MOVE)),[a,z]=SCI_MOVE[en];const all=[['hop','跳'],['fly','飛'],['swim','游泳'],['walk','走路']];
+    return mk(`How does the ${en} move?`,`${IMGW(en)?IMGW(en).zh:en}怎麼移動？`,picOf(en),O(a,z),shuf(all.filter(x=>x[0]!==a)).slice(0,2).map(x=>O(...x)))}
+  if(t==='made'){const [en,a,z]=pick(SCI_MADE);const all=SCI_MADE.filter(x=>x[1]!==a);
+    return mk(`What is it made of?`,'它是用什麼做的？',picOf(en),O(a,z),shuf(all).slice(0,2).map(x=>O(x[1],x[2])))}
+  if(t==='shape'){const [a,z]=pick(SCI_SHAPE);
+    return mk('What shape is it?','這是什麼形狀？',picOf(a),O(a,z),shuf(SCI_SHAPE.filter(x=>x[0]!==a)).slice(0,2).map(x=>O(...x)))}
+  if(t==='feel'){const a=pick(['rough','smooth']);
+    return mk('Is it rough or smooth?','摸起來粗粗的還是滑滑的？',picOf(a),a==='rough'?O('rough','粗糙的'):O('smooth','光滑的'),[a==='rough'?O('smooth','光滑的'):O('rough','粗糙的')])}
+  if(t==='part'){const fish=Math.random()<.5;
+    return mk(fish?'Which part helps a fish swim?':'Which part helps a bird fly?',fish?'魚用身體的哪個部分游泳？':'鳥用身體的哪個部分飛？',picOf(fish?'fin':'wing'),fish?O('fin','鰭'):O('wing','翅膀'),[fish?O('wing','翅膀'):O('fin','鰭'),O('hat','帽子')])}
+  const live=Math.random()<.5,en=pick(live?['hare','pigeon','buffalo','flower']:['robot','teddy bear','car','bench']);
+  return mk(`Can the ${en} grow?`,`${IMGW(en)?IMGW(en).zh:en}會長大嗎？`,picOf(en),live?O('Yes, it can.','會'):O('No, it can\u2019t.','不會'),[live?O('No, it can\u2019t.','不會'):O('Yes, it can.','會')])
+}
+const TOYS=['ball','balloon','car','doll','kite','robot','teddy bear','truck','hat','T-shirt'];
+const HE=['father','brother','grandpa'],SHE=['mother','sister','grandma'];
+const NUMW=['','one','two','three','four','five','six','seven','eight','nine','ten'];
+const FEEL=[['happy','開心','😄'],['sad','難過','😢'],['angry','生氣','😠'],['tired','累','😪']];
+const ROOMS=[['kitchen','廚房'],['bedroom','臥室'],['bathroom','浴室'],['living room','客廳']];
+const an=w=>/^[aeiou]/i.test(w)?'an':'a';
+function gramQ(){
+  const t=pick(['isit','isit','what','many','many','who','feel','where']);
+  if(t==='isit'){const x=pick(TOYS),yes=Math.random()<.5,y=yes?x:pick(TOYS.filter(z=>z!==x));
+    return mk(`Is it ${an(y)} ${y}?`,`這是 ${y} 嗎？`,picOf(x),yes?O('Yes, it is.','是'):O('No, it isn\u2019t.','不是'),[yes?O('No, it isn\u2019t.','不是'):O('Yes, it is.','是')])}
+  if(t==='what'){const x=pick(TOYS),ws=shuf(TOYS.filter(z=>z!==x)).slice(0,2);
+    return mk('What is it?','這是什麼？',picOf(x),O(`It\u2019s ${an(x)} ${x}.`,IMGW(x)?IMGW(x).zh:''),ws.map(z=>O(`It\u2019s ${an(z)} ${z}.`,IMGW(z)?IMGW(z).zh:'')))}
+  if(t==='many'){const x=pick(['ball','car','kite','robot','balloon','teddy bear']),n=2+(Math.random()*7|0),w=IMGW(x);
+    const pic=`<div class="many">${Array.from({length:n},()=>w?`<img src="${IMG+esc(w.img)}" alt="">`:'●').join('')}</div>`;
+    const pl=x==='teddy bear'?'teddy bears':x+'s';const wr=shuf([n-1,n+1,n+2].filter(v=>v>0&&v<=10&&v!==n)).slice(0,2);
+    return mk(`How many ${pl}?`,'有幾個？',pic,O(NUMW[n],String(n)),wr.map(v=>O(NUMW[v],String(v))))}
+  if(t==='who'){const r=Math.random(),grp=r<.4?HE:r<.8?SHE:TOYS,x=pick(grp),a=grp===HE?'He':grp===SHE?'She':'It';
+    return mk('He, she or it?','要用 He、She 還是 It？',picOf(x),O(a,a==='He'?'他（男生）':a==='She'?'她（女生）':'它（東西）'),['He','She','It'].filter(z=>z!==a).map(z=>O(z,z==='He'?'他（男生）':z==='She'?'她（女生）':'它（東西）')))}
+  if(t==='feel'){const [a,z,e]=pick(FEEL);
+    return mk('How does he feel?','他的心情怎麼樣？',`<div class="emo">${e}</div>`,O(`He is ${a}.`,z),shuf(FEEL.filter(x=>x[0]!==a)).slice(0,2).map(x=>O(`He is ${x[0]}.`,x[1])))}
+  const [a,z]=pick(ROOMS),who=pick(SHE.concat(HE));
+  return mk(`Where\u2019s ${who}? ${HE.includes(who)?'He':'She'} is in the ...`,`${IMGW(who)?IMGW(who).zh:who}在哪裡？`,picOf(a),O(a,z),shuf(ROOMS.filter(x=>x[0]!==a)).slice(0,2).map(x=>O(...x)))
+}
+const STORY=[
+ ['pc','Who is Peter\u2019s new baby?','Peter 家裡新來的寶寶是誰？','cradle',O('his sister','他的妹妹'),[O('his brother','他的弟弟'),O('his cousin','他的表兄弟')]],
+ ['pc','What color does Dad paint the baby things?','爸爸把寶寶的東西漆成什麼顏色？','crib',O('pink','粉紅色'),[O('blue','藍色'),O('green','綠色')]],
+ ['pc','Who runs away with Peter?','誰跟 Peter 一起離家出走？','dog biscuit',O('his dog','他的狗'),[O('his mom','他的媽媽'),O('a crocodile','一隻鱷魚')]],
+ ['pc','Why can\u2019t Peter sit in his little chair?','Peter 為什麼不能坐他的小椅子？','fit',O('He is too big.','他長太大了'),[O('The chair is broken.','椅子壞了'),O('The chair is pink.','椅子是粉紅色')]],
+ ['pc','What does Peter do at the end?','故事最後 Peter 做了什麼？','picture',O('He paints his chair for his sister.','幫妹妹把椅子漆成粉紅色'),[O('He runs away again.','又跑走了'),O('He goes to sleep.','去睡覺')]],
+ ['cc','What do the cows find in the barn?','乳牛在穀倉發現了什麼？','typewriter',O('a typewriter','一台打字機'),[O('a computer','一台電腦'),O('a blanket','一條毯子')]],
+ ['cc','What do the cows want?','乳牛想要什麼？','blanket',O('electric blankets','電毯'),[O('more milk','更多牛奶'),O('a diving board','跳水板')]],
+ ['cc','Why do the cows want blankets?','乳牛為什麼想要毯子？','barn',O('The barn is cold at night.','穀倉晚上很冷'),[O('They are hungry.','牠們餓了'),O('They want to swim.','牠們想游泳')]],
+ ['cc','What do the cows do when Farmer Brown says no?','農夫說不行，乳牛做了什麼？','go on strike',O('They go on strike. No milk!','罷工，不給牛奶'),[O('They run away.','逃走'),O('They go to sleep.','去睡覺')]],
+ ['cc','Who brings the notes to the cows?','誰幫忙把紙條送給乳牛？','note',O('Duck','鴨子'),[O('a hen','母雞'),O('a dog','狗')]],
+ ['cc','What do the ducks want at the end?','故事最後鴨子想要什麼？','diving board',O('a diving board','跳水板'),[O('a typewriter','打字機'),O('electric blankets','電毯')]],
+ ['ci','Who is mean to Cinderella?','誰對灰姑娘很壞？','mean',O('her stepmother and stepsisters','後母和姊姊們'),[O('the prince','王子'),O('the fairy godmother','仙女教母')]],
+ ['ci','What turns into a coach?','什麼東西變成了馬車？','pumpkin',O('a pumpkin','南瓜'),[O('a tomato','番茄'),O('a slipper','拖鞋')]],
+ ['ci','Where is the ball?','舞會在哪裡舉行？','castle',O('at the castle','在城堡'),[O('in the barn','在穀倉'),O('at the pond','在池塘')]],
+ ['ci','What must Cinderella do when the chimes ring?','鐘聲響起時，灰姑娘一定要做什麼？','chime',O('go home','趕快回家'),[O('dance more','繼續跳舞'),O('eat cake','吃蛋糕')]],
+ ['ci','What does Cinderella lose?','灰姑娘掉了什麼東西？','slippers',O('a slipper','一隻鞋子'),[O('a hat','帽子'),O('a ring','戒指')]],
+ ['ci','How does the prince find Cinderella?','王子怎麼找到灰姑娘？','fit',O('The slipper fits her.','鞋子剛好合她的腳'),[O('She sings a song.','她唱了一首歌'),O('She writes a note.','她寫了紙條')]],
+ ['ci','What kind of story is Cinderella?','灰姑娘是哪一種故事？','once upon a time',O('a fairy tale','童話故事'),[O('a science book','自然課本'),O('a song','一首歌')]]];
+const STN={pc:'Peter\u2019s Chair',cc:'Click, Clack, Moo',ci:'Cinderella'};
+function storyQs(){return shuf(STORY).slice(0,8).map(([b,q,zh,img,r,w])=>Object.assign(mk(q,zh,picOf(img),r,w),{tag:STN[b]}))}
+const EXAMS={sci:['Science 自然','生物和非生物、動物住哪裡、怎麼移動、東西用什麼做的、形狀和觸感'],gram:['句型 Grammar','Is it…? What is it? How many? He / She / It、心情、在哪個房間'],story:['故事 Reading','Peter\u2019s Chair、Click Clack Moo、Cinderella 的故事內容']};
+function startExam(k){
+  cur.special='exam-'+k;const qs=k==='sci'?Array.from({length:8},sciQ):k==='gram'?Array.from({length:8},gramQ):storyQs();
+  G={mode:'mcq',kind:k,q:qs,n:qs.length,miss:0,i:0,res:[],lock:false};$('playName').textContent='期末特訓：'+EXAMS[k][0];go('play');mcq();
+}
+function mcq(){
+  prog();const Q=G.q[G.i];G.tries=0;G.lock=false;G.sel=-1;
+  $('stage').innerHTML=`<div class="pic" style="height:min(28vh,220px)">${Q.pic}</div>${Q.tag?`<p class="hint zh" style="margin:0 0 4px">📖 ${esc(Q.tag)}</p>`:''}<div class="ask" style="margin:6px 0 12px"><button class="spk" id="again1" aria-label="再聽一次" style="width:72px;height:72px;flex:none">${SPK}</button><div><div class="mq">${esc(Q.q)}</div><div class="zh mz">${esc(Q.zh)}</div></div></div><div class="opts">${Q.opts.map((o,k)=>`<button class="opt mo" data-m="${k}"><span class="sp">${SPK.replace('<svg','<svg width="22" height="22"')}</span><span><span class="ot">${esc(o.t)}</span><span class="oz zh">${esc(o.z)}</span></span></button>`).join('')}</div><p class="hint zh">點一下聽聽看，再點一次就選它</p>`;
+  $('again1').onclick=()=>say(Q.q);setTimeout(()=>say(Q.q),300);
+}
+$('stage').addEventListener('click',e=>{
+  if(!G||G.mode!=='mcq'||G.lock)return;const b=e.target.closest('[data-m]');if(!b)return;const k=+b.dataset.m,Q=G.q[G.i];
+  if(G.sel!==k){G.sel=k;document.querySelectorAll('.mo').forEach(x=>x.classList.toggle('sel',x===b));say(Q.opts[k].t);return}
+  if(k===Q.a){G.lock=true;b.classList.add('ok');beep(true);G.res[G.i]=G.tries?0:1;say(Q.opts[k].t);setTimeout(next,1500)}
+  else{G.tries++;G.miss++;b.classList.add('bad');b.disabled=true;beep(false);G.sel=-1;document.querySelectorAll('.mo').forEach(x=>x.classList.remove('sel'));
+    if(G.tries>=2||Q.opts.length===2){G.lock=true;G.res[G.i]=0;const r=document.querySelector(`[data-m="${Q.a}"]`);r.classList.add('ok');say(Q.opts[Q.a].t);setTimeout(next,2200)}}
+});
+function examMenu(){go('exam');$('examList').innerHTML=Object.entries(EXAMS).map(([k,[n,d]])=>`<button class="mode" data-x="${k}"><span class="ic" style="background:${k==='sci'?'#3ddc84':k==='gram'?'#4cc9f0':'#ff7a1a'}">${k==='sci'?'S':k==='gram'?'G':'R'}</span><span><b>${n}</b><small class="zh">${d}</small></span><span class="st">${starStr(S.bonus[today()+'exam-'+k]||0)}</span></button>`).join('')}
+$('examList').addEventListener('click',e=>{const b=e.target.closest('[data-x]');if(b)startExam(b.dataset.x)});
+$('goExam').onclick=examMenu;
+
+/* ===== 點數商店 ===== */
+const SHOP=[['全家玩遊戲 30 分鐘',20],['晚睡 15 分鐘',30],['多看卡通 20 分鐘',40],['決定今天晚餐吃什麼',40],['扭蛋一次',60],['飲料（60 元內）',60],['小玩具（100 元內）',100],['週末半日出遊，由阿兩決定去哪',150],['樂高或大玩具（300 元內）',300]];
+function shop(){go('shop');$('shopPts').textContent=`🪙 ${S.pts} 點`;
+  $('shopList').innerHTML=SHOP.map(([n,c],i)=>`<div class="item${S.pts>=c?'':' lock'}"><div><b class="zh">${esc(n)}</b><span class="cost">🪙 ${c}</span></div><button class="big sm" data-s="${i}" ${S.pts>=c?'':'disabled'}>${S.pts>=c?'換！':`還差 ${c-S.pts}`}</button></div>`).join('');
+  $('shopLog').innerHTML=(S.log||[]).slice(0,8).map(l=>`<li>${esc(l.d)}　${esc(l.n)}（${l.c} 點）</li>`).join('')||'<li class="muted">還沒有換過</li>';
+}
+let PIN=null;
+function askPin(title,cb){PIN=cb;$('pinT').textContent=title;$('pinIn').value='';$('pinMsg').textContent='';$('pinBox').classList.add('on');setTimeout(()=>$('pinIn').focus(),50)}
+$('pinNo').onclick=()=>{$('pinBox').classList.remove('on');PIN=null};
+$('pinForm').onsubmit=e=>{e.preventDefault();const v=$('pinIn').value.trim();if(PIN)PIN(v)};
+$('shopList').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(!b||b.disabled)return;const [n,c]=SHOP[+b.dataset.s];
+  askPin(`換「${n}」要 ${c} 點，請爸媽輸入密碼`,v=>{if(v!==S.pin){$('pinMsg').textContent='密碼不對喔';return}
+    S.pts-=c;S.log=[{d:today(),n,c},...(S.log||[])].slice(0,50);save();$('pinBox').classList.remove('on');beep(true);shop();$('shopMsg').textContent=`換好了！去找爸媽拿「${n}」吧！`})});
+$('pinChange').onclick=()=>askPin('爸媽：先輸入舊密碼',v=>{if(v!==S.pin){$('pinMsg').textContent='密碼不對喔';return}
+  askPin('輸入新的 4 位數密碼',nv=>{if(!/^\d{4}$/.test(nv)){$('pinMsg').textContent='請輸入 4 個數字';return}S.pin=nv;save();$('pinBox').classList.remove('on');$('shopMsg').textContent='密碼改好了'})});
+$('goShop').onclick=shop;
+
 home();
 }
 </script>
