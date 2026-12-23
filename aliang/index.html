@@ -107,6 +107,11 @@ button:focus-visible{outline:4px solid var(--yel);outline-offset:3px}
 .many{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;align-items:center;max-height:100%}.many img{width:64px;height:64px;object-fit:contain}
 .emo{font-size:110px;line-height:1}
 @media(max-width:600px){.hub{grid-template-columns:1fr}.mo .ot{font-size:19px}.many img{width:48px;height:48px}.item b{font-size:17px}}
+.pcard{background:var(--bg2);border-radius:22px;padding:14px 16px;margin-top:14px}.pcard h3{margin:0 0 8px;font-size:20px}
+.pbig{font:800 40px 'Baloo 2';color:var(--yel);margin-bottom:8px}.pnote{font-size:14px;opacity:.7;margin:8px 0 0}
+.plist{margin:0;padding-left:18px;font-size:16px;line-height:1.6}.plist li{margin-bottom:4px}.plist .muted,.muted{opacity:.6}
+.dayr{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid #ffffff1f;font-size:16px}.dayr:last-child{border:0}.dayr b{white-space:nowrap}
+.weakw{display:flex;flex-wrap:wrap;gap:8px}.weakw span{background:#ffffff1a;border-radius:12px;padding:4px 10px;font-weight:800}.weakw small{color:var(--red)}
 .hint{opacity:.8;font-size:16px;text-align:center;margin:8px 0 0}
 .result{text-align:center;padding-top:6vh}
 .result .bigst{font-size:72px;color:var(--yel);letter-spacing:8px}
@@ -135,6 +140,7 @@ button:focus-visible{outline:4px solid var(--yel);outline-offset:3px}
   <div class="hub"><button class="big alt3" id="goExam">🏆 期末特訓</button><button class="big alt4" id="goShop">🎁 獎勵商店 <span id="ptsHome"></span></button></div>
   <div class="top" style="margin-top:14px"><span class="pill" id="totalSt"></span><span class="pill">選一顆星球出發</span></div>
   <div class="planets" id="planets"></div>
+  <div style="text-align:center;margin:26px 0 8px"><button class="ghost" id="goParent">👨‍👩‍👦 家長專區</button></div>
 </section>
 
 <section id="week" class="screen">
@@ -172,7 +178,18 @@ button:focus-visible{outline:4px solid var(--yel);outline-offset:3px}
   <div class="shoplist" id="shopList"></div>
   <h2 style="font-size:20px;margin-top:20px">換過的獎勵</h2>
   <ul class="zh" id="shopLog" style="margin:0;padding-left:20px;opacity:.85"></ul>
-  <button class="ghost" id="pinChange" style="margin-top:18px">爸媽：改密碼</button>
+</section>
+
+<section id="parent" class="screen">
+  <div class="top"><button class="ghost" data-go="home">← 回地圖</button><span class="pill">家長專區</span></div>
+  <div class="pcard"><h3 class="zh">🪙 點數</h3><div class="pbig" id="pPts"></div>
+    <div class="row" style="justify-content:flex-start"><button class="ghost" data-adj="5">＋5</button><button class="ghost" data-adj="10">＋10</button><button class="ghost" data-adj="-5">－5</button><button class="ghost" data-adj="-10">－10</button></div>
+    <p class="pnote zh">手動加減點數，例如家事表現好可以加。</p></div>
+  <div class="pcard"><h3 class="zh">📅 最近 7 天練習</h3><div id="pDays"></div></div>
+  <div class="pcard"><h3 class="zh">🧾 練習明細（最近 30 筆）</h3><ul class="plist zh" id="pHist"></ul></div>
+  <div class="pcard"><h3 class="zh">❌ 最常錯的字</h3><div class="weakw" id="pWeak"></div><p class="pnote zh">補字母題答錯或看答案時會記一次，常錯的字在小考特訓和期末總複習會優先出。</p></div>
+  <div class="pcard"><h3 class="zh">🎁 兌換紀錄</h3><ul class="plist zh" id="pLog"></ul></div>
+  <div class="pcard"><h3 class="zh">🔒 密碼</h3><button class="ghost" id="pinChange">改家長密碼</button></div>
 </section>
 
 <section id="done" class="screen">
@@ -330,7 +347,8 @@ function finish(){
   const before=level(),bag=cur.special?S.bonus:S.st,key=cur.special?today()+cur.special:cur.wk+G.mode,old=bag[key]||0;
   if(st>old){bag[key]=st}
   const dk=today()+'#'+(cur.special||'n');for(const k in S.dc)if(!k.startsWith(today()+'#'))delete S.dc[k];S.dc[dk]=(S.dc[dk]||0)+1;
-  const dbl=!!cur.special&&S.dc[dk]<=2,gain=st*(dbl?2:1);S.pts+=gain;save();
+  const dbl=!!cur.special&&S.dc[dk]<=2,gain=st*(dbl?2:1);S.pts+=gain;
+  const nm=(cur.special?'':`W${cur.wk} `)+$('playName').textContent,tm=new Date();S.hist=[{d:today(),h:String(tm.getHours()).padStart(2,'0')+':'+String(tm.getMinutes()).padStart(2,'0'),n:nm,st,g:gain,ok:G.res.filter(r=>r===1).length,tot:G.n}, ...(S.hist||[])].slice(0,400);save();
   go('done');drawRocket($('rocketDone'));
   $('doneT').textContent=st===3?'太厲害了！':st===2?'很棒喔！':'完成任務！';
   $('doneSt').innerHTML=starStr(st);
@@ -454,10 +472,23 @@ $('pinNo').onclick=()=>{$('pinBox').classList.remove('on');PIN=null};
 $('pinForm').onsubmit=e=>{e.preventDefault();const v=$('pinIn').value.trim();if(PIN)PIN(v)};
 $('shopList').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(!b||b.disabled)return;const [n,c]=SHOP[+b.dataset.s];
   askPin(`換「${n}」要 ${c} 點，請爸媽輸入密碼`,v=>{if(v!==S.pin){$('pinMsg').textContent='密碼不對喔';return}
-    S.pts-=c;S.log=[{d:today(),n,c},...(S.log||[])].slice(0,50);save();$('pinBox').classList.remove('on');beep(true);shop();$('shopMsg').textContent=`換好了！去找爸媽拿「${n}」吧！`})});
+    S.pts-=c;S.log=[{d:today()+' '+new Date().toTimeString().slice(0,5),n,c},...(S.log||[])].slice(0,50);save();$('pinBox').classList.remove('on');beep(true);shop();$('shopMsg').textContent=`換好了！去找爸媽拿「${n}」吧！`})});
 $('pinChange').onclick=()=>askPin('爸媽：先輸入舊密碼',v=>{if(v!==S.pin){$('pinMsg').textContent='密碼不對喔';return}
-  askPin('輸入新的 4 位數密碼',nv=>{if(!/^\d{4}$/.test(nv)){$('pinMsg').textContent='請輸入 4 個數字';return}S.pin=nv;save();$('pinBox').classList.remove('on');$('shopMsg').textContent='密碼改好了'})});
+  askPin('輸入新的 4 位數密碼',nv=>{if(!/^\d{4}$/.test(nv)){$('pinMsg').textContent='請輸入 4 個數字';return}S.pin=nv;save();$('pinBox').classList.remove('on');$('pinChange').textContent='密碼改好了 ✓'})});
 $('goShop').onclick=shop;
+
+/* ===== 家長專區 ===== */
+const WK=['日','一','二','三','四','五','六'];
+function parent(){go('parent');$('pPts').textContent=S.pts+' 點';
+  const H=S.hist||[];const days=[];for(let i=0;i<7;i++){const d=new Date();d.setDate(d.getDate()-i);const k=d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();const hs=H.filter(h=>h.d===k);days.push(`<div class="dayr"><span>${d.getMonth()+1}/${d.getDate()}（${WK[d.getDay()]}）</span><b>${hs.length?`玩 ${hs.length} 關・🪙${hs.reduce((a,h)=>a+h.g,0)}`:'<span class="muted">沒有練習</span>'}</b></div>`)}
+  $('pDays').innerHTML=days.join('')+(H.length?'':'<p class="pnote zh">練習紀錄從這次更新之後開始記。</p>');
+  $('pHist').innerHTML=H.slice(0,30).map(h=>`<li>${esc(h.d.slice(5))} ${esc(h.h)}　${esc(h.n)}　答對 ${h.ok}/${h.tot}・${'★'.repeat(h.st)}・🪙${h.g}</li>`).join('')||'<li class="muted">還沒有紀錄</li>';
+  const ws=Object.keys(S.wr||{}).filter(w=>S.wr[w]>0).sort((a,b)=>(S.wr[b]-(S.wc[b]||0))-(S.wr[a]-(S.wc[a]||0))).slice(0,15);
+  $('pWeak').innerHTML=ws.map(w=>`<span>${esc(w)} <small>✗${S.wr[w]}</small></span>`).join('')||'<span class="muted" style="background:none">還沒有</span>';
+  $('pLog').innerHTML=(S.log||[]).map(l=>`<li>${esc(l.d)}　${esc(l.n)}（${l.c} 點）</li>`).join('')||'<li class="muted">還沒有換過</li>';
+}
+$('goParent').onclick=()=>askPin('家長專區：請輸入密碼',v=>{if(v!==S.pin){$('pinMsg').textContent='密碼不對喔';return}$('pinBox').classList.remove('on');parent()});
+document.querySelectorAll('[data-adj]').forEach(b=>b.onclick=()=>{S.pts=Math.max(0,S.pts+ +b.dataset.adj);save();$('pPts').textContent=S.pts+' 點'});
 
 home();
 }
