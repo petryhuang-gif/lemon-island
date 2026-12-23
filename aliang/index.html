@@ -49,7 +49,7 @@ button:focus-visible{outline:4px solid var(--yel);outline-offset:3px}
 .mode .ic{width:64px;height:64px;border-radius:18px;display:grid;place-items:center;font:800 30px "Baloo 2";flex:none}
 .mode b{display:block;font:800 24px "Noto Sans TC"}
 .mode small{opacity:.8;font-size:16px}
-.mode .st{margin-left:auto}
+.mode .st{margin-left:auto;flex:none;white-space:nowrap}.mode>span:nth-child(2){min-width:0;flex:1}@media(max-width:600px){.top .pill{font-size:13px;white-space:normal;text-align:right}.mode{gap:10px;padding:12px}.mode .st{font-size:14px}}
 .prog{display:flex;gap:6px;margin:8px 0 14px}
 .prog i{flex:1;height:12px;border-radius:6px;background:#ffffff22}
 .prog i.ok{background:var(--grn)}.prog i.bad{background:var(--red)}.prog i.now{background:var(--yel)}
@@ -128,6 +128,7 @@ button:focus-visible{outline:4px solid var(--yel);outline-offset:3px}
 .buddyBar{display:flex;align-items:center;gap:10px;margin:0 0 8px;font-weight:800}
 @media(max-width:600px){.hub{grid-template-columns:1fr 1fr 1fr;gap:8px}.hub .big{font-size:16px;padding:8px 6px;min-height:72px}.dexg{grid-template-columns:repeat(3,1fr);gap:8px}.dexc b{font-size:15px}.mon.lg{width:130px;height:130px;--s:130px}}
 .nmRow{display:flex;gap:8px;align-items:flex-start;padding:8px 0;border-bottom:1px solid #fff2}.nmF{display:grid;grid-template-columns:28px 1fr 1fr;gap:6px;flex:1;align-items:center}.nmF b{grid-row:span 2}.nmF input{width:100%;min-width:0;font-size:16px;padding:8px;border-radius:10px;border:0;background:#fff;color:#123}
+.gen{color:var(--yel);font-weight:800}
 .hint{opacity:.8;font-size:16px;text-align:center;margin:8px 0 0}
 .result{text-align:center;padding-top:6vh}
 .result .bigst{font-size:72px;color:var(--yel);letter-spacing:8px}
@@ -182,7 +183,7 @@ button:focus-visible{outline:4px solid var(--yel);outline-offset:3px}
 <section id="exam" class="screen">
   <div class="top"><button class="ghost" data-go="home">← 回地圖</button><span class="pill">12/29 R・12/30 S・12/31 G＋Phonics</span></div>
   <h2>🏆 期末特訓</h2>
-  <p class="zh" style="margin:0 0 6px;opacity:.85">每關 8 題，看圖聽題目，選對的答案。每天前兩次玩，點數加倍！</p>
+  <p class="zh" style="margin:0 0 6px;opacity:.85">每關 8 題，看圖聽題目，選對的答案。每天第一次完成任務 +10 點。</p>
   <div class="modes" id="examList"></div>
   <p class="zh" style="font-size:14px;opacity:.7;margin-top:14px">故事題是照繪本一般版本出的，細節以課本為準。</p>
 </section>
@@ -211,7 +212,7 @@ button:focus-visible{outline:4px solid var(--yel);outline-offset:3px}
     <p class="pnote zh">手動加減點數，例如家事表現好可以加。</p></div>
   <div class="pcard"><h3 class="zh">📅 最近 7 天練習</h3><div id="pDays"></div></div>
   <div class="pcard"><h3 class="zh">🧾 練習明細（最近 30 筆）</h3><ul class="plist zh" id="pHist"></ul></div>
-  <div class="pcard"><h3 class="zh">❌ 最常錯的字</h3><div class="weakw" id="pWeak"></div><p class="pnote zh">補字母題答錯或看答案時會記一次，常錯的字在小考特訓和期末總複習會優先出。</p></div>
+  <div class="pcard"><h3 class="zh">❌ 最常錯的字</h3><div class="weakw" id="pWeak"></div><p class="pnote zh">聽聲音找圖、打魔王、補字母答錯都會記；翻牌配錯不算。常錯的字在期末總複習會優先出。</p></div>
   <div class="pcard"><h3 class="zh">🎁 兌換紀錄</h3><ul class="plist zh" id="pLog"></ul></div>
   <div class="pcard"><h3 class="zh">🖼️ 自訂夥伴圖片（只存在這台裝置）</h3>
     <p class="pnote zh">選一個 ZIP 檔，或直接多選 PNG。檔名：01.png～12.png（基本型）、01e.png～12e.png（進化型）。圖片只存在這台裝置的瀏覽器，不會上傳到任何地方；別的裝置要各自匯入。</p>
@@ -329,6 +330,9 @@ $('quit').onclick=()=>{try{speechSynthesis.cancel()}catch(e){}go(cur.special?'ho
 function prog(){$('prog').innerHTML=Array.from({length:G.n},(_,k)=>`<i class="${G.res[k]===1?'ok':G.res[k]===0?'bad':k===G.i?'now':''}"></i>`).join('')}
 const others=(w,n)=>shuf(G.ws.filter(x=>x.en!==w.en&&x.zh!==w.zh&&x.img!==w.img)).slice(0,n);
 const SPK='<svg viewBox="0 0 24 24" fill="#fff"><path d="M3 9v6h4l5 4V5L7 9H3zm13.5 3A4.5 4.5 0 0 0 14 8v8a4.5 4.5 0 0 0 2.5-4zM14 3.2v2.1a7 7 0 0 1 0 13.4v2.1a9 9 0 0 0 0-17.6z"/></svg>';
+/* ===== 學習能力紀錄（聽 L／認 M／拼 S） r: i=獨立答對 h=提示後答對 x=看答案 ===== */
+function rec(w,ab,r){S.ab=S.ab||{};const a=S.ab[w]=S.ab[w]||{};(a[ab]=a[ab]||[]).push([Date.now(),r]);if(a[ab].length>20)a[ab].splice(0,a[ab].length-20);
+  if(r!=='i')S.wr[w]=(S.wr[w]||0)+(r==='x'?2:1);else S.wc[w]=(S.wc[w]||0)+1}
 function question(){
   prog();const w=G.q[G.i];G.tries=0;G.lock=false;
   if(G.mode==='listen'){
@@ -345,11 +349,11 @@ $('stage').addEventListener('click',e=>{
   if(!G||G.lock||G.mode==='memory'||G.mode==='mcq')return;
   const b=e.target.closest('[data-k]');if(!b)return;const k=+b.dataset.k,o=G.opts[k],w=G.q[G.i];
   if(G.mode==='boss'&&G.sel!==k){G.sel=k;document.querySelectorAll('.opt').forEach(x=>x.classList.toggle('sel',x===b));say(o.en);return}
-  if(o===w){G.lock=true;buddyHit();b.classList.add('ok');beep(true);say(w.en);toast(w);G.res[G.i]=G.tries?0:1;
+  if(o===w){G.lock=true;buddyHit();b.classList.add('ok');beep(true);say(w.en);toast(w);G.res[G.i]=G.tries?0:1;rec(w.en,G.mode==='listen'?'L':'M',G.tries?'h':'i');save();
     if(G.mode==='boss'){$('boss').classList.add('hit');}
     setTimeout(next,1500)}
   else{G.tries++;G.miss++;b.classList.add('bad');b.disabled=true;beep(false);G.sel=-1;document.querySelectorAll('.opt').forEach(x=>x.classList.remove('sel'));
-    if(G.tries>=2){G.lock=true;G.res[G.i]=0;const r=document.querySelector(`[data-k="${G.opts.indexOf(w)}"]`);r.classList.add('ok');say(w.en);toast(w,1800);setTimeout(next,2000)}
+    if(G.tries>=2){G.lock=true;G.res[G.i]=0;rec(w.en,G.mode==='listen'?'L':'M','x');save();const r=document.querySelector(`[data-k="${G.opts.indexOf(w)}"]`);r.classList.add('ok');say(w.en);toast(w,1800);setTimeout(next,2000)}
     else if(G.mode==='listen')setTimeout(()=>say(w.en),500)}
 });
 function next(){G.i++;if(G.i>=G.n)finish();else if(G.mode==='fill')fill();else if(G.mode==='mcq')mcq();else question()}
@@ -360,8 +364,8 @@ function fill(){prog();const w=G.q[G.i];G.tries=0;G.lock=false;G.hole=blanks(w.e
   drawFill();$('again1').onclick=()=>say(w.en);setTimeout(()=>say(w.en),300)}
 function drawFill(){const w=G.q[G.i];$('fw').innerHTML=[...w.en.toLowerCase()].map((c,i)=>c===' '?'<span class="gap"></span>':G.hole.has(i)?(G.need.indexOf(i)<G.got?`<span class="lt fil">${esc(c)}</span>`:`<span class="lt hole${G.need.indexOf(i)===G.got?' cur':''}">_</span>`):`<span class="lt">${esc(c)}</span>`).join('')}
 $('stage').addEventListener('click',e=>{if(!G||G.mode!=='fill'||G.lock)return;const b=e.target.closest('[data-f]');if(!b)return;const w=G.q[G.i],c=G.keys[+b.dataset.f],want=w.en[G.need[G.got]].toLowerCase();
-  if(c===want){G.got++;b.disabled=true;b.classList.add('used');drawFill();if(G.got===G.need.length){G.lock=true;buddyHit();beep(true);say(w.en);toast(w);G.res[G.i]=G.tries?0:1;if(G.tries)S.wr[w.en]=(S.wr[w.en]||0)+1;else S.wc[w.en]=(S.wc[w.en]||0)+1;save();setTimeout(next,1600)}}
-  else{G.tries++;G.miss++;beep(false);b.classList.remove('bad');void b.offsetWidth;b.classList.add('bad');if(G.tries>=3){G.lock=true;G.res[G.i]=0;S.wr[w.en]=(S.wr[w.en]||0)+2;save();G.got=G.need.length;drawFill();say(w.en);toast(w,1800);setTimeout(next,2200)}}});
+  if(c===want){G.got++;b.disabled=true;b.classList.add('used');drawFill();if(G.got===G.need.length){G.lock=true;buddyHit();beep(true);say(w.en);toast(w);G.res[G.i]=G.tries?0:1;rec(w.en,'S',G.tries?'h':'i');save();setTimeout(next,1600)}}
+  else{G.tries++;G.miss++;beep(false);b.classList.remove('bad');void b.offsetWidth;b.classList.add('bad');if(G.tries>=3){G.lock=true;G.res[G.i]=0;rec(w.en,'S','x');save();G.got=G.need.length;drawFill();say(w.en);toast(w,1800);setTimeout(next,2200)}}});
 
 function memory(){
   const cards=shuf(G.q.flatMap((w,k)=>[{k,t:'i',w},{k,t:'w',w}]));G.cards=cards;G.open=[];G.found=0;G.res=[];G.i=0;
@@ -383,14 +387,19 @@ function finish(){
   const st=G.miss<=lim[0]?3:G.miss<=lim[1]?2:1;
   const before=level(),bag=cur.special?S.bonus:S.st,key=cur.special?today()+cur.special:cur.wk+G.mode,old=bag[key]||0;
   if(st>old){bag[key]=st}
-  const dk=today()+'#'+(cur.special||'n');for(const k in S.dc)if(!k.startsWith(today()+'#'))delete S.dc[k];S.dc[dk]=(S.dc[dk]||0)+1;
-  const dbl=!!cur.special&&S.dc[dk]<=2,gain=st*(dbl?2:1);S.pts+=gain;
+  const sp=cur.special,day=today();if(!S.pd||S.pd.d!==day)S.pd={d:day};S.f3=S.f3||{};const why=[];let gain=0;
+  const isMain=sp==='quiz'||sp==='final'||(sp&&sp.startsWith('exam-'));
+  if(isMain&&!S.pd.main){S.pd.main=sp;gain+=10;why.push('完成今天的任務 +10')}
+  else if(sp==='final'&&S.pd.main&&S.pd.main!=='final'&&!S.pd.weak){S.pd.weak=1;gain+=2;why.push('額外弱項複習 +2')}
+  const k3=sp==='quiz'?`quiz-${S.qwk}-${QDAY}`:sp||key;
+  if(st===3&&!S.f3[k3]){S.f3[k3]=day;gain+=2;why.push('第一次拿到 3 顆星 +2')}
+  S.pts+=gain;
   const nm=(cur.special?'':`W${cur.wk} `)+$('playName').textContent,tm=new Date();S.hist=[{d:today(),h:String(tm.getHours()).padStart(2,'0')+':'+String(tm.getMinutes()).padStart(2,'0'),n:nm,st,g:gain,ok:G.res.filter(r=>r===1).length,tot:G.n}, ...(S.hist||[])].slice(0,400);save();
   go('done');drawRocket($('rocketDone'));
   $('doneT').textContent=st===3?'太厲害了！':st===2?'很棒喔！':'完成任務！';
   $('doneSt').innerHTML=starStr(st);
   const up=level()>before;
-  $('doneMsg').textContent=`得到 🪙${gain} 點${dbl?'（今天前兩次，加倍！）':''}，現在共 ${S.pts} 點。`+(st>old?`火箭加了 ${st-old} 顆星的油！`:'')+(up?` 火箭升級成「${LV[level()][0]}」了！`:'');
+  $('doneMsg').textContent=(gain?`得到 🪙${gain} 點（${why.join('、')}），現在共 ${S.pts} 點。`:`今天這關的點數已經拿過囉，現在共 ${S.pts} 點。`)+(st>old?`火箭加了 ${st-old} 顆星的油！`:'')+(up?` 火箭升級成「${LV[level()][0]}」了！`:'');
   const r=$('rocketDone');r.classList.remove('fly');if(st===3){void r.offsetWidth;setTimeout(()=>r.classList.add('fly'),700)}
   offerEncounter(st);
 }
@@ -485,7 +494,7 @@ function startExam(k){
 }
 function mcq(){
   prog();const Q=G.q[G.i];G.tries=0;G.lock=false;G.sel=-1;
-  $('stage').innerHTML=buddyBar()+`<div class="pic" style="height:min(28vh,220px)">${Q.pic}</div>${Q.tag?`<p class="hint zh" style="margin:0 0 4px">📖 ${esc(Q.tag)}</p>`:''}<div class="ask" style="margin:6px 0 12px"><button class="spk" id="again1" aria-label="再聽一次" style="width:72px;height:72px;flex:none">${SPK}</button><div><div class="mq">${esc(Q.q)}</div><div class="zh mz">${esc(Q.zh)}</div></div></div><div class="opts">${Q.opts.map((o,k)=>`<button class="opt mo" data-m="${k}"><span class="sp">${SPK.replace('<svg','<svg width="22" height="22"')}</span><span><span class="ot">${esc(o.t)}</span><span class="oz zh">${esc(o.z)}</span></span></button>`).join('')}</div><p class="hint zh">${Q.noSayOpt?'點一下選好，再點一次確定':'點一下聽聽看，再點一次就選它'}</p>`;
+  $('stage').innerHTML=buddyBar()+`<div class="pic" style="height:min(28vh,220px)">${Q.pic}</div>${Q.tag?`<p class="hint zh" style="margin:0 0 4px">📖 ${esc(Q.tag)}</p>`:''}${cur.special&&GEN[cur.special.slice(5)]?'<p class="hint zh gen" style="margin:0 0 4px;font-size:13px">一般練習題</p>':''}<div class="ask" style="margin:6px 0 12px"><button class="spk" id="again1" aria-label="再聽一次" style="width:72px;height:72px;flex:none">${SPK}</button><div><div class="mq">${esc(Q.q)}</div><div class="zh mz">${esc(Q.zh)}</div></div></div><div class="opts">${Q.opts.map((o,k)=>`<button class="opt mo" data-m="${k}"><span class="sp">${SPK.replace('<svg','<svg width="22" height="22"')}</span><span><span class="ot">${esc(o.t)}</span><span class="oz zh">${esc(o.z)}</span></span></button>`).join('')}</div><p class="hint zh">${Q.noSayOpt?'點一下選好，再點一次確定':'點一下聽聽看，再點一次就選它'}</p>`;
   $('again1').onclick=()=>say(Q.say||Q.q);setTimeout(()=>say(Q.say||Q.q),300);
 }
 $('stage').addEventListener('click',e=>{
@@ -495,7 +504,8 @@ $('stage').addEventListener('click',e=>{
   else{G.tries++;G.miss++;b.classList.add('bad');b.disabled=true;beep(false);G.sel=-1;document.querySelectorAll('.mo').forEach(x=>x.classList.remove('sel'));
     if(G.tries>=2||Q.opts.length===2){G.lock=true;G.res[G.i]=0;const r=document.querySelector(`[data-m="${Q.a}"]`);r.classList.add('ok');say(Q.opts[Q.a].t);setTimeout(next,2200)}}
 });
-function examMenu(){go('exam');$('examList').innerHTML=Object.entries(EXAMS).map(([k,[n,d]])=>`<button class="mode" data-x="${k}"><span class="ic" style="background:${({ph:'#ffd23f',phs:'#f9844a',sci:'#3ddc84',gram:'#4cc9f0',story:'#ff7a1a'})[k]}">${({ph:'P',phs:'Ab',sci:'S',gram:'G',story:'R'})[k]}</span><span><b>${n}</b><small class="zh">${d}</small></span><span class="st">${starStr(S.bonus[today()+'exam-'+k]||0)}</span></button>`).join('')}
+const GEN={sci:1,gram:1,story:1};
+function examMenu(){go('exam');$('examList').innerHTML=Object.entries(EXAMS).map(([k,[n,d]])=>`<button class="mode" data-x="${k}"><span class="ic" style="background:${({ph:'#ffd23f',phs:'#f9844a',sci:'#3ddc84',gram:'#4cc9f0',story:'#ff7a1a'})[k]}">${({ph:'P',phs:'Ab',sci:'S',gram:'G',story:'R'})[k]}</span><span><b>${n}</b><small class="zh">${d}${GEN[k]?'<br><span class="gen">⚠️ 一般練習題，還沒有學校教材</span>':''}</small></span><span class="st">${starStr(S.bonus[today()+'exam-'+k]||0)}</span></button>`).join('')}
 $('examList').addEventListener('click',e=>{const b=e.target.closest('[data-x]');if(b)startExam(b.dataset.x)});
 $('goExam').onclick=examMenu;
 
@@ -573,7 +583,7 @@ const buddyBar=()=>S.buddy?`<div class="buddyBar" id="buddyBar">${monImg(S.buddy
 const buddyHit=()=>{const b=document.querySelector('#buddyBar .mon');if(b){b.classList.remove('atk');void b.offsetWidth;b.classList.add('atk')}};
 
 /* ===== 點數商店 ===== */
-const SHOP=[['全家玩遊戲 30 分鐘',20],['晚睡 15 分鐘',30],['多看卡通 20 分鐘',40],['決定今天晚餐吃什麼',40],['扭蛋一次',60],['飲料（60 元內）',60],['小玩具（100 元內）',100],['週末半日出遊，由阿兩決定去哪',150],['樂高或大玩具（300 元內）',300]];
+const SHOP=[['全家玩遊戲 30 分鐘',20],['多看卡通 20 分鐘',40],['決定今天晚餐吃什麼',40],['扭蛋一次',60],['飲料（60 元內）',60],['小玩具（100 元內）',100],['週末半日出遊，由阿兩決定去哪',150],['樂高或大玩具（300 元內）',300]];
 function shop(){go('shop');$('shopPts').textContent=`🪙 ${S.pts} 點`;
   $('shopList').innerHTML=SHOP.map(([n,c],i)=>`<div class="item${S.pts>=c?'':' lock'}"><div><b class="zh">${esc(n)}</b><span class="cost">🪙 ${c}</span></div><button class="big sm" data-s="${i}" ${S.pts>=c?'':'disabled'}>${S.pts>=c?'換！':`還差 ${c-S.pts}`}</button></div>`).join('');
   $('shopLog').innerHTML=(S.log||[]).slice(0,8).map(l=>`<li>${esc(l.d)}　${esc(l.n)}（${l.c} 點）</li>`).join('')||'<li class="muted">還沒有換過</li>';
@@ -656,7 +666,7 @@ $('bkIn').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)r
   }catch(err){BK=null;$('bkStat').textContent='這不是阿兩單字火箭的備份檔'}};
 function bkStatus(){$('bkStat').textContent=S.lastBk?`上次匯出：${new Date(S.lastBk).toLocaleDateString('zh-TW')}`:'還沒有匯出過備份'}
 loadLocal().then(n=>{if(n&&$('home').classList.contains('on'))home()});
-if(location.hash==='#test')window.__T={offerEncounter,catchMon,go,importMon,LOCAL,monImg};
+if(location.hash==='#test')window.__T={offerEncounter,catchMon,go,importMon,LOCAL,monImg,start,startExam,get G(){return G},get cur(){return cur},get S(){return S}};
 home();
 }
 </script>
