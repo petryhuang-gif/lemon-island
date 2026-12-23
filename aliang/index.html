@@ -127,6 +127,7 @@ button:focus-visible{outline:4px solid var(--yel);outline-offset:3px}
 .dexc.no{opacity:.75}.dexc.buddy{outline:4px solid var(--yel)}
 .buddyBar{display:flex;align-items:center;gap:10px;margin:0 0 8px;font-weight:800}
 @media(max-width:600px){.hub{grid-template-columns:1fr 1fr 1fr;gap:8px}.hub .big{font-size:16px;padding:8px 6px;min-height:72px}.dexg{grid-template-columns:repeat(3,1fr);gap:8px}.dexc b{font-size:15px}.mon.lg{width:130px;height:130px;--s:130px}}
+.nmRow{display:flex;gap:8px;align-items:flex-start;padding:8px 0;border-bottom:1px solid #fff2}.nmF{display:grid;grid-template-columns:28px 1fr 1fr;gap:6px;flex:1;align-items:center}.nmF b{grid-row:span 2}.nmF input{width:100%;min-width:0;font-size:16px;padding:8px;border-radius:10px;border:0;background:#fff;color:#123}
 .hint{opacity:.8;font-size:16px;text-align:center;margin:8px 0 0}
 .result{text-align:center;padding-top:6vh}
 .result .bigst{font-size:72px;color:var(--yel);letter-spacing:8px}
@@ -216,6 +217,10 @@ button:focus-visible{outline:4px solid var(--yel);outline-offset:3px}
     <p class="pnote zh">選一個 ZIP 檔，或直接多選 PNG。檔名：01.png～12.png（基本型）、01e.png～12e.png（進化型）。圖片只存在這台裝置的瀏覽器，不會上傳到任何地方；別的裝置要各自匯入。</p>
     <div class="row" style="justify-content:flex-start;flex-wrap:wrap"><label class="ghost" style="cursor:pointer">📂 匯入圖片<input type="file" id="monFile" accept=".zip,.png,image/png,application/zip" multiple hidden></label><button class="ghost" id="monClear">🗑️ 清除本機圖片</button></div>
     <p class="zh" id="monStat" style="margin:8px 0 0;font-weight:800"></p></div>
+  <div class="pcard"><h3 class="zh">✏️ 夥伴名字（只存在這台裝置）</h3>
+    <p class="pnote zh">換了自訂圖片後，可以把名字一起改掉。空白就用原本的名字；進化名空白會沿用基本名。改了名字的夥伴，原本的屬性和介紹會隱藏，可以自己填。名字會一起存進備份檔。</p>
+    <div class="row" style="justify-content:flex-start;flex-wrap:wrap"><button class="ghost" id="nmOpen">✏️ 編輯名字</button><button class="ghost" id="nmReset">↺ 全部改回原名</button></div>
+    <div id="nmBox" style="display:none"></div><p class="zh" id="nmStat" style="margin:8px 0 0;font-weight:800"></p></div>
   <div class="pcard"><h3 class="zh">💾 備份／還原進度</h3>
     <p class="pnote zh">備份星星、點數、夥伴、兌換紀錄和密碼。檔案只存在你的裝置，建議存到「檔案」App 或 iCloud。換裝置或資料被清掉時，用「還原備份」選這個檔案。</p>
     <div class="row" style="justify-content:flex-start;flex-wrap:wrap"><button class="ghost" id="bkOut">⬇️ 匯出備份</button><label class="ghost" style="cursor:pointer">⬆️ 還原備份<input type="file" id="bkIn" accept=".json,application/json,text/plain" hidden></label></div>
@@ -534,10 +539,11 @@ const MONS=[
  {id:'11',n:'星星兔',e:'銀河兔',t:'光',c:'#fff3b0',m:'🐰',r:2,d:'耳朵會發光，跳起來會留下星星。'},
  {id:'12',n:'火箭龍',e:'星際火箭龍',t:'傳說',c:'#ff4d6d',m:'🚀',r:3,d:'傳說中背著火箭的龍，可以飛到外太空。'}];
 const MON=id=>MONS.find(m=>m.id===id);
+const NM=id=>{const m=MON(id),c=(S.names||{})[id]||{},cu=!!(c.n||c.e);return Object.assign({},m,{n:c.n||m.n,e:c.e||c.n||m.e,t:c.t||(cu?'':m.t),d:c.d||(cu?'':m.d)})};
 const isEvo=id=>((S.dex||{})[id]||0)>=3;
 const monImg=(id,cls='',sil=false,evo=null)=>{const m=MON(id),ev=evo===null?isEvo(id):evo,k=id+(ev?'e':''),src=LOCAL[k]||`mon/${k}.png`,bk=ev?(LOCAL[id]||`mon/${id}.png`):'';
   return `<span class="mon ${cls}${sil?' sil':''}" style="--mc:${m.c}"><img src="${src}" data-b="${bk}" alt="" onerror="if(this.dataset.b&&!this.dataset.f){this.dataset.f=1;this.src=this.dataset.b}else{this.style.display='none';this.nextElementSibling.style.display='grid'}"><i class="fb" style="display:none">${m.m}</i></span>`};
-const monName=id=>isEvo(id)?MON(id).e:MON(id).n;
+const monName=id=>isEvo(id)?NM(id).e:NM(id).n;
 const caught=()=>Object.keys(S.dex||{}).filter(k=>S.dex[k]>0).length;
 function rollMon(){const pool=MONS.flatMap(m=>Array(m.r===1?10:m.r===2?4:1).fill(m.id));return pool[Math.random()*pool.length|0]}
 let ENC=null;
@@ -552,14 +558,14 @@ function offerEncounter(st){
 }
 function catchMon(){
   if(!ENC)return;const {id,p}=ENC;ENC=null;const day=today();S.cc[day]=(S.cc[day]||0)+1;
-  const ok=Math.random()<p,m=MON(id);
+  const ok=Math.random()<p,m=NM(id);
   if(ok){const before=isEvo(id);S.dex=S.dex||{};S.dex[id]=(S.dex[id]||0)+1;if(!S.buddy)S.buddy=id;save();beep(true);
     const evo=!before&&isEvo(id);
-    $('encBox').innerHTML=`<div class="enc"><div class="encT zh">${evo?`🎉 ${m.n} 進化成「${m.e}」了！`:`🎉 收服了「${before?m.e:m.n}」！`}</div>${monImg(id,'lg pop')}<p class="zh" style="margin:6px 0 0">${esc(m.d)}${evo||before?'':`（再收服 ${3-S.dex[id]} 次就會進化）`}</p></div>`;}
-  else{save();beep(false);$('encBox').innerHTML=`<div class="enc"><div class="encT zh">💨 ${m.n} 逃走了…下次拿 3 顆星一定抓得到！</div>${monImg(id,'lg run',true,false)}</div>`}
+    $('encBox').innerHTML=`<div class="enc"><div class="encT zh">${evo?`🎉 ${esc(m.n)} 進化成「${esc(m.e)}」了！`:`🎉 收服了「${esc(before?m.e:m.n)}」！`}</div>${monImg(id,'lg pop')}<p class="zh" style="margin:6px 0 0">${esc(m.d)}${evo||before?'':`（再收服 ${3-S.dex[id]} 次就會進化）`}</p></div>`;}
+  else{save();beep(false);$('encBox').innerHTML=`<div class="enc"><div class="encT zh">💨 ${esc(m.n)} 逃走了…下次拿 3 顆星一定抓得到！</div>${monImg(id,'lg run',true,false)}</div>`}
 }
 function dex(){go('dex');$('dexCnt').textContent=`${caught()} / ${MONS.length}`;
-  $('dexGrid').innerHTML=MONS.map(m=>{const n=(S.dex||{})[m.id]||0;return `<button class="dexc${n?'':' no'}${S.buddy===m.id?' buddy':''}" data-d="${m.id}">${monImg(m.id,'',!n)}<b class="zh">${n?esc(monName(m.id)):'？？？'}</b><small class="zh">${n?`${m.t}・收服 ${n} 次${isEvo(m.id)?'・已進化':''}`:(m.r===3?'傳說夥伴':m.r===2?'稀有夥伴':'還沒遇到')}</small></button>`}).join('');
+  $('dexGrid').innerHTML=MONS.map(m=>{const n=(S.dex||{})[m.id]||0;return `<button class="dexc${n?'':' no'}${S.buddy===m.id?' buddy':''}" data-d="${m.id}">${monImg(m.id,'',!n)}<b class="zh">${n?esc(monName(m.id)):'？？？'}</b><small class="zh">${n?`${NM(m.id).t?esc(NM(m.id).t)+'・':''}收服 ${n} 次${isEvo(m.id)?'・已進化':''}`:(m.r===3?'傳說夥伴':m.r===2?'稀有夥伴':'還沒遇到')}</small></button>`}).join('');
 }
 $('dexGrid').addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(!b)return;const id=b.dataset.d;if(!(S.dex||{})[id])return;S.buddy=id;save();dex();$('dexMsg').textContent=`「${monName(id)}」是你的出戰夥伴了！`});
 $('goDex').onclick=dex;
@@ -629,6 +635,13 @@ function monStatus(){const n=Object.keys(LOCAL).length;$('monStat').textContent=
 $('monFile').onchange=e=>{const fs=[...e.target.files];e.target.value='';if(fs.length)importMon(fs)};
 $('monClear').onclick=async()=>{if(!confirmClear()){return}try{await idbDo('readwrite',s=>s.clear())}catch(e){}await loadLocal();monStatus()};
 let clr=0;function confirmClear(){if(Date.now()-clr<4000){clr=0;return true}clr=Date.now();$('monStat').textContent='再按一次「清除本機圖片」確定清除';return false}
+/* ===== 自訂夥伴名字（存在 S.names，本機） ===== */
+$('nmOpen').onclick=()=>{const bx=$('nmBox');if(bx.style.display==='block'){bx.style.display='none';return}const N=S.names||{};
+  bx.innerHTML=MONS.map(m=>{const c=N[m.id]||{};return `<div class="nmRow" data-i="${m.id}">${monImg(m.id,'sm',false,false)}<div class="nmF"><b>${m.id}</b><input data-k="n" maxlength="12" placeholder="${esc(m.n)}" value="${esc(c.n||'')}"><input data-k="e" maxlength="12" placeholder="進化：${esc(m.e)}" value="${esc(c.e||'')}"><input data-k="t" maxlength="6" placeholder="屬性" value="${esc(c.t||'')}"><input data-k="d" maxlength="40" placeholder="介紹（可空白）" value="${esc(c.d||'')}"></div></div>`}).join('')+`<button class="big" id="nmSave" style="margin-top:10px">儲存名字</button>`;
+  bx.style.display='block';
+  $('nmSave').onclick=()=>{const out={};bx.querySelectorAll('.nmRow').forEach(r=>{const o={};r.querySelectorAll('input').forEach(i=>{const v=i.value.trim();if(v)o[i.dataset.k]=v});if(Object.keys(o).length)out[r.dataset.i]=o});
+    S.names=out;save();bx.style.display='none';$('nmStat').textContent=`✓ 已儲存，改了 ${Object.keys(out).length} 隻的名字`}};
+let nmr=0;$('nmReset').onclick=()=>{if(Date.now()-nmr>4000){nmr=Date.now();$('nmStat').textContent='再按一次「全部改回原名」確定';return}nmr=0;S.names={};save();$('nmBox').style.display='none';$('nmStat').textContent='✓ 已改回原本的名字'};
 /* ===== 進度備份／還原 ===== */
 $('bkOut').onclick=()=>{const d=new Date(),ds=`${d.getFullYear()}${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}`;
   const blob=new Blob([JSON.stringify({app:'aliang-rocket',v:1,at:d.toISOString(),S},null,1)],{type:'application/json'});
