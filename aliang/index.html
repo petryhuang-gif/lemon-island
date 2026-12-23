@@ -116,7 +116,7 @@ button:focus-visible{outline:4px solid var(--yel);outline-offset:3px}
 .heroR{display:grid;place-items:center}.heroN{text-align:center;font-weight:800;font-size:18px;margin-top:4px}
 .mon{position:relative;display:inline-grid;place-items:center;width:84px;height:84px;flex:none}.mon img{width:100%;height:100%;object-fit:contain}
 .mon .fb{place-items:center;width:100%;height:100%;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff8,transparent 45%),var(--mc);font-style:normal;font-size:calc(var(--s,84px)*.5);box-shadow:inset 0 -6px 0 #0003}
-.mon.sm{width:52px;height:52px;--s:52px}.mon.big{width:160px;height:160px;--s:160px}.mon.hero{width:clamp(130px,24vw,190px);height:clamp(130px,24vw,190px);--s:170px;filter:drop-shadow(0 10px 24px #0008)}
+.mon.sm{width:52px;height:52px;--s:52px}.mon.lg{width:160px;height:160px;--s:160px}.mon.hero{width:clamp(130px,24vw,190px);height:clamp(130px,24vw,190px);--s:170px;filter:drop-shadow(0 10px 24px #0008)}
 .mon.sil img,.mon.sil .fb{filter:brightness(0) opacity(.85)}
 .mon.pop{animation:pop .6s}.mon.run{animation:run 1s forwards}.mon.atk{animation:atk .5s}
 @keyframes pop{0%{transform:scale(.3)}70%{transform:scale(1.15)}100%{transform:scale(1)}}
@@ -126,7 +126,7 @@ button:focus-visible{outline:4px solid var(--yel);outline-offset:3px}
 .dexc{background:var(--bg2);border-radius:20px;padding:12px 8px;display:grid;justify-items:center;gap:4px;box-shadow:0 5px 0 #0a1030}.dexc b{font-size:18px}.dexc small{font-size:13px;opacity:.75}
 .dexc.no{opacity:.75}.dexc.buddy{outline:4px solid var(--yel)}
 .buddyBar{display:flex;align-items:center;gap:10px;margin:0 0 8px;font-weight:800}
-@media(max-width:600px){.hub{grid-template-columns:1fr 1fr 1fr;gap:8px}.hub .big{font-size:16px;padding:8px 6px;min-height:72px}.dexg{grid-template-columns:repeat(3,1fr);gap:8px}.dexc b{font-size:15px}.mon.big{width:130px;height:130px;--s:130px}}
+@media(max-width:600px){.hub{grid-template-columns:1fr 1fr 1fr;gap:8px}.hub .big{font-size:16px;padding:8px 6px;min-height:72px}.dexg{grid-template-columns:repeat(3,1fr);gap:8px}.dexc b{font-size:15px}.mon.lg{width:130px;height:130px;--s:130px}}
 .hint{opacity:.8;font-size:16px;text-align:center;margin:8px 0 0}
 .result{text-align:center;padding-top:6vh}
 .result .bigst{font-size:72px;color:var(--yel);letter-spacing:8px}
@@ -212,6 +212,10 @@ button:focus-visible{outline:4px solid var(--yel);outline-offset:3px}
   <div class="pcard"><h3 class="zh">🧾 練習明細（最近 30 筆）</h3><ul class="plist zh" id="pHist"></ul></div>
   <div class="pcard"><h3 class="zh">❌ 最常錯的字</h3><div class="weakw" id="pWeak"></div><p class="pnote zh">補字母題答錯或看答案時會記一次，常錯的字在小考特訓和期末總複習會優先出。</p></div>
   <div class="pcard"><h3 class="zh">🎁 兌換紀錄</h3><ul class="plist zh" id="pLog"></ul></div>
+  <div class="pcard"><h3 class="zh">🖼️ 自訂夥伴圖片（只存在這台裝置）</h3>
+    <p class="pnote zh">選一個 ZIP 檔，或直接多選 PNG。檔名：01.png～12.png（基本型）、01e.png～12e.png（進化型）。圖片只存在這台裝置的瀏覽器，不會上傳到任何地方；別的裝置要各自匯入。</p>
+    <div class="row" style="justify-content:flex-start;flex-wrap:wrap"><label class="ghost" style="cursor:pointer">📂 匯入圖片<input type="file" id="monFile" accept=".zip,.png,image/png,application/zip" multiple hidden></label><button class="ghost" id="monClear">🗑️ 清除本機圖片</button></div>
+    <p class="zh" id="monStat" style="margin:8px 0 0;font-weight:800"></p></div>
   <div class="pcard"><h3 class="zh">🔒 密碼</h3><button class="ghost" id="pinChange">改家長密碼</button></div>
 </section>
 
@@ -527,8 +531,8 @@ const MONS=[
  {id:'12',n:'火箭龍',e:'星際火箭龍',t:'傳說',c:'#ff4d6d',m:'🚀',r:3,d:'傳說中背著火箭的龍，可以飛到外太空。'}];
 const MON=id=>MONS.find(m=>m.id===id);
 const isEvo=id=>((S.dex||{})[id]||0)>=3;
-const monImg=(id,cls='',sil=false,evo=null)=>{const m=MON(id),ev=evo===null?isEvo(id):evo,src=`mon/${id}${ev?'e':''}.png`;
-  return `<span class="mon ${cls}${sil?' sil':''}" style="--mc:${m.c}"><img src="${src}" data-b="${ev?`mon/${id}.png`:''}" alt="" onerror="if(this.dataset.b&&!this.dataset.f){this.dataset.f=1;this.src=this.dataset.b}else{this.style.display='none';this.nextElementSibling.style.display='grid'}"><i class="fb" style="display:none">${m.m}</i></span>`};
+const monImg=(id,cls='',sil=false,evo=null)=>{const m=MON(id),ev=evo===null?isEvo(id):evo,k=id+(ev?'e':''),src=LOCAL[k]||`mon/${k}.png`,bk=ev?(LOCAL[id]||`mon/${id}.png`):'';
+  return `<span class="mon ${cls}${sil?' sil':''}" style="--mc:${m.c}"><img src="${src}" data-b="${bk}" alt="" onerror="if(this.dataset.b&&!this.dataset.f){this.dataset.f=1;this.src=this.dataset.b}else{this.style.display='none';this.nextElementSibling.style.display='grid'}"><i class="fb" style="display:none">${m.m}</i></span>`};
 const monName=id=>isEvo(id)?MON(id).e:MON(id).n;
 const caught=()=>Object.keys(S.dex||{}).filter(k=>S.dex[k]>0).length;
 function rollMon(){const pool=MONS.flatMap(m=>Array(m.r===1?10:m.r===2?4:1).fill(m.id));return pool[Math.random()*pool.length|0]}
@@ -539,7 +543,7 @@ function offerEncounter(st){
   if(st<2||(S.cc[day]||0)>=5)return;
   if(!cur.special&&Math.random()>.5)return;
   ENC={id:rollMon(),p:st>=3?1:.6};
-  $('encBox').innerHTML=`<div class="enc"><div class="encT zh">✨ 野生的夥伴出現了！</div>${monImg(ENC.id,'big',true,false)}<button class="big" id="catchBtn">丟出夥伴球！</button></div>`;
+  $('encBox').innerHTML=`<div class="enc"><div class="encT zh">✨ 野生的夥伴出現了！</div>${monImg(ENC.id,'lg',true,false)}<button class="big" id="catchBtn">丟出夥伴球！</button></div>`;
   $('catchBtn').onclick=catchMon;
 }
 function catchMon(){
@@ -547,8 +551,8 @@ function catchMon(){
   const ok=Math.random()<p,m=MON(id);
   if(ok){const before=isEvo(id);S.dex=S.dex||{};S.dex[id]=(S.dex[id]||0)+1;if(!S.buddy)S.buddy=id;save();beep(true);
     const evo=!before&&isEvo(id);
-    $('encBox').innerHTML=`<div class="enc"><div class="encT zh">${evo?`🎉 ${m.n} 進化成「${m.e}」了！`:`🎉 收服了「${m.n}」！`}</div>${monImg(id,'big pop')}<p class="zh" style="margin:6px 0 0">${esc(m.d)}${evo?'':`（再收服 ${Math.max(0,3-S.dex[id])} 次就會進化）`}</p></div>`;}
-  else{save();beep(false);$('encBox').innerHTML=`<div class="enc"><div class="encT zh">💨 ${m.n} 逃走了…下次拿 3 顆星一定抓得到！</div>${monImg(id,'big run',true,false)}</div>`}
+    $('encBox').innerHTML=`<div class="enc"><div class="encT zh">${evo?`🎉 ${m.n} 進化成「${m.e}」了！`:`🎉 收服了「${before?m.e:m.n}」！`}</div>${monImg(id,'lg pop')}<p class="zh" style="margin:6px 0 0">${esc(m.d)}${evo||before?'':`（再收服 ${3-S.dex[id]} 次就會進化）`}</p></div>`;}
+  else{save();beep(false);$('encBox').innerHTML=`<div class="enc"><div class="encT zh">💨 ${m.n} 逃走了…下次拿 3 顆星一定抓得到！</div>${monImg(id,'lg run',true,false)}</div>`}
 }
 function dex(){go('dex');$('dexCnt').textContent=`${caught()} / ${MONS.length}`;
   $('dexGrid').innerHTML=MONS.map(m=>{const n=(S.dex||{})[m.id]||0;return `<button class="dexc${n?'':' no'}${S.buddy===m.id?' buddy':''}" data-d="${m.id}">${monImg(m.id,'',!n)}<b class="zh">${n?esc(monName(m.id)):'？？？'}</b><small class="zh">${n?`${m.t}・收服 ${n} 次${isEvo(m.id)?'・已進化':''}`:(m.r===3?'傳說夥伴':m.r===2?'稀有夥伴':'還沒遇到')}</small></button>`}).join('');
@@ -577,7 +581,7 @@ $('goShop').onclick=shop;
 
 /* ===== 家長專區 ===== */
 const WK=['日','一','二','三','四','五','六'];
-function parent(){go('parent');$('pPts').textContent=S.pts+' 點';
+function parent(){go('parent');monStatus();$('pPts').textContent=S.pts+' 點';
   const H=S.hist||[];const days=[];for(let i=0;i<7;i++){const d=new Date();d.setDate(d.getDate()-i);const k=d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();const hs=H.filter(h=>h.d===k);days.push(`<div class="dayr"><span>${d.getMonth()+1}/${d.getDate()}（${WK[d.getDay()]}）</span><b>${hs.length?`玩 ${hs.length} 關・🪙${hs.reduce((a,h)=>a+h.g,0)}`:'<span class="muted">沒有練習</span>'}</b></div>`)}
   $('pDays').innerHTML=days.join('')+(H.length?'':'<p class="pnote zh">練習紀錄從這次更新之後開始記。</p>');
   $('pHist').innerHTML=H.slice(0,30).map(h=>`<li>${esc(h.d.slice(5))} ${esc(h.h)}　${esc(h.n)}　答對 ${h.ok}/${h.tot}・${'★'.repeat(h.st)}・🪙${h.g}</li>`).join('')||'<li class="muted">還沒有紀錄</li>';
@@ -588,7 +592,41 @@ function parent(){go('parent');$('pPts').textContent=S.pts+' 點';
 $('goParent').onclick=()=>askPin('家長專區：請輸入密碼',v=>{if(v!==S.pin){$('pinMsg').textContent='密碼不對喔';return}$('pinBox').classList.remove('on');parent()});
 document.querySelectorAll('[data-adj]').forEach(b=>b.onclick=()=>{S.pts=Math.max(0,S.pts+ +b.dataset.adj);save();$('pPts').textContent=S.pts+' 點'});
 
-if(location.hash==='#test')window.__T={offerEncounter,catchMon,go,setSt:v=>{}};
+/* ===== 本機自訂夥伴圖片（IndexedDB，不上傳） ===== */
+const LOCAL={};const MONRE=/^(0[1-9]|1[0-2])(e?)\.png$/i;
+function idb(){return new Promise((ok,no)=>{if(!window.indexedDB)return no(new Error('這個瀏覽器不支援本機儲存'));const r=indexedDB.open('aliang-mon',1);r.onupgradeneeded=()=>r.result.createObjectStore('img');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)})}
+async function idbDo(mode,fn){const db=await idb();return new Promise((ok,no)=>{const tx=db.transaction('img',mode),st=tx.objectStore('img');const out=fn(st);tx.oncomplete=()=>{db.close();ok(out&&out.result!==undefined?out.result:out)};tx.onerror=()=>{db.close();no(tx.error)}})}
+async function loadLocal(){for(const k in LOCAL){URL.revokeObjectURL(LOCAL[k]);delete LOCAL[k]}
+  try{const db=await idb();await new Promise(ok=>{const tx=db.transaction('img','readonly'),c=tx.objectStore('img').openCursor();c.onsuccess=()=>{const cur=c.result;if(cur){LOCAL[cur.key]=URL.createObjectURL(cur.value);cur.continue()}};tx.oncomplete=()=>{db.close();ok()};tx.onerror=()=>{db.close();ok()}})}catch(e){}
+  return Object.keys(LOCAL).length}
+async function unzip(buf){const v=new DataView(buf),u8=new Uint8Array(buf),out=[];let e=-1;
+  for(let i=buf.byteLength-22;i>=Math.max(0,buf.byteLength-65557);i--)if(v.getUint32(i,true)===0x06054b50){e=i;break}
+  if(e<0)throw new Error('不是有效的 ZIP 檔');
+  let n=v.getUint16(e+10,true),p=v.getUint32(e+16,true);const td=new TextDecoder();
+  while(n--){if(v.getUint32(p,true)!==0x02014b50)throw new Error('ZIP 結構錯誤');
+    const meth=v.getUint16(p+10,true),csz=v.getUint32(p+20,true),fl=v.getUint16(p+28,true),xl=v.getUint16(p+30,true),cl=v.getUint16(p+32,true),lo=v.getUint32(p+42,true);
+    const name=td.decode(u8.subarray(p+46,p+46+fl));p+=46+fl+xl+cl;
+    const base=name.split('/').pop();if(!base||name.includes('__MACOSX')||base.startsWith('.')||!MONRE.test(base))continue;
+    const ds=lo+30+v.getUint16(lo+26,true)+v.getUint16(lo+28,true),raw=u8.slice(ds,ds+csz);
+    let data;if(meth===0)data=raw;else if(meth===8){if(!window.DecompressionStream)throw new Error('這個瀏覽器太舊，請改成直接多選 PNG 檔');data=new Uint8Array(await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer())}else continue;
+    out.push({name:base,data})}
+  return out}
+const isPng=d=>d.length>8&&d[0]===0x89&&d[1]===0x50&&d[2]===0x4E&&d[3]===0x47;
+async function importMon(files){const st=$('monStat');st.textContent='匯入中…';const got={},bad=[];
+  try{for(const f of files){const buf=await f.arrayBuffer();
+      if(/\.zip$/i.test(f.name)||new Uint8Array(buf.slice(0,2))[0]===0x50){for(const x of await unzip(buf))got[x.name]=x.data}
+      else got[f.name]=new Uint8Array(buf)}
+    const ok=[];for(const nm in got){const m=nm.match(MONRE);if(!m){bad.push(nm);continue}const d=got[nm];if(!isPng(d)||d.length>8e6){bad.push(nm);continue}ok.push([m[1]+m[2].toLowerCase(),d])}
+    if(!ok.length){st.textContent='沒有找到符合檔名的 PNG（01.png～12.png、01e.png～12e.png）'+(bad.length?'；略過：'+bad.join('、'):'');return}
+    await idbDo('readwrite',s=>{for(const[k,d]of ok)s.put(new Blob([d],{type:'image/png'}),k)});
+    await loadLocal();st.textContent=`✓ 匯入 ${ok.length} 張，這台裝置共有 ${Object.keys(LOCAL).length}/24 張`+(bad.length?`；略過：${bad.join('、')}`:'');
+  }catch(e){st.textContent='匯入失敗：'+(e.message||e)}}
+function monStatus(){const n=Object.keys(LOCAL).length;$('monStat').textContent=n?`這台裝置已有 ${n}/24 張自訂圖片`:'目前沒有自訂圖片，使用預設圖示'}
+$('monFile').onchange=e=>{const fs=[...e.target.files];e.target.value='';if(fs.length)importMon(fs)};
+$('monClear').onclick=async()=>{if(!confirmClear()){return}try{await idbDo('readwrite',s=>s.clear())}catch(e){}await loadLocal();monStatus()};
+let clr=0;function confirmClear(){if(Date.now()-clr<4000){clr=0;return true}clr=Date.now();$('monStat').textContent='再按一次「清除本機圖片」確定清除';return false}
+loadLocal().then(n=>{if(n&&$('home').classList.contains('on'))home()});
+if(location.hash==='#test')window.__T={offerEncounter,catchMon,go,importMon,LOCAL,monImg};
 home();
 }
 </script>
