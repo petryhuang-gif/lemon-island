@@ -216,6 +216,10 @@ button:focus-visible{outline:4px solid var(--yel);outline-offset:3px}
     <p class="pnote zh">選一個 ZIP 檔，或直接多選 PNG。檔名：01.png～12.png（基本型）、01e.png～12e.png（進化型）。圖片只存在這台裝置的瀏覽器，不會上傳到任何地方；別的裝置要各自匯入。</p>
     <div class="row" style="justify-content:flex-start;flex-wrap:wrap"><label class="ghost" style="cursor:pointer">📂 匯入圖片<input type="file" id="monFile" accept=".zip,.png,image/png,application/zip" multiple hidden></label><button class="ghost" id="monClear">🗑️ 清除本機圖片</button></div>
     <p class="zh" id="monStat" style="margin:8px 0 0;font-weight:800"></p></div>
+  <div class="pcard"><h3 class="zh">💾 備份／還原進度</h3>
+    <p class="pnote zh">備份星星、點數、夥伴、兌換紀錄和密碼。檔案只存在你的裝置，建議存到「檔案」App 或 iCloud。換裝置或資料被清掉時，用「還原備份」選這個檔案。</p>
+    <div class="row" style="justify-content:flex-start;flex-wrap:wrap"><button class="ghost" id="bkOut">⬇️ 匯出備份</button><label class="ghost" style="cursor:pointer">⬆️ 還原備份<input type="file" id="bkIn" accept=".json,application/json,text/plain" hidden></label></div>
+    <p class="zh" id="bkStat" style="margin:8px 0 0;font-weight:800"></p></div>
   <div class="pcard"><h3 class="zh">🔒 密碼</h3><button class="ghost" id="pinChange">改家長密碼</button></div>
 </section>
 
@@ -581,7 +585,7 @@ $('goShop').onclick=shop;
 
 /* ===== 家長專區 ===== */
 const WK=['日','一','二','三','四','五','六'];
-function parent(){go('parent');monStatus();$('pPts').textContent=S.pts+' 點';
+function parent(){go('parent');monStatus();bkStatus();$('pPts').textContent=S.pts+' 點';
   const H=S.hist||[];const days=[];for(let i=0;i<7;i++){const d=new Date();d.setDate(d.getDate()-i);const k=d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();const hs=H.filter(h=>h.d===k);days.push(`<div class="dayr"><span>${d.getMonth()+1}/${d.getDate()}（${WK[d.getDay()]}）</span><b>${hs.length?`玩 ${hs.length} 關・🪙${hs.reduce((a,h)=>a+h.g,0)}`:'<span class="muted">沒有練習</span>'}</b></div>`)}
   $('pDays').innerHTML=days.join('')+(H.length?'':'<p class="pnote zh">練習紀錄從這次更新之後開始記。</p>');
   $('pHist').innerHTML=H.slice(0,30).map(h=>`<li>${esc(h.d.slice(5))} ${esc(h.h)}　${esc(h.n)}　答對 ${h.ok}/${h.tot}・${'★'.repeat(h.st)}・🪙${h.g}</li>`).join('')||'<li class="muted">還沒有紀錄</li>';
@@ -625,6 +629,19 @@ function monStatus(){const n=Object.keys(LOCAL).length;$('monStat').textContent=
 $('monFile').onchange=e=>{const fs=[...e.target.files];e.target.value='';if(fs.length)importMon(fs)};
 $('monClear').onclick=async()=>{if(!confirmClear()){return}try{await idbDo('readwrite',s=>s.clear())}catch(e){}await loadLocal();monStatus()};
 let clr=0;function confirmClear(){if(Date.now()-clr<4000){clr=0;return true}clr=Date.now();$('monStat').textContent='再按一次「清除本機圖片」確定清除';return false}
+/* ===== 進度備份／還原 ===== */
+$('bkOut').onclick=()=>{const d=new Date(),ds=`${d.getFullYear()}${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}`;
+  const blob=new Blob([JSON.stringify({app:'aliang-rocket',v:1,at:d.toISOString(),S},null,1)],{type:'application/json'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`aliang-backup-${ds}.json`;document.body.appendChild(a);a.click();
+  setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000);S.lastBk=d.toISOString();save();$('bkStat').textContent=`✓ 已匯出（${ds}）。請確認檔案有存到「檔案」App。`};
+let BK=null;
+$('bkIn').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
+  try{const j=JSON.parse(await f.text());if(j.app!=='aliang-rocket'||!j.S||typeof j.S.st!=='object')throw 0;BK=j;
+    const stars=Object.values(j.S.st).reduce((a,o)=>a+Object.values(o||{}).reduce((x,y)=>x+(+y||0),0),0),mons=Object.keys(j.S.dex||{}).length;
+    $('bkStat').innerHTML=`這個備份是 ${esc(new Date(j.at).toLocaleString('zh-TW'))}：🪙${+j.S.pts||0} 點、${mons} 隻夥伴。<br><b>還原會蓋掉這台裝置目前的進度。</b> <button class="ghost" id="bkGo">確定還原</button>`;
+    $('bkGo').onclick=()=>{if(!BK)return;try{localStorage.setItem(KEY,JSON.stringify(BK.S))}catch(e){$('bkStat').textContent='還原失敗：無法寫入';return}BK=null;$('bkStat').textContent='✓ 已還原，重新載入中…';setTimeout(()=>location.reload(),600)};
+  }catch(err){BK=null;$('bkStat').textContent='這不是阿兩單字火箭的備份檔'}};
+function bkStatus(){$('bkStat').textContent=S.lastBk?`上次匯出：${new Date(S.lastBk).toLocaleDateString('zh-TW')}`:'還沒有匯出過備份'}
 loadLocal().then(n=>{if(n&&$('home').classList.contains('on'))home()});
 if(location.hash==='#test')window.__T={offerEncounter,catchMon,go,importMon,LOCAL,monImg};
 home();
