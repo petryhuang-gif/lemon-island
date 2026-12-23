@@ -64,6 +64,11 @@ select{border:3px solid var(--line);border-radius:14px;padding:6px 10px;min-heig
 .li b{font:800 22px "Baloo 2";display:block;line-height:1.1}
 .li .s{font-size:15px}
 .li button{min-height:48px;width:48px;border-radius:50%;border:0;background:var(--lavl);cursor:pointer;font-size:20px}
+.gq{font-size:26px;font-weight:800;line-height:1.5;margin:8px 0 14px;text-align:center}
+.blank{display:inline-block;min-width:80px;border-bottom:3px solid var(--lav);color:var(--lav)}.blank.fill{color:var(--good);border-color:var(--good)}
+.gopts{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px}
+.gopt{font-size:22px;padding:14px}.gopt.no{opacity:.4;text-decoration:line-through}.gopt.yes{background:#e6f7ef;border-color:var(--good);color:var(--good);opacity:1}
+.gwhy{text-align:center;font-size:17px;color:#5a5280;min-height:24px;margin:6px 0}
 .res{text-align:center}
 .res .st{font-size:56px;color:var(--gold);letter-spacing:6px}
 .res .st .off{color:#fff}
@@ -84,6 +89,7 @@ select{border:3px solid var(--line);border-radius:14px;padding:6px 10px;min-heig
     <div class="big3">
       <button class="mode" id="mQuiz"><span class="bar" style="background:var(--pink)"></span><b>今天的小考</b><span class="k" id="qk"></span></button>
       <button class="mode" id="mFinal"><span class="bar" style="background:var(--lav)"></span><b>期末總複習</b><span class="k">期末考範圍 Week 9–16，混合 10 個字，常錯的先出</span></button>
+      <button class="mode" id="mGram"><span class="bar" style="background:var(--gold)"></span><b>期末文法特訓</b><span class="k">12/31 文法考：疑問詞、時態、going to、in／on／at…10 題</span></button>
       <button class="mode" id="mCards"><span class="bar" style="background:var(--mint)"></span><b>單字卡</b><span class="k">先看一遍、聽一遍再拼</span></button>
     </div>
   </div>
@@ -107,6 +113,19 @@ select{border:3px solid var(--line);border-radius:14px;padding:6px 10px;min-heig
     <form class="ans" id="form" autocomplete="off"><input id="inp" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done" aria-label="拼出這個英文字"><button class="btn main" type="submit">檢查</button></form>
     <div class="msg" id="msg"></div>
     <div class="tools"><button class="btn" id="bSay">🔊 再聽一次</button><button class="btn" id="bHint">💡 提示</button><button class="btn" id="bDef">英文解釋</button></div>
+  </div>
+</section>
+
+<section id="gram" class="screen">
+  <div class="top"><button class="btn" data-home>← 離開</button><span class="chip" id="gCat"></span></div>
+  <div class="prog" id="gProg"></div>
+  <div class="q">
+    <p class="gq" id="gQ"></p>
+    <div class="gopts" id="gOpts"></div>
+    <form class="ans" id="gForm" autocomplete="off" hidden><input id="gInp" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done" aria-label="寫出答案"><button class="btn main" type="submit">檢查</button></form>
+    <div class="msg" id="gMsg"></div>
+    <p class="gwhy" id="gWhy"></p>
+    <div class="tools"><button class="btn" id="gSay">🔊 念題目</button><button class="btn main" id="gNext" hidden>下一題 →</button></div>
   </div>
 </section>
 
@@ -246,14 +265,174 @@ function finish(){
   const first=!S.en[day+G.kind];const want=first?st:1;const gain=Math.max(0,Math.min(want,6-S.en[day]));
   S.en[day]+=gain;S.en[day+G.kind]=1;for(const k in S.en){if(!k.startsWith(day))delete S.en[k]}
   if(gain)addEnergy(gain);save();
-  go('done');
+  go('done');$('again').onclick=()=>start(G.kind);
   $('dT').textContent=st===3?'拼字小魔女！':st===2?'很不錯喔！':'練習完成！';
   $('dSt').innerHTML='★'.repeat(st)+`<span class="off">${'★'.repeat(3-st)}</span>`;
   $('dMsg').textContent=`一次拼對 ${clean} 個、全部答對 ${okAll} / ${n} 個`+(gain?`，得到 ⚡${gain}！`:'（今天的能量已經拿滿囉）');
   $('dList').innerHTML=G.q.map((w,k)=>`<div class="li">${imgTag(w)||'<span></span>'}<div><b>${esc(w.en)}</b><span class="s">${esc(w.zh)}</span></div><span style="font-size:24px;font-weight:800;color:${G.res[k]===1?'var(--good)':G.res[k]===2?'#c88a00':'var(--bad)'}">${G.res[k]===1?'✓':G.res[k]===2?'✓提示':'✗'}</span></div>`).join('');
 }
+/* ---------- 期末文法特訓（Pathway 3 Unit 2 & 4，題目自編） ---------- */
+// 題型：c＝選擇 [題目, 正確, [錯1, 錯2], 中文說明]；w＝寫出來 [題目(___ 為空格), [可接受答案], 中文說明]
+const GR={
+job:{n:'職業和工作地點',c:[
+ ['A chef works in a ___.','restaurant',['hospital','fire station'],'chef（廚師）在 restaurant（餐廳）工作。'],
+ ['A nurse works at a ___.','hospital',['library','police station'],'nurse（護理師）在 hospital（醫院）工作。'],
+ ['A firefighter works at a ___.','fire station',['restaurant','office'],'firefighter（消防員）在 fire station（消防局）工作。'],
+ ['A police officer works at a ___.','police station',['fire station','library'],'police officer（警察）在 police station（警察局）工作。'],
+ ['A secretary works in the ___.','office',['hospital','restaurant'],'secretary（秘書）在 office（辦公室）工作。'],
+ ['A doctor works in a ___.','hospital',['restaurant','police station'],'doctor（醫生）在 hospital（醫院）工作。'],
+ ['He loves making food. He is a ___.','chef',['nurse','scientist'],'喜歡做菜的人是 chef（廚師）。'],
+ ['She likes to learn new things in a lab. She is a ___.','scientist',['chef','firefighter'],'在實驗室學新東西的是 scientist（科學家）。'],
+ ['He likes to protect people. He is a ___.','police officer',['secretary','chef'],'保護大家的是 police officer（警察）。'],
+ ['She likes to answer the phone in an office. She is a ___.','secretary',['doctor','firefighter'],'在辦公室接電話的是 secretary（秘書）。'],
+ ['He likes to make a lot of money. He is a ___.','businessman',['nurse','firefighter'],'喜歡賺錢的是 businessman（商人）。']],
+ w:[['What does she do? She’s a ___. 👩‍⚕️（照顧病人，不是醫生）',['nurse'],'nurse＝護理師。'],
+ ['What does he do? He’s a ___. 👨‍🚒',['firefighter'],'firefighter＝消防員，fire＋fighter 連在一起寫。'],
+ ['Where does she work? She works at a ___. 📚',['library'],'library＝圖書館，注意是 r-a-r-y。'],
+ ['He works at the fire ___. 🚒',['station'],'fire station＝消防局。']]},
+wh:{n:'Wh- 疑問詞',c:[
+ ['___ does Sue work? — At a police station.','Where',['When','Why'],'回答是「地點」，所以用 Where（哪裡）。'],
+ ['___ does Vicky paint flowers? — In the spring.','When',['Where','What'],'回答是「時間」，所以用 When（什麼時候）。'],
+ ['___ does he like his job? — Because he loves helping people.','Why',['How','Where'],'回答用 Because（因為），問題就用 Why（為什麼）。'],
+ ['___ are they going to get there? — By boat.','How',['What','When'],'回答是「怎麼去」（by boat），所以用 How（怎麼）。'],
+ ['___ is she going to eat? — Potatoes.','What',['Where','Why'],'回答是「東西」，所以用 What（什麼）。'],
+ ['___ does she do? — She’s a scientist.','What',['Where','How'],'問職業：What does she do?'],
+ ['___ often does she visit her grandma? — Twice a month.','How',['What','When'],'How often＝多久一次。'],
+ ['___ is he going to live? — In Paris.','Where',['When','How'],'回答是「地點」（in Paris），用 Where。'],
+ ['___ are they going to travel? — Tomorrow.','When',['Where','What'],'回答是「時間」（tomorrow），用 When。'],
+ ['___ am I going to wear shorts? — Because it’s hot.','Why',['What','How'],'回答用 Because，問題用 Why。']],
+ w:[['___ do you work? — I work at a hospital.',['where'],'問地點用 Where。'],
+ ['___ do you like your job? — Because I love food.',['why'],'回答 Because，問題用 Why。'],
+ ['___ do you take a bath? — On Mondays and Fridays.',['when'],'問時間用 When。']]},
+dodoes:{n:'do / does / is / are',c:[
+ ['What ___ she do?','does',['do','is'],'she／he／it 問問題用 does。'],
+ ['Where ___ you work?','do',['does','are'],'you／I／we／they 問問題用 do。'],
+ ['Where ___ Bill work?','does',['do','is'],'Bill 是一個人（he），用 does。'],
+ ['What ___ you doing? — I’m watching TV.','are',['do','does'],'「現在正在做」用 be 動詞：What are you doing?'],
+ ['___ you going to make a cake?','Are',['Do','Is'],'be going to 的問句：Are you going to…?'],
+ ['___ he going to write an e-mail?','Is',['Are','Does'],'he 用 is：Is he going to…?'],
+ ['When ___ they usually take their dog to the park?','do',['does','are'],'they 用 do。']],
+ w:[['What ___ he do? — He’s a nurse.',['does'],'he 問問題用 does。'],
+ ['___ they going to swim?',['are'],'they 配 are：Are they going to…?']]},
+tense:{n:'usually 和 now（兩種時態）',c:[
+ ['Peter usually ___ dinner.','cooks',['cooking','is cooking'],'usually（通常）＝習慣，用現在簡單式。he 要加 s：cooks。'],
+ ['Look! Peter ___ pizza now.','is buying',['buys','buying'],'now／Look!＝現在正在做，用 is＋V-ing。'],
+ ['Jane usually ___ to work.','drives',['is driving','driving'],'usually＝習慣，she 要加 s：drives。'],
+ ['Today she ___ to work.','is walking',['walks','walking'],'today 這一次跟平常不一樣，用 is＋V-ing。'],
+ ['I always ___ the house on Saturday mornings.','clean',['cleans','am cleaning'],'always＝習慣；主詞是 I，不加 s。'],
+ ['Grace never ___ her birthday.','celebrates',['celebrate','is celebrating'],'never＝從來不（習慣），she 要加 s。'],
+ ['This year she ___ a party.','is having',['has','having'],'this year 這一次特別的事，用 is＋V-ing。'],
+ ['It usually ___ in the summer.','rains',['raining','is raining'],'usually＝習慣，it 要加 s：rains。'],
+ ['They ___ reading books now.','are',['is','do'],'they 正在做：they are＋V-ing。']],
+ w:[['Peter usually ___ (cook) dinner.',['cooks'],'usually＋he → cooks（加 s，不是 cooking）。'],
+ ['Today he is ___ (buy) pizza.',['buying'],'is 後面接 V-ing：buying。'],
+ ['She usually ___ (go) to school on Fridays.',['goes'],'go 加 es：goes。'],
+ ['Look! They are ___ (play) soccer.',['playing'],'are＋V-ing：playing。']]},
+goingto:{n:'be going to',c:[
+ ['My cousin Jimmy ___ going to drive a truck.','is',['are','am'],'Jimmy 一個人，用 is going to。'],
+ ['My brothers ___ going to play soccer.','are',['is','am'],'brothers 很多人，用 are going to。'],
+ ['I ___ going to go to outer space.','am',['is','are'],'I 用 am going to。'],
+ ['She isn’t going ___ call.','to',['for','at'],'going to 後面一定有 to。'],
+ ['She isn’t going to ___.','sleep',['sleeping','sleeps'],'going to 後面接原形動詞：sleep。'],
+ ['Is he going to play tennis? — No, he ___.','isn’t',['doesn’t','aren’t'],'用 Is 問，就用 is／isn’t 回答。'],
+ ['Are you going to swim? — Yes, I ___.','am',['do','are'],'問 Are you…? 回答 Yes, I am.'],
+ ['Are they going to swim? — No, they ___.','aren’t',['isn’t','don’t'],'they 用 aren’t。'],
+ ['What are you going to ___? — I’m going to cross the ocean.','do',['doing','does'],'going to 後面接原形：do。']],
+ w:[['Is Ben going to run a race? — Yes, he ___.',['is'],'Is 問 → Yes, he is.'],
+ ['He isn’t going to ___ (read) a book.',['read'],'going to 後面用原形：read。'],
+ ['Are you going to eat hamburgers? — No, I’m ___.',['not'],'No, I’m not.']]},
+lets:{n:'Let’s／How about',c:[
+ ['Let’s ___ football.','play',['playing','plays'],'Let’s 後面接原形動詞：Let’s play。'],
+ ['How about ___ swimming?','going',['go','goes'],'How about 後面接 V-ing：How about going…?'],
+ ['Shall we ___ in the street?','play',['playing','plays'],'Shall we 後面接原形：Shall we play…?'],
+ ['How about ___ a picture?','painting',['paint','paints'],'How about＋V-ing：painting。'],
+ ['Yes, let’s ___ swimming!','go',['going','goes'],'let’s＋原形：go。']],
+ w:[['Let’s ___ (paint) a picture.',['paint'],'Let’s 後面用原形：paint，不是 painting。'],
+ ['How about ___ (watch) TV?',['watching'],'How about 後面用 V-ing：watching。']]},
+prep:{n:'in / on / at',c:[
+ ['Vicky goes swimming ___ the summer.','in',['on','at'],'季節用 in：in the summer。'],
+ ['They celebrate Dad’s birthday ___ June.','in',['on','at'],'月份用 in：in June。'],
+ ['She goes to the movies ___ Sundays.','on',['in','at'],'星期幾用 on：on Sundays。'],
+ ['He has karate class ___ Tuesday.','on',['in','at'],'星期幾用 on：on Tuesday。'],
+ ['She works ___ a hospital.','at',['on','of'],'在某個工作地點：at a hospital。'],
+ ['I usually stay ___ home.','at',['in','on'],'在家：at home。'],
+ ['He is going to get to school early ___ Monday morning.','on',['in','at'],'星期幾的早上也用 on：on Monday morning。'],
+ ['It’s cold ___ the winter.','in',['on','at'],'季節用 in：in the winter。']],
+ w:[['When does she paint flowers? — ___ the spring.',['in'],'季節用 in。'],
+ ['She goes to the movies ___ Sundays.',['on'],'星期幾用 on。'],
+ ['He works ___ a fire station.',['at'],'在工作地點用 at。']]},
+weather:{n:'天氣',c:[
+ ['What’s the weather like? It’s ___. 🌧️','raining',['sunny','snowy'],'下雨：It’s raining.（也可以說 It’s rainy.）'],
+ ['It’s ___ and it’s hot. ☀️','sunny',['snowy','windy'],'出太陽：sunny。'],
+ ['It’s cold and it’s ___. ❄️','snowy',['sunny','hot'],'下雪：snowy（也可以說 It’s snowing.）。'],
+ ['Is it sunny? — No, it ___.','isn’t',['doesn’t','aren’t'],'Is it…? → No, it isn’t.']],
+ w:[['What’s the ___ like? It’s windy.',['weather'],'weather＝天氣。'],
+ ['It’s snowy and it’s very ___ (冷).',['cold'],'cold＝冷。']]}
+};
+const GKEYS=Object.keys(GR);
+let GG=null;
+const gnorm=s=>String(s||'').toLowerCase().replace(/[’`]/g,"'").replace(/[^a-z' ]/g,' ').replace(/\s+/g,' ').trim();
+function gramStats(){S.gr=S.gr||{};GKEYS.forEach(k=>{S.gr[k]=S.gr[k]||{ok:0,n:0}});return S.gr}
+function gramStart(){
+  const st=gramStats(),acc=k=>st[k].n?st[k].ok/st[k].n:.5;
+  // 每類至少 1 題，剩下 2 題給正確率最低的兩類
+  const order=GKEYS.slice().sort((a,b)=>acc(a)-acc(b)+(Math.random()-.5)*.2);
+  const cats=GKEYS.slice().concat(order.slice(0,2));
+  const used=new Set(),q=[];
+  shuf(cats).forEach((k,i)=>{
+    const wantW=i%3===2&&GR[k].w.length; // 約三分之一要自己寫
+    const list=wantW?GR[k].w.map(x=>({k,t:'w',d:x})):GR[k].c.map(x=>({k,t:'c',d:x}));
+    const fresh=shuf(list).filter(x=>!used.has(x.d[0]));const it=fresh[0];if(it){used.add(it.d[0]);q.push(it)}
+  });
+  GG={q,i:0,res:[],tries:0};go('gram');gramAsk();
+}
+function gramProg(){$('gProg').innerHTML=GG.q.map((_,k)=>`<i class="${['bad','ok','hint'][GG.res[k]]||(k===GG.i?'now':'')}"></i>`).join('')}
+function gramAsk(){
+  const it=GG.q[GG.i];GG.tries=0;gramProg();
+  $('gCat').textContent=GR[it.k].n;$('gMsg').textContent='';$('gMsg').className='msg';$('gWhy').textContent='';$('gNext').hidden=true;
+  $('gQ').innerHTML=esc(it.d[0]).replace('___','<span class="blank">＿＿＿</span>');
+  if(it.t==='c'){
+    $('gForm').hidden=true;
+    $('gOpts').innerHTML=shuf([it.d[1]].concat(it.d[2])).map(o=>`<button class="btn gopt" data-o="${esc(o)}">${esc(o)}</button>`).join('');
+  }else{
+    $('gOpts').innerHTML='';$('gForm').hidden=false;$('gInp').value='';setTimeout(()=>{try{$('gInp').focus()}catch(e){}},50);
+  }
+}
+function gramAnswer(v){
+  const it=GG.q[GG.i];if(!$('gNext').hidden)return;
+  const ok=it.t==='c'?v===it.d[1]:it.d[1].some(a=>gnorm(a)===gnorm(v));
+  if(it.t==='w'&&/[^\x00-\x7F’]/.test(v)){$('gMsg').textContent='請切換成英文鍵盤再寫一次';$('gMsg').className='msg bad';return}
+  if(!ok&&GG.tries===0){GG.tries=1;$('gMsg').textContent='再想一想，還有一次機會！';$('gMsg').className='msg bad';
+    if(it.t==='c'){const b=document.querySelector(`.gopt[data-o="${CSS.escape(v)}"]`);if(b){b.disabled=true;b.classList.add('no')}}return}
+  const st=gramStats();st[it.k].n++;if(ok&&GG.tries===0)st[it.k].ok++;save();
+  GG.res[GG.i]=ok?(GG.tries?2:1):0;
+  const ans=it.t==='c'?it.d[1]:it.d[1][0];
+  $('gQ').innerHTML=esc(it.d[0]).replace('___',`<span class="blank fill">${esc(ans)}</span>`);
+  $('gMsg').textContent=ok?(GG.tries?'答對了！':'太棒了，一次就對！'):'正確答案是：'+ans;$('gMsg').className='msg '+(ok?'ok':'bad');
+  $('gWhy').textContent='💡 '+(it.t==='c'?it.d[3]:it.d[2]);
+  document.querySelectorAll('.gopt').forEach(b=>{b.disabled=true;if(b.dataset.o===ans)b.classList.add('yes')});
+  $('gNext').hidden=false;$('gNext').textContent=GG.i<GG.q.length-1?'下一題 →':'看結果';gramProg();
+}
+function gramFinish(){
+  const clean=GG.res.filter(r=>r===1).length,okAll=GG.res.filter(r=>r>=1).length,n=GG.q.length;
+  const st=clean>=n-2?3:okAll>=Math.ceil(n*.6)?2:1;
+  const day=today();S.en[day]=S.en[day]||0;const first=!S.en[day+'gram'];const want=first?st:1;const gain=Math.max(0,Math.min(want,6-S.en[day]));
+  S.en[day]+=gain;S.en[day+'gram']=1;for(const k in S.en){if(!k.startsWith(day))delete S.en[k]}
+  if(gain)addEnergy(gain);save();
+  go('done');$('again').onclick=gramStart;
+  $('dT').textContent=st===3?'文法小魔女！':st===2?'很不錯喔！':'練習完成！';
+  $('dSt').innerHTML='★'.repeat(st)+`<span class="off">${'★'.repeat(3-st)}</span>`;
+  $('dMsg').textContent=`一次答對 ${clean} 題、全部答對 ${okAll} / ${n} 題`+(gain?`，得到 ⚡${gain}！`:'（今天的能量已經拿滿囉）');
+  $('dList').innerHTML=GG.q.map((it,k)=>`<div class="li"><span></span><div><b>${esc(it.d[0].replace('___',it.t==='c'?it.d[1]:it.d[1][0]))}</b><span class="s">${esc(GR[it.k].n)}</span></div><span style="font-size:24px;font-weight:800;color:${GG.res[k]===1?'var(--good)':GG.res[k]===2?'#c88a00':'var(--bad)'}">${GG.res[k]===1?'✓':GG.res[k]===2?'✓':'✗'}</span></div>`).join('');
+}
+$('mGram').onclick=gramStart;
+$('gOpts').onclick=e=>{const b=e.target.closest('.gopt');if(b&&!b.disabled)gramAnswer(b.dataset.o)};
+$('gForm').onsubmit=e=>{e.preventDefault();const v=$('gInp').value.trim();if(v)gramAnswer(v)};
+$('gNext').onclick=()=>{GG.i++;if(GG.i>=GG.q.length)gramFinish();else gramAsk()};
+$('gSay').onclick=()=>{const it=GG.q[GG.i];say(it.d[0].replace(/___/g,'blank').replace(/[^\x00-\x7F’]/g,' '))};
+
 window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
-if(location.hash==='#test')window.__SC={G:()=>G,S:()=>S};
+if(location.hash==='#test')window.__SC={G:()=>G,S:()=>S,GG:()=>GG,GR};
 home();
 }
 </script>
