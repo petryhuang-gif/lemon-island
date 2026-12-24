@@ -80,7 +80,7 @@ function draw(){
   var L=shopList();
   h+=sec('獎品管理','<div class="shop" id="shop">'+L.map(function(x,i){return '<div class="r" data-i="'+i+'"><input aria-label="獎品名稱" value="'+esc(x.n)+'" data-k="n"><input aria-label="點數" type="number" min="1" value="'+x.c+'" data-k="c"><label><input type="checkbox" data-k="on"'+(x.on!==false?' checked':'')+' style="width:auto;min-height:0"> 開放</label><button class="sbtn" data-del="'+i+'" aria-label="刪除">刪除</button></div>'}).join('')+'</div><div class="btns" style="margin-top:8px"><button id="shopAdd">新增獎品</button><button id="shopSave">儲存</button><button id="shopReset">改回預設清單</button></div><p class="small" id="shopMsg"></p>');
   /* 設定 */
-  var wkOpt=[9,10,11,12,13,14,15,16,19,20].map(function(w){return '<option value="'+w+'"'+(+S.qwk===w?' selected':'')+'>W'+w+'</option>'}).join('');
+  var wkOpt='<option value="auto"'+(S.cfg.wkAuto!==false?' selected':'')+'>依日期自動（目前 W'+Q2.quizWeek()+'）</option>'+[9,10,11,12,13,14,15,16,19,20].map(function(w){return '<option value="'+w+'"'+(S.cfg.wkAuto===false&&+S.qwk===w?' selected':'')+'>W'+w+'</option>'}).join('');
   var dOpt=[['auto','依今天自動'],['1','星期一'],['2','星期二'],['3','星期三'],['4','星期四'],['5','星期五']].map(function(o){return '<option value="'+o[0]+'"'+(String(S.cfg.day||'auto')===o[0]?' selected':'')+'>'+o[1]+'</option>'}).join('');
   var mOpt=[0,5,8,10,15,20].map(function(m){return '<option value="'+m+'"'+(+(S.cfg.min===undefined?10:S.cfg.min)===m?' selected':'')+'>'+(m?m+' 分鐘':'不限')+'</option>'}).join('');
   var vs=Q2.voices(),vOpt='<option value="">自動選擇</option>'+vs.map(function(v){return '<option'+(S.cfg.voice===v.name?' selected':'')+'>'+esc(v.name)+'</option>'}).join('');
@@ -120,7 +120,7 @@ function bind(){
   $('shopSave').onclick=function(){S.shop=readShop();Q2.save();draw();$('shopMsg').textContent='已儲存。'};
   $('shopReset').onclick=function(){if(!confirm('改回預設的 8 項獎品？'))return;delete S.shop;Q2.save();draw()};
   $('shop').onclick=function(e){var b=e.target.closest('[data-del]');if(!b)return;var L=readShop();L.splice(+b.dataset.del,1);S.shop=L;Q2.save();draw()};
-  $('cfgSave').onclick=function(){S.qwk=+$('sw').value;S.cfg.day=$('sd').value;S.cfg.min=+$('sm').value;S.cfg.voice=$('sv').value;S.cfg.snd=+$('ss').value;var p=$('sp').value.trim();
+  $('cfgSave').onclick=function(){if($('sw').value==='auto'){S.cfg.wkAuto=true;S.qwk=Q2.quizWeek()}else{S.cfg.wkAuto=false;S.qwk=+$('sw').value}S.cfg.day=$('sd').value;S.cfg.min=+$('sm').value;S.cfg.voice=$('sv').value;S.cfg.snd=+$('ss').value;var p=$('sp').value.trim();
     if(p&&!/^\d{4}$/.test(p)){$('cfgMsg').textContent='密碼要是 4 位數字';return}if(p)S.pin=p;
     if(S.task&&S.task.d===Q2.today()&&!S.task.done&&!S.task.st&&!S.task.i)delete S.task;Q2.save();draw();$('cfgMsg').textContent='已儲存。'};
   $('vtest').onclick=function(){S.cfg.voice=$('sv').value;Q2.say('Hello, Onyx! Let us learn English.')};

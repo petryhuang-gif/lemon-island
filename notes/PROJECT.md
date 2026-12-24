@@ -65,3 +65,4 @@ Cambridge A1 Movers 練習遊戲（iPad Safari／主畫面 App）。考試日 20
   - play.html：task=1 每日任務 5 關、weak=1 夥伴特訓、mock=1 單字模擬考、w=&m=listen|memory|fill|spell|boss。
   - 考前特訓 Phonics/Science/Grammar/Reading 仍走舊版：../?exam=ph|phs|sci|gram|story（舊版已加 ?exam= 支援）。
   - 夥伴圖片匯入與改名仍在舊版家長專區。
+  - 2026-12-24：週次預設依日期自動（11/23 那週=W12，每週+1，上限 W16，家長可改手動 S.cfg.wkAuto=false）；期末複習期間（S.exam.vocab.date 或預設 12/28–12/31 前 7 天起）每日任務改為 W9–W16 挑 10 個最需要練的字，加練 8 個；平常每日任務不足 6 個字補到期複習字。

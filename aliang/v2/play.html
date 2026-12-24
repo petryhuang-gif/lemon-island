@@ -178,10 +178,9 @@ function encounter(guaranteed,cb){
 
 /* ---------- 每日任務 ---------- */
 function buildTask(){
-  var tw=Q2.todayWords();if(!tw.length)tw=Q2.ALL.filter(function(w){return w.wk<=16}).sort(function(a,b){return Q2.weakScore(b.en)-Q2.weakScore(a.en)}).slice(0,6);
-  tw=tw.slice(0,10);var words=tw.map(function(w){return w.en});
+  var tw=Q2.taskWords(),words=tw.map(function(w){return w.en});
   var warm=shuf(words).sort(function(a,b){return (Q2.status(a,'L')==='mastered')-(Q2.status(b,'L')==='mastered')}).slice(0,6).map(function(e){return {e:e,t:Q2.status(e,'L')==='mastered'?'M':'L'}});
-  return {d:Q2.today(),st:0,i:0,words:words,warm:warm,chal:shuf(words).map(function(e){return {e:e,t:'S'}}),fix:null,wrong:{},ok:0,tot:0,start:Date.now()};
+  return {d:Q2.today(),exam:Q2.examPeriod().on,st:0,i:0,words:words,warm:warm,chal:shuf(words).map(function(e){return {e:e,t:'S'}}),fix:null,wrong:{},ok:0,tot:0,start:Date.now()};
 }
 function buildFix(T){
   var out=[],seen={};Object.keys(T.wrong).forEach(function(e){if(out.length<6){out.push({e:e,t:T.wrong[e]});seen[e]=1}});
@@ -191,7 +190,7 @@ function buildFix(T){
 }
 function task(){
   T=S.task&&S.task.d===Q2.today()?S.task:(S.task=buildTask());Q2.save();
-  $('ttl').textContent='每日任務';
+  $('ttl').textContent=T.exam?'每日任務・期末複習':'每日任務';
   if(T.done)return taskDone(true);
   stage();
 }
@@ -242,7 +241,9 @@ function taskDone(again){
 /* ---------- 額外弱項特訓 ---------- */
 function weak(){
   $('ttl').textContent='夥伴特訓';$('sub').textContent='複習還不熟的字';steps(-1);
-  var list=Q2.ALL.filter(function(w){return Q2.isDue(w.en)||Q2.weakScore(w.en)>1}).sort(function(a,b){return Q2.weakScore(b.en)-Q2.weakScore(a.en)}).slice(0,6).map(function(w){return {e:w.en,t:Q2.weakestAb(w.en)}});
+  var ep=Q2.examPeriod(),list;
+  if(ep.on){$('ttl').textContent='期末加練';$('sub').textContent='W9–W16 再練 8 個字';var done={};(S.task&&S.task.words||[]).forEach(function(e){done[e]=1});list=Q2.taskWords().filter(function(w){return !done[w.en]}).slice(0,8).map(function(w,i){return {e:w.en,t:i%3===2?'L':Q2.status(w.en,'S')==='mastered'?'M':'S'}})}
+  else list=Q2.ALL.filter(function(w){return Q2.isDue(w.en)||Q2.weakScore(w.en)>1}).sort(function(a,b){return Q2.weakScore(b.en)-Q2.weakScore(a.en)}).slice(0,6).map(function(w){return {e:w.en,t:Q2.weakestAb(w.en)}});
   if(!list.length){$('stage').innerHTML='<div class="card2 card"><b>目前沒有需要特訓的字！</b><a class="btn" href="index.html">回營地</a></div>';return}
   runItems(list,{},function(){var pd=Q2.pd(),d=Q2.today(),lines=[],bud=Q2.buddy(),ok=G.res.filter(Boolean).length;
     if(!pd.weak){pd.weak=1;S.pts+=2;lines.push('額外弱項特訓 +2 點')}

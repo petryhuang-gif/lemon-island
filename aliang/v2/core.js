@@ -35,7 +35,33 @@ var Q2 = (function () {
   });
   function weekWords(wk) { return ALL.filter(function (w) { return w.wk === +wk }) }
   function quizDay() { var c = S.cfg.day; if (c && c !== 'auto') return +c; var g = new Date().getDay(); return g >= 1 && g <= 5 ? g : 1 }
-  function todayWords() { var q = quizDay(); return weekWords(S.qwk || 12).filter(function (w) { return String(w.days).indexOf(String(q)) >= 0 }) }
+  // 本週小考週次：預設依日期自動推算（11/23 那週考 W12，之後每週 +1，最多到 W16）；家長可在設定改成手動
+  var ANCHOR = Date.UTC(2026, 10, 23) / 864e5;
+  function autoWeek() { var d = new Date(), mon = Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5) - ((d.getDay() + 6) % 7); return 12 + Math.floor((mon - ANCHOR) / 7) }
+  function quizWeek() { if (S.cfg.wkAuto === false) return +(S.qwk || 12); var w = autoWeek(); return Math.max(9, Math.min(16, w)) }
+  if (S.cfg.wkAuto !== false) S.qwk = quizWeek();
+  function todayWords() { var q = quizDay(); return weekWords(quizWeek()).filter(function (w) { return String(w.days).indexOf(String(q)) >= 0 }) }
+  // 期末複習期間：家長設定的單字考試日（沒設定就用期末考週 12/28–12/31）前 7 天到考完
+  var FINAL = { start: '2026-12-28', end: '2026-12-31' };
+  function examPeriod() {
+    var e = S.exam.vocab || {}, st = e.date || FINAL.start, en = e.date || FINAL.end;
+    var t = dnum(Date.now()), a = dnum(Date.parse(st + 'T12:00:00')), b = dnum(Date.parse(en + 'T12:00:00'));
+    return { on: t >= a - 7 && t <= b, days: a - t, scope: e.scope || 'W9–W16' };
+  }
+  // 每日任務的字：期末複習期間從 W9–W16 挑 10 個最需要練的；平常是今天要考的字，不足 6 個時補到期複習的字
+  function taskWords() {
+    var ep = examPeriod();
+    if (ep.on) {
+      var pool = ALL.filter(function (w) { return w.wk <= 16 }), seen = {};
+      pool = pool.filter(function (w) { if (seen[w.en]) return false; seen[w.en] = 1; return true });
+      var sc = function (w) { var any = ['L', 'M', 'S'].some(function (ab) { return recs(w.en, ab).length }); return isDue(w.en) ? 3 + weakScore(w.en) : !any ? 2 : status(w.en, 'S') !== 'mastered' ? 1.5 : 0 };
+      return shuf(pool).sort(function (a, b) { return sc(b) - sc(a) }).slice(0, 10);
+    }
+    var tw = todayWords().slice(0, 10), have = {}; tw.forEach(function (w) { have[w.en] = 1 });
+    if (tw.length < 6) ALL.filter(function (w) { return !have[w.en] && isDue(w.en) }).sort(function (a, b) { return weakScore(b.en) - weakScore(a.en) }).forEach(function (w) { if (tw.length < 6 && !have[w.en]) { have[w.en] = 1; tw.push(w) } });
+    if (tw.length < 6) shuf(weekWords(quizWeek())).forEach(function (w) { if (tw.length < 6 && !have[w.en]) { have[w.en] = 1; tw.push(w) } });
+    return tw;
+  }
 
   /* ---------- 熟練度：聽 L、認 M、拼 S ----------
      紀錄格式與現行遊戲相同：S.ab[字][能力] = [[時間, 'i' 獨立答對 | 'h' 提示後答對 | 'x' 看答案]]
@@ -227,7 +253,7 @@ var Q2 = (function () {
   function restOnce() { if (restShown || !overTime()) return false; restShown = true; return true }
 
   return { S: S, V: V, save: save, saveV: saveV, today: today, dayOf: dayOf, dnum: dnum, esc: esc, shuf: shuf,
-    ALL: ALL, BYEN: BYEN, weekWords: weekWords, todayWords: todayWords, quizDay: quizDay, AB: AB, status: status, dueIn: dueIn, rec: rec, recs: recs, weakScore: weakScore, weakestAb: weakestAb, newlyMastered: newlyMastered, examSoon: examSoon,
+    ALL: ALL, BYEN: BYEN, weekWords: weekWords, todayWords: todayWords, taskWords: taskWords, examPeriod: examPeriod, quizWeek: quizWeek, autoWeek: autoWeek, quizDay: quizDay, AB: AB, status: status, dueIn: dueIn, rec: rec, recs: recs, weakScore: weakScore, weakestAb: weakestAb, newlyMastered: newlyMastered, examSoon: examSoon,
     MONS: MONS, REGIONS: REGIONS, DECOR: DECOR, SLOT: SLOT, RANK: RANK, info: info, shownName: shownName, caught: caught, isEvo: isEvo, level: level, exp: exp, PER: PER, giveExp: giveExp, rollMon: rollMon, pityLeft: pityLeft, legendBoost: legendBoost, PITY: PITY, isDue: isDue, doCatch: doCatch, catchesToday: catchesToday, noteCatch: noteCatch, buddy: buddy,
     stars: stars, weekStars: weekStars, rank: rank, caughtIds: caughtIds, typeNow: typeNow, owned: owned, campIds: campIds, campDecor: campDecor, fxOf: fxOf, masteredWords: masteredWords, taskDays: taskDays,
     pd: pd, hist: hist, loadLocal: loadLocal, LOCAL: LOCAL, imgSrc: imgSrc, picHTML: picHTML, fitFeet: fitFeet, timeSlot: timeSlot, playFx: playFx, beep: beep, say: say, voices: voices,

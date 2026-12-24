@@ -92,7 +92,8 @@ var T=Q2.S.task&&Q2.S.task.d===Q2.today()?Q2.S.task:null,stp=T?(T.done?5:T.st):0
 [].forEach.call(document.querySelectorAll('#prog i'),function(x,i){x.style.background=i<stp?'#7cb85a':''});document.querySelector('#prog span').textContent=stp+'/5';
 if(T&&T.done){document.getElementById('goT').textContent='今日任務完成！';document.getElementById('goS').textContent='去探索地圖自由冒險吧';document.getElementById('go').href='map.html';document.getElementById('weakBtn').style.display=Q2.S.pd&&Q2.S.pd.d===Q2.today()&&Q2.S.pd.weak?'none':''}
 else if(T&&(T.st||T.i)){document.getElementById('goT').textContent='繼續今日任務';document.getElementById('goS').textContent='第 '+(T.st+1)+' 關，從上次停下的地方開始'}
-else{document.getElementById('goS').textContent=Q2.todayWords().length+' 個單字・5 個小關卡・約 8 分鐘'}
+else{var ep=Q2.examPeriod();document.getElementById('goS').textContent=ep.on?'期末複習：W9–W16 挑 10 個字・約 10 分鐘':Q2.taskWords().length+' 個單字・5 個小關卡・約 8 分鐘'}
+if(Q2.examPeriod().on){var wb=document.getElementById('weakBtn');wb.textContent='期末加練：W9–W16 再練 8 個字'}
 var rk=Q2.rank();document.getElementById('badge').src='../art/badge_'+rk.i+'.webp';
 document.getElementById('rankName').innerHTML=rk.n+'<em>'+(rk.next?'再 '+rk.next+' 顆星升級':'最高等級')+'</em>';
 function render(){
