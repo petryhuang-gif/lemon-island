@@ -37,7 +37,7 @@ th{font-size:12.5px;color:var(--muted)}
 <body>
 <div class="app">
   <div class="bar"><a class="back" href="index.html" aria-label="回營地"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" stroke="#3b3a30" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></a><h1>家長專區</h1></div>
-  <div class="gate" id="gate"><form class="card" id="gf"><b>請輸入家長密碼</b><label class="note" for="gi">4 位數密碼（預設 0000）</label><input id="gi" inputmode="numeric" maxlength="4" autocomplete="off"><p class="note" id="gm"></p><button class="btn">進入</button></form></div>
+  <div class="gate" id="gate"><form class="card" id="gf"><b>請輸入家長密碼</b><label class="note" for="gi">4 位數密碼</label><input id="gi" inputmode="numeric" maxlength="4" autocomplete="off"><p class="note" id="gm"></p><button class="btn">進入</button></form></div>
   <div class="wrap" id="main" hidden></div>
 </div>
 <script src="words.js?v=4"></script>
@@ -54,12 +54,13 @@ var AUTO=[['self','自己開始並完成'],['once','提醒一次後完成'],['ma
 function sec(t,b){return '<section class="sec card"><h2>'+t+'</h2>'+b+'</section>'}
 function draw(){
   var td=Q2.today(),T=S.task&&S.task.d===td?S.task:null,h='';
-  var warns=[];if(String(S.pin)==='0000')warns.push('家長密碼還是預設的 0000，建議到下方「設定」改掉。');
+  var warns=[];if(String(S.pin)==='0000')warns.push('家長密碼還沒改過，建議到下方「設定」換一組。');
   if(!S.lastBk||Date.now()-Date.parse(S.lastBk)>7*864e5)warns.push(S.lastBk?'超過 7 天沒有備份了，建議到下方匯出一次。':'還沒有匯出過備份，建議到下方匯出一次。');
   if(warns.length)h+=warns.map(function(w){return '<div class="warn">'+esc(w)+'</div>'}).join('');
   /* 今日 */
   var ds=dayStats(td);
   h+=sec('今天',('<div class="kpis"><div class="kpi"><b>'+(T?(T.done?'已完成':'第 '+(T.st+1)+' 關'):'還沒開始')+'</b><span>每日任務</span></div><div class="kpi"><b>'+Q2.minutesToday()+' 分</b><span>練習時間（上限 '+(+(S.cfg.min||10)||'不限')+(+(S.cfg.min||10)?' 分':'')+'）</span></div><div class="kpi"><b>'+(ds.t?Math.round(ds.i/ds.t*100)+'%':'—')+'</b><span>第一次就自己答對</span></div><div class="kpi"><b>'+(ds.t?Math.round(ds.h/ds.t*100)+'%':'—')+'</b><span>靠提示才答對</span></div></div>'));
+  h+='<div class="btns"><button id="resetDay">重置今天（家長試玩用）</button></div>';
   /* 近 7 天 */
   var rows='';for(var k=0;k<7;k++){var d=day(k),st=dayStats(d),au=S.auto[d];rows+='<tr><td>'+d.slice(5)+'</td><td>'+(taskOn(d)?'✓':'—')+'</td><td>'+Math.round((S.tm[d]||0)/60)+'</td><td>'+(st.t?Math.round(st.i/st.t*100)+'%':'—')+'</td><td>'+(st.t?Math.round(st.h/st.t*100)+'%':'—')+'</td><td>'+st.t+'</td><td>'+(au?AUTO.filter(function(a){return a[0]===au})[0][1]:'未記錄')+'</td></tr>'}
   h+=sec('近 7 天','<div class="tbl"><table><thead><tr><th>日期</th><th>每日任務</th><th>分鐘</th><th>首次自己答對</th><th>靠提示</th><th>作答題數</th><th>自主學習</th></tr></thead><tbody>'+rows+'</tbody></table></div><p class="small">作答紀錄從 12/23 開始累積；練習時間只計畫面開著且有操作的時間。</p>');
@@ -105,7 +106,30 @@ function showNames(rows){NMROWS=rows;if(!rows.length){$('nmView').innerHTML='';$
   $('nmView').innerHTML='<table><thead><tr><th>編號</th><th>基本名</th><th>進化名</th><th>屬性</th><th>介紹</th></tr></thead><tbody>'+rows.map(function(r){return '<tr><td>'+r.id+'</td><td>'+esc(r.n)+'</td><td>'+esc(r.e)+'</td><td>'+esc(r.t)+'</td><td style="white-space:normal;min-width:180px">'+esc(r.d)+'</td></tr>'}).join('')+'</tbody></table><div class="btns" style="margin-top:8px"><button id="nmApply">套用這 '+rows.length+' 隻</button></div>';
   $('nmMsg').textContent='確認沒問題就按「套用」。';$('nmApply').onclick=function(){var n=NMROWS.length;NMROWS.forEach(function(r){var o={};['n','e','t','d'].forEach(function(k){if(r[k])o[k]=r[k]});if(Object.keys(o).length)S.names[r.id]=o;else delete S.names[r.id]});Q2.save();draw();$('nmMsg').textContent='已套用 '+n+' 隻的名字。'}}
 function loadXlsx(cb){if(window.XLSX)return cb();var s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';s.onload=cb;s.onerror=function(){$('nmMsg').textContent='讀不到 Excel 檔，請改用複製貼上。'};document.head.appendChild(s)}
+function resetToday(){
+  var d=Q2.today(),now=Q2.dnum(Date.now()),n=0,lines=[];
+  // 1. 今天的作答紀錄（連同錯題／答對次數）
+  Object.keys(S.ab).forEach(function(w){['L','M','S'].forEach(function(ab){var a=S.ab[w][ab];if(!a)return;var keep=a.filter(function(r){if(Q2.dnum(r[0])!==now)return true;n++;if(r[1]==='i')S.wc[w]=Math.max(0,(S.wc[w]||0)-1);else S.wr[w]=Math.max(0,(S.wr[w]||0)-(r[1]==='x'?2:1));return false});if(keep.length)S.ab[w][ab]=keep;else delete S.ab[w][ab]});if(!Object.keys(S.ab[w]).length)delete S.ab[w]});
+  lines.push('作答紀錄 '+n+' 筆');
+  // 2. 點數
+  var pd=S.pd&&S.pd.d===d?S.pd:null,back=0;if(pd){if(pd.main==='task')back+=10;if(pd.weak)back+=2}
+  Object.keys(S.f3).forEach(function(k){if(S.f3[k]===d){back+=2;delete S.f3[k]}});
+  if(back){S.pts=Math.max(0,S.pts-back);lines.push('點數 −'+back)}
+  if(pd)delete S.pd;
+  // 3. EXP 與收服
+  var nm=Object.keys(S.mxd).filter(function(k){return S.mxd[k]===d});if(nm.length){var bid=typeof S.xd[d+'task']==='string'?S.xd[d+'task']:Q2.buddy();nm.forEach(function(k){delete S.mxd[k]});if(bid&&S.mx[bid]){S.mx[bid]=Math.max(0,S.mx[bid]-10*nm.length);lines.push('今天「新學會」的 EXP −'+10*nm.length)}}
+  [['task',20],['weak',15]].forEach(function(x){var v=S.xd[d+x[0]];if(v){var id=typeof v==='string'?v:Q2.buddy();if(id&&S.mx[id]){S.mx[id]=Math.max(0,S.mx[id]-x[1]);lines.push(Q2.shownName(id)+' EXP −'+x[1])}delete S.xd[d+x[0]]}});
+  Object.keys(S.xd).forEach(function(k){if(/^boss/.test(k)&&S.xd[k]===d)delete S.xd[k]});
+  var g=S.gc[d];if(typeof g==='string'&&S.dex[g]){S.dex[g]--;if(!S.dex[g])delete S.dex[g];lines.push('今天收服的「'+Q2.info(g).n+'」退回')}
+  else if(g)lines.push('今天收服的夥伴無法辨識是哪一隻，保留不動');
+  delete S.gc[d];delete S.cc[d];Object.keys(S.fe).forEach(function(k){if(k.indexOf(d+'|')===0)delete S.fe[k]});
+  // 4. 任務、時間、紀錄
+  if(S.task&&S.task.d===d)delete S.task;delete S.tm[d];
+  S.hist=(S.hist||[]).filter(function(h){return h.d!==d});
+  if(Q2.V.cel===d){delete Q2.V.cel;Q2.saveV()}
+  Q2.save();return lines}
 function bind(){
+  $('resetDay').onclick=function(){if(!confirm('清掉今天的試玩紀錄：今日任務、今天的作答紀錄、今天拿到的點數與 EXP、今天的練習時間。\n確定要重置嗎？'))return;var l=resetToday();draw();alert('已重置：\n'+l.join('\n'))};
   $('nmPrev').onclick=function(){showNames(parseNames($('nmIn').value))};
   $('nmIn').addEventListener('paste',function(){setTimeout(function(){showNames(parseNames($('nmIn').value))},50)});
   $('nmFile').onchange=function(e){var f=e.target.files[0];e.target.value='';if(!f)return;

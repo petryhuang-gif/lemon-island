@@ -223,7 +223,7 @@ function taskDone(again){
   var nm=Q2.newlyMastered();
   function finish(){
     bud=Q2.buddy();
-    if(bud&&!S.xd[d+'task']){S.xd[d+'task']=1;var r=gx(bud,20);expG+=20;lines.push(Q2.shownName(bud)+' EXP +20'+(r&&r.up?'，升到 Lv.'+r.lv:''))}
+    if(bud&&!S.xd[d+'task']){S.xd[d+'task']=bud;var r=gx(bud,20);expG+=20;lines.push(Q2.shownName(bud)+' EXP +20'+(r&&r.up?'，升到 Lv.'+r.lv:''))}
     if(bud&&nm.length){gx(bud,10*nm.length);expG+=10*nm.length;lines.push('新學會 '+nm.length+' 項（聽／認／拼）EXP +'+10*nm.length)}
     Q2.save();
     var imp=nm.map(function(k){var p=k.split('|');return p[0]+'（'+Q2.AB[p[1]]+'）'});
@@ -235,7 +235,7 @@ function taskDone(again){
     if(bud&&expG)setTimeout(function(){hit(true)},300);
     setTimeout(showEvos,700);
   }
-  if(!S.gc[d]&&!again){S.gc[d]=1;Q2.save();encounter(true,function(r){lines.push((r.isNew?'收服新夥伴「':'「')+Q2.shownName(r.id)+(r.isNew?'」':'」再次收服 EXP +25'));finish()})}else finish();
+  if(!S.gc[d]&&!again){S.gc[d]=1;Q2.save();encounter(true,function(r){S.gc[d]=r.id;lines.push((r.isNew?'收服新夥伴「':'「')+Q2.shownName(r.id)+(r.isNew?'」':'」再次收服 EXP +25'));finish()})}else finish();
 }
 
 /* ---------- 額外弱項特訓 ---------- */
@@ -249,7 +249,7 @@ function weak(){
   if(!list.length){$('stage').innerHTML='<div class="card2 card"><b>目前沒有需要特訓的字！</b><a class="btn" href="index.html">回營地</a></div>';return}
   runItems(list,{},function(){var pd=Q2.pd(),d=Q2.today(),lines=[],bud=Q2.buddy(),ok=G.res.filter(Boolean).length;
     if(!pd.weak){pd.weak=1;S.pts+=2;lines.push('額外弱項特訓 +2 點')}
-    if(bud&&!S.xd[d+'weak']){S.xd[d+'weak']=1;gx(bud,15);lines.push(Q2.shownName(bud)+' EXP +15')}
+    if(bud&&!S.xd[d+'weak']){S.xd[d+'weak']=bud;gx(bud,15);lines.push(Q2.shownName(bud)+' EXP +15')}
     var nm=Q2.newlyMastered();if(bud&&nm.length){gx(bud,10*nm.length);lines.push('新學會 '+nm.length+' 項 EXP +'+10*nm.length)}
     Q2.hist('夥伴特訓',0,lines.length?2:0,ok,G.res.length);Q2.save();
     summary('特訓完成！',ok,G.res.length,null,lines)});
