@@ -47,8 +47,8 @@ function hero(){var id=sel,i=Q2.info(id),n=Q2.caught(id),lv=Q2.level(id),evo=Q2.
   if(!n){el.innerHTML='<div class="stage"><div class="pal" style="--s:120px"><span class="pic"><span class="shadow"></span>'+Q2.picHTML(id,{sil:true,alt:'還沒遇到的夥伴'})+'</span></div></div><div class="info"><b>？？？</b><div class="tags"><span class="r'+i.r+'">'+i.rare+'</span></div><div class="meta">還沒遇到。完成每日任務，就有機會在探索時遇見牠。</div></div>';Q2.fitFeet(el);return}
   var need=evo?'已進化':'再收服 '+(3-n)+' 次會進化',pct=evo?100:Math.round(n/3*100);
   el.innerHTML='<div class="stage" id="stage"><div class="pal" style="--s:120px"><span class="pic" id="hp"><span class="shadow"></span>'+Q2.picHTML(id)+'</span></div></div>'+
-   '<div class="info"><b>'+Q2.esc(Q2.shownName(id))+'</b><div class="tags">'+(i.t?'<span>'+Q2.esc(i.t)+'</span>':'')+'<span class="r'+i.r+'">'+i.rare+'</span>'+(id===Q2.S.buddy?'<span style="background:#fff3cf;color:#7a5a10">出戰夥伴</span>':'')+'</div>'+
-   '<div class="meta">Lv.'+lv+'・收服 '+n+' 次・'+need+'</div><div class="bar2" aria-label="進化進度"><i style="width:'+pct+'%"></i></div>'+
+   '<div class="info"><b>'+Q2.esc(Q2.shownName(id))+'</b><div class="tags">'+(Q2.typeNow(id)?'<span>'+Q2.esc(Q2.typeNow(id))+'</span>':'')+'<span class="r'+i.r+'">'+i.rare+'</span>'+(id===Q2.S.buddy?'<span style="background:#fff3cf;color:#7a5a10">出戰夥伴</span>':'')+'</div>'+
+   (i.d?'<div class="meta" style="color:var(--ink)">'+Q2.esc(i.d)+'</div>':'')+'<div class="meta">Lv.'+lv+'・收服 '+n+' 次・'+need+'</div><div class="bar2" aria-label="進化進度"><i style="width:'+pct+'%"></i></div>'+
    '<div class="acts"><button class="btn" data-fx="atk">屬性特效</button><button class="btn ghost" data-fx="catch">收服特效</button><button class="btn ghost" data-fx="evo">進化特效</button></div></div>';
   Q2.fitFeet(el)}
 function grid(){document.getElementById('grid').innerHTML=Q2.MONS.filter(function(m){return !R||m[6]===R}).map(function(m){var id=m[0],n=Q2.caught(id),i=Q2.info(id);

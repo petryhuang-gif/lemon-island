@@ -161,7 +161,7 @@ function encounter(guaranteed,cb){
   $('ovw').innerHTML='<div class="pal bob" style="--s:150px"><span class="pic" id="ep"><span class="shadow"></span>'+Q2.picHTML(id,{sil:true,alt:'神秘的夥伴'})+'</span></div>';Q2.fitFeet($('ovw'));
   $('cb').onclick=function(){var ep=$('ep');$('cb').disabled=true;Q2.playFx(ep,'fx_catch',220,1200);Q2.noteCatch();
     setTimeout(function(){var r=Q2.doCatch(id);Q2.save();ep.innerHTML='<span class="shadow"></span>'+Q2.picHTML(id);Q2.fitFeet($('ovw'));Q2.playFx(ep,'fx_confetti',240,1400);Q2.beep(true);
-      var nm=Q2.shownName(id);$('eb').textContent=r.isNew?'收服了「'+nm+'」！':'「'+nm+'」又來找你了！EXP +25';
+      var nm=Q2.shownName(id),ds=Q2.info(id).d;$('eb').textContent=r.isNew?'收服了「'+nm+'」！':'「'+nm+'」又來找你了！EXP +25';if(r.isNew&&ds)$('eb').insertAdjacentHTML('afterend','<p class="note" style="font-size:15px;color:var(--ink)">'+esc(ds)+'</p>');
       if(r.evo)setTimeout(function(){Q2.playFx(ep,'fx_evolve',240,1500);ep.innerHTML='<span class="shadow"></span>'+Q2.picHTML(id);$('eb').textContent='「'+Q2.info(id).n+'」進化成「'+Q2.info(id).e+'」了！'},1200);
       $('cb').outerHTML='<button class="btn" id="cn">太好了！</button>';$('cn').onclick=function(){ov();cb(r)}},900)};
 }

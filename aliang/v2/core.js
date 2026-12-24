@@ -96,7 +96,7 @@ var Q2 = (function () {
     { id: 'house', n: '夥伴小屋', f: 'decor_house', task: 15, how: '完成 15 天每日任務' },
     { id: 'statue', n: '冒險家石像', f: 'decor_statue', mons: 12, how: '12 種夥伴全收服' }];
   var SLOT = { tent: [70, 47, .2], tree: [10, 50, .26], bench: [20, 58, .16], flowers: [82, 62, .15], lamp: [91, 48, .10], picnic: [52, 52, .2], pond: [72, 53, .22], house: [30, 44, .2], statue: [62, 45, .12] };
-  var FX = { '火': 'fx_fire', '水': 'fx_water', '草': 'fx_leaf', '冰': 'fx_ice', '電': 'fx_bolt', '光': 'fx_star', '甜': 'fx_star', '風': 'fx_leaf', '暗': 'fx_bolt', '鋼': 'fx_star', '岩': 'fx_star', '傳說': 'fx_star' };
+  var FX = [['電', 'fx_bolt'], ['火', 'fx_fire'], ['龍', 'fx_fire'], ['水', 'fx_water'], ['冰', 'fx_ice'], ['草', 'fx_leaf'], ['飛', 'fx_leaf'], ['風', 'fx_leaf'], ['毒', 'fx_leaf'], ['惡', 'fx_bolt'], ['暗', 'fx_bolt'], ['光', 'fx_star'], ['妖精', 'fx_star'], ['格鬥', 'fx_star'], ['鋼', 'fx_star'], ['地面', 'fx_star'], ['岩', 'fx_star'], ['一般', 'fx_star']];
   function mon(id) { for (var i = 0; i < MONS.length; i++) if (MONS[i][0] === id) return MONS[i] }
   function caught(id) { return S.dex && S.dex[id] || 0 }
   // EXP = 每多收服一次 25 + 學習得到的 EXP（S.mx）；每 25 EXP 升 1 級，最高 Lv.10；Lv.5 進化
@@ -133,7 +133,8 @@ var Q2 = (function () {
     return ids;
   }
   function campDecor() { var on = V.decor || ['tree', 'bench']; return DECOR.filter(function (d) { return on.indexOf(d.id) >= 0 && owned(d) }) }
-  function fxOf(id) { return FX[info(id).t] || 'fx_star' }
+  function typeNow(id) { var t = info(id).t || '', p = t.split(/→|->/); return (isEvo(id) ? p[p.length - 1] : p[0]).trim() }
+  function fxOf(id) { var t = typeNow(id); for (var i = 0; i < FX.length; i++) if (t.indexOf(FX[i][0]) >= 0) return FX[i][1]; return 'fx_star' }
 
   /* ---------- 點數與紀錄 ---------- */
   function pd() { if (!S.pd || S.pd.d !== today()) S.pd = { d: today() }; return S.pd }
@@ -215,7 +216,7 @@ var Q2 = (function () {
   return { S: S, V: V, save: save, saveV: saveV, today: today, dayOf: dayOf, dnum: dnum, esc: esc, shuf: shuf,
     ALL: ALL, BYEN: BYEN, weekWords: weekWords, todayWords: todayWords, quizDay: quizDay, AB: AB, status: status, dueIn: dueIn, rec: rec, recs: recs, weakScore: weakScore, weakestAb: weakestAb, newlyMastered: newlyMastered, examSoon: examSoon,
     MONS: MONS, REGIONS: REGIONS, DECOR: DECOR, SLOT: SLOT, RANK: RANK, info: info, shownName: shownName, caught: caught, isEvo: isEvo, level: level, exp: exp, PER: PER, giveExp: giveExp, rollMon: rollMon, doCatch: doCatch, catchesToday: catchesToday, noteCatch: noteCatch, buddy: buddy,
-    stars: stars, weekStars: weekStars, rank: rank, caughtIds: caughtIds, owned: owned, campIds: campIds, campDecor: campDecor, fxOf: fxOf, masteredWords: masteredWords, taskDays: taskDays,
+    stars: stars, weekStars: weekStars, rank: rank, caughtIds: caughtIds, typeNow: typeNow, owned: owned, campIds: campIds, campDecor: campDecor, fxOf: fxOf, masteredWords: masteredWords, taskDays: taskDays,
     pd: pd, hist: hist, loadLocal: loadLocal, LOCAL: LOCAL, imgSrc: imgSrc, picHTML: picHTML, fitFeet: fitFeet, timeSlot: timeSlot, playFx: playFx, beep: beep, say: say, voices: voices,
     minutesToday: minutesToday, overTime: overTime, restOnce: restOnce };
 })();

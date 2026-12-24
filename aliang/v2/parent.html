@@ -91,12 +91,28 @@ function draw(){
   /* 夥伴 */
   var ids=Q2.caughtIds();
   h+=sec('夥伴（舊資料轉換結果）',ids.length?'<div class="tbl"><table><thead><tr><th>夥伴</th><th>收服次數</th><th>等級</th><th>EXP</th><th>狀態</th></tr></thead><tbody>'+ids.map(function(id){return '<tr><td>'+esc(Q2.shownName(id))+(id===Q2.buddy()?' ★':'')+'</td><td>'+Q2.caught(id)+'</td><td>Lv.'+Q2.level(id)+'</td><td>'+Q2.exp(id)+'</td><td>'+(Q2.isEvo(id)?'已進化':'Lv.5 進化')+'</td></tr>'}).join('')+'</tbody></table></div><p class="small">換算規則：每多收服一次 = 25 EXP；舊版收服 3 次已進化的夥伴維持進化，不會退化。舊紀錄在第一次使用新版時已另存一份在這台裝置。</p>':'<p class="note">還沒有收服夥伴。</p>')+'';
-  h+=sec('夥伴圖片與名字','<p class="note">自訂圖片匯入、改名字，目前在舊版的家長專區操作，兩邊共用同一份資料。</p><a class="btn ghost" href="../" style="margin-top:8px">到舊版家長專區</a>');
+  h+=sec('夥伴名字、屬性、介紹（可從 Excel 貼上）','<p class="note">在 Excel、Numbers 或聊天紀錄裡，把表格整段選起來複製，貼到下面。欄位順序：編號、基本名、進化名、屬性、介紹。標題列可有可無；空白格代表用原本的設定。</p><textarea id="nmIn" rows="6" style="width:100%;font:inherit;padding:10px;border-radius:12px;border:2px solid var(--line);margin-top:8px" placeholder="01	名字	進化名	屬性	介紹"></textarea><div class="btns" style="margin-top:8px"><button id="nmPrev">預覽</button><label class="sbtn" style="display:inline-flex;align-items:center;cursor:pointer">選 Excel／CSV 檔<input type="file" id="nmFile" accept=".csv,.txt,.xlsx,.xls,text/csv" hidden></label><button id="nmTpl">下載範本</button><button id="nmClear">全部改回原名</button></div><div id="nmView" class="tbl" style="margin-top:8px"></div><p class="small" id="nmMsg">屬性可以寫兩個，例如「草、毒」；進化後屬性會變的寫成「一般→妖精」。攻擊特效依屬性決定（電、火、龍、水、冰、草、飛行…）。</p>');
+  h+=sec('夥伴圖片','<p class="note">自訂圖片在舊版的家長專區匯入，新舊版共用。</p><a class="btn ghost" href="../" style="margin-top:8px">到舊版家長專區</a>');
   /* 備份 */
   h+=sec('備份與還原','<div class="btns"><button id="bkOut">匯出備份</button><label class="sbtn" style="display:inline-flex;align-items:center;cursor:pointer">還原備份<input type="file" id="bkIn" accept=".json,application/json,text/plain" hidden></label></div><p class="small" id="bkMsg">'+(S.lastBk?'上次匯出：'+new Date(S.lastBk).toLocaleDateString('zh-TW'):'還沒有匯出過')+'。新舊版的備份檔互通；自訂圖片不在備份裡。</p>');
   M.innerHTML=h;bind();
 }
+var NMROWS=null;
+function parseNames(txt){var rows=[];String(txt).replace(/\r/g,'').split('\n').forEach(function(line){if(!line.trim())return;var c=line.indexOf('\t')>=0?line.split('\t'):csvSplit(line);c=c.map(function(x){x=x.trim();if(/^".*"$/.test(x))x=x.slice(1,-1).replace(/""/g,'"');return x.trim()});var id=(c[0]||'').replace(/[^0-9]/g,'');if(!id||+id<1||+id>12)return;rows.push({id:('0'+(+id)).slice(-2),n:c[1]||'',e:c[2]||'',t:c[3]||'',d:c[4]||''})});return rows}
+function csvSplit(l){var out=[],cur='',q=false;for(var i=0;i<l.length;i++){var ch=l[i];if(q){if(ch==='"'&&l[i+1]==='"'){cur+='"';i++}else if(ch==='"')q=false;else cur+=ch}else if(ch==='"')q=true;else if(ch===','){out.push(cur);cur=''}else cur+=ch}out.push(cur);return out}
+function showNames(rows){NMROWS=rows;if(!rows.length){$('nmView').innerHTML='';$('nmMsg').textContent='沒有讀到資料：每一列第一格要是 1～12 的編號。';return}
+  $('nmView').innerHTML='<table><thead><tr><th>編號</th><th>基本名</th><th>進化名</th><th>屬性</th><th>介紹</th></tr></thead><tbody>'+rows.map(function(r){return '<tr><td>'+r.id+'</td><td>'+esc(r.n)+'</td><td>'+esc(r.e)+'</td><td>'+esc(r.t)+'</td><td style="white-space:normal;min-width:180px">'+esc(r.d)+'</td></tr>'}).join('')+'</tbody></table><div class="btns" style="margin-top:8px"><button id="nmApply">套用這 '+rows.length+' 隻</button></div>';
+  $('nmMsg').textContent='確認沒問題就按「套用」。';$('nmApply').onclick=function(){var n=NMROWS.length;NMROWS.forEach(function(r){var o={};['n','e','t','d'].forEach(function(k){if(r[k])o[k]=r[k]});if(Object.keys(o).length)S.names[r.id]=o;else delete S.names[r.id]});Q2.save();draw();$('nmMsg').textContent='已套用 '+n+' 隻的名字。'}}
+function loadXlsx(cb){if(window.XLSX)return cb();var s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';s.onload=cb;s.onerror=function(){$('nmMsg').textContent='讀不到 Excel 檔，請改用複製貼上。'};document.head.appendChild(s)}
 function bind(){
+  $('nmPrev').onclick=function(){showNames(parseNames($('nmIn').value))};
+  $('nmIn').addEventListener('paste',function(){setTimeout(function(){showNames(parseNames($('nmIn').value))},50)});
+  $('nmFile').onchange=function(e){var f=e.target.files[0];e.target.value='';if(!f)return;
+    if(/\.xlsx?$/i.test(f.name)){loadXlsx(function(){f.arrayBuffer().then(function(b){var wb=XLSX.read(b,{type:'array'}),ws=wb.Sheets[wb.SheetNames[0]];showNames(parseNames(XLSX.utils.sheet_to_csv(ws,{FS:'\t'})))})});return}
+    f.text().then(function(t){showNames(parseNames(t.replace(/^\ufeff/,'')))})};
+  $('nmTpl').onclick=function(){var lines=['編號,基本名,進化名,屬性,介紹'];Q2.MONS.forEach(function(m){var c=S.names[m[0]]||{};lines.push([m[0],c.n||'',c.e||'',c.t||'',c.d||''].map(function(x){return /[",\n]/.test(x)?'"'+x.replace(/"/g,'""')+'"':x}).join(','))});
+    var a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+lines.join('\r\n')],{type:'text/csv'}));a.download='partner-names.csv';document.body.appendChild(a);a.click();setTimeout(function(){a.remove()},3000)};
+  $('nmClear').onclick=function(){if(!confirm('把 12 隻夥伴的名字、屬性、介紹都改回原本的設定？'))return;S.names={};Q2.save();draw()};
   $('auto').onclick=function(e){var b=e.target.closest('button');if(!b)return;var td=Q2.today();if(b.dataset.a)S.auto[td]=b.dataset.a;else delete S.auto[td];Q2.save();draw()};
   $('adj').onclick=function(e){var b=e.target.closest('button');if(!b)return;var v=+b.dataset.v;S.pts=Math.max(0,S.pts+v);S.hist=[{d:Q2.today(),h:new Date().toTimeString().slice(0,5),n:'家長調整點數',st:0,g:v,ok:0,tot:0}].concat(S.hist).slice(0,400);Q2.save();draw()};
   function readShop(){return [].map.call(document.querySelectorAll('#shop .r'),function(r){return {n:r.querySelector('[data-k=n]').value.trim(),c:Math.max(1,+r.querySelector('[data-k=c]').value||1),on:r.querySelector('[data-k=on]').checked}}).filter(function(x){return x.n})}
