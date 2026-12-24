@@ -56,3 +56,12 @@ Cambridge A1 Movers 練習遊戲（iPad Safari／主畫面 App）。考試日 20
 6. 12 月中評估朗讀速度改回正常
 
 - 2026-12-24 V2.0 美術與預覽頁（v2/index 營地、map 探索地圖、region 區域、camp 營地佈置、dex 圖鑑＋特效；共用 core.js／style.css，V2 設定存 aliang-v2）：aliang/art/（camp_day/dusk/night.jpg、region_w9..w20.jpg、explore_map.jpg、decor_*.webp、badge_0-4/clear.webp、fx_*.webp；badge_1/4 原圖集跨格已重切，fx 邊緣羽化）。首頁預覽 aliang/v2/index.html：唯讀 localStorage aliang-rocket-v1 與 IndexedDB aliang-mon，依時段切背景，夥伴/裝飾/UI 分層；預覽設定存 aliang-v2-preview。現行遊戲 aliang/index.html 未改。
+
+- 2026-12-24 V2.0 完整版（aliang/v2/，尚未取代 aliang/）：
+  - 共用 localStorage aliang-rocket-v1（只新增欄位：mx 學習 EXP、mxd 已發熟練 EXP、gc 每日保證收服、xd 每日/首次 EXP 領取、fe 自由探索遭遇、task 今日任務、tm 使用秒數、auto 自主標記、exam 考試設定、cfg{day,min,voice,snd}、shop 自訂獎品、lastBk）；第一次寫入前另存 aliang-rocket-v1-before-v2。
+  - 熟練度：S.ab 紀錄，已熟練＝末端連續獨立答對跨 2 個不同日期；複習間隔 1/3/7/14 天。
+  - EXP＝(收服數−1)×25＋S.mx；每 25 升級、Lv.10 上限；Lv.5 或收服≥3 視為進化（不退化）。
+  - 點數：每日主要任務 +10（S.pd.main，與舊版共用，一天一次）；額外特訓 +2；首次 3 星 +2（S.f3）。
+  - play.html：task=1 每日任務 5 關、weak=1 夥伴特訓、mock=1 單字模擬考、w=&m=listen|memory|fill|spell|boss。
+  - 考前特訓 Phonics/Science/Grammar/Reading 仍走舊版：../?exam=ph|phs|sci|gram|story（舊版已加 ?exam= 支援）。
+  - 夥伴圖片匯入與改名仍在舊版家長專區。

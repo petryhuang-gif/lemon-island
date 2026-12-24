@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>我的營地｜阿兩的英文冒險</title>
-<link rel="stylesheet" href="style.css?v=3">
+<link rel="stylesheet" href="style.css?v=4">
 <style>
 .scene{height:min(46vh,90vw,520px);min-height:300px;margin:0 12px;border-radius:28px}
 section.box{padding:14px 16px 0}
@@ -28,7 +28,8 @@ section.box h2{margin:0 0 8px;font-size:17px;font-weight:900}
   <section class="box"><h2>住在營地的夥伴（最多 5 隻）</h2><div class="chips" id="chips"></div><p class="note" id="pnote" style="margin-top:8px"></p></section>
   <section class="box"><h2>營地裝飾</h2><div class="deco" id="deco"></div></section>
 </div>
-<script src="core.js?v=3"></script>
+<script src="words.js?v=4"></script>
+<script src="core.js?v=4"></script>
 <script>
 (function(){
 var V=Q2.V,SPOTS=[[50,90],[24,82],[76,82],[37,68],[64,68]];
@@ -41,8 +42,8 @@ function scene(){var sc=document.getElementById('scene'),W=sc.clientWidth,H=sc.c
   var w=document.getElementById('world');w.innerHTML=h;Q2.fitFeet(w);
   document.getElementById('cnt').textContent='夥伴 '+V.camp.length+'/5';}
 function chips(){var el=document.getElementById('chips');
-  if(!Q2.caughtIds.length){el.innerHTML='';document.getElementById('pnote').textContent='還沒有收服的夥伴，完成任務後就能請牠們住進來。';return}
-  el.innerHTML=Q2.caughtIds.map(function(id){var on=V.camp.indexOf(id)>=0;return '<button class="chipbtn" data-id="'+id+'" aria-pressed="'+on+'"'+(!on&&V.camp.length>=5?' disabled':'')+'><span class="mini">'+Q2.picHTML(id)+'</span>'+Q2.esc(Q2.shownName(id))+'</button>'}).join('');
+  if(!Q2.caughtIds().length){el.innerHTML='';document.getElementById('pnote').textContent='還沒有收服的夥伴，完成任務後就能請牠們住進來。';return}
+  el.innerHTML=Q2.caughtIds().map(function(id){var on=V.camp.indexOf(id)>=0;return '<button class="chipbtn" data-id="'+id+'" aria-pressed="'+on+'"'+(!on&&V.camp.length>=5?' disabled':'')+'><span class="mini">'+Q2.picHTML(id)+'</span>'+Q2.esc(Q2.shownName(id))+'</button>'}).join('');
   document.getElementById('pnote').textContent='點一下讓夥伴住進來或回去休息。先選的會站在最前面。';}
 function deco(){document.getElementById('deco').innerHTML=Q2.DECOR.map(function(d){var own=Q2.owned(d),on=own&&V.decor.indexOf(d.id)>=0;
   return '<button class="dc card'+(own?'':' lock')+'" data-d="'+d.id+'" aria-pressed="'+on+'"'+(own?'':' disabled')+'><img src="../art/'+d.f+'.webp" alt=""><b>'+d.n+'</b><small>'+(own?(on?'擺在營地':'收在倉庫'):'解鎖：'+d.how)+'</small></button>'}).join('')}

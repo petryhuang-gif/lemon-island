@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>挑戰｜阿兩的英文冒險</title>
+<link rel="stylesheet" href="style.css?v=4">
+<style>
+.wrap{padding:0 14px 28px;display:flex;flex-direction:column;gap:14px}
+h2{margin:6px 2px 0;font-size:17px;font-weight:900}
+.list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+@media(min-width:640px){.list{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.it{text-decoration:none;color:var(--ink);padding:14px;display:flex;flex-direction:column;gap:4px;min-height:84px}
+.it b{font-size:16px;font-weight:900}.it span{font-size:13px;font-weight:700;color:var(--muted);line-height:1.4}
+.it .cd{color:#b0600f;font-weight:900}
+.gen{display:inline-block;font-size:11.5px;font-weight:800;background:#fff3cf;color:#7a5a10;border-radius:999px;padding:1px 8px;margin-top:2px}
+.regs{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px}
+.regs a{flex:none;width:118px;text-decoration:none;color:var(--ink);border-radius:18px;overflow:hidden;background:#fff;box-shadow:0 3px 8px rgba(80,70,40,.1)}
+.regs img{width:100%;height:72px;object-fit:cover;display:block}
+.regs span{display:block;padding:6px 8px;font-size:13px;font-weight:800}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="bar"><a class="back" href="index.html" aria-label="回營地"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" stroke="#3b3a30" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></a><h1>挑戰</h1></div>
+  <div class="wrap">
+    <h2>考前特訓</h2>
+    <div class="list" id="exam"></div>
+    <h2>魔王挑戰（選玩）</h2>
+    <div class="regs" id="boss"></div>
+    <h2>完整拼字（進階）</h2>
+    <div class="regs" id="spell"></div>
+  </div>
+</div>
+<script src="words.js?v=4"></script>
+<script src="core.js?v=4"></script>
+<script>
+(function(){
+var S=Q2.S,esc=Q2.esc;
+var EX=[['vocab','單字模擬考','W9–W16 混合聽、認、拼，考完才看答案','play.html?mock=1',0],['ph','Phonics 聽音辨字','Phonics 1 Unit 1–10','../?exam=ph',0],['phs','Phonics 拼字','聽 CVC 短字，照順序拼','../?exam=phs',0],['sci','Science','生物、動物、材質','../?exam=sci',1],['gram','Grammar','句型練習','../?exam=gram',1],['story','Reading','故事理解','../?exam=story',1]];
+function cd(k){var e=S.exam[k];if(!e||!e.date)return '';var d=Math.ceil((Date.parse(e.date+'T23:59:59')-Date.now())/864e5);return d<0?'':'<span class="cd">'+(d===0?'今天考試！':'還有 '+d+' 天考試')+(e.scope?'・'+esc(e.scope):'')+'</span>'}
+document.getElementById('exam').innerHTML=EX.map(function(x){var k=x[0]==='ph'||x[0]==='phs'?'phonics':x[0]==='story'?'reading':x[0]==='sci'?'science':x[0]==='gram'?'grammar':'vocab';return '<a class="it card" href="'+x[3]+'"><b>'+x[1]+'</b><span>'+x[2]+'</span>'+cd(k)+(x[4]?'<span class="gen">一般練習題，還沒有學校教材</span>':'')+'</a>'}).join('');
+function regs(m){return Q2.REGIONS.map(function(r){return '<a href="play.html?w='+r.w+'&m='+m+'"><img src="../art/region_w'+r.w+'.jpg" alt=""><span>W'+r.w+' '+r.n+(m==='boss'&&S.xd['boss'+r.w]?' ✓':'')+'</span></a>'}).join('')}
+document.getElementById('boss').innerHTML=regs('boss');document.getElementById('spell').innerHTML=regs('spell');
+})();
+</script>
+</body>
+</html>

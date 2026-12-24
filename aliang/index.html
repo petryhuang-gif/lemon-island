@@ -666,6 +666,7 @@ $('bkIn').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)r
   }catch(err){BK=null;$('bkStat').textContent='這不是阿兩單字火箭的備份檔'}};
 function bkStatus(){$('bkStat').textContent=S.lastBk?`上次匯出：${new Date(S.lastBk).toLocaleDateString('zh-TW')}`:'還沒有匯出過備份'}
 loadLocal().then(n=>{if(n&&$('home').classList.contains('on'))home()});
+try{const ex=new URLSearchParams(location.search).get('exam');if(ex&&EXAMS[ex])setTimeout(()=>startExam(ex),0)}catch(e){}
 if(location.hash==='#test')window.__T={offerEncounter,catchMon,go,importMon,LOCAL,monImg,start,startExam,get G(){return G},get cur(){return cur},get S(){return S}};
 home();
 }

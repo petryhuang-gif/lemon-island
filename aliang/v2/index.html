@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>阿兩的英文冒險 V2.0 預覽</title>
-<link rel="stylesheet" href="style.css?v=3">
+<title>阿兩的英文冒險</title>
+<link rel="stylesheet" href="style.css?v=4">
 <style>
 .scene{height:min(60vh,120vw,640px);min-height:420px;border-radius:0 0 32px 32px}
 .night-tint{position:absolute;inset:0;background:rgba(20,30,70,.18);pointer-events:none;transition:opacity 1.6s;opacity:0}
@@ -59,33 +59,40 @@
   </section>
 
   <div class="sheet">
-    <a class="go" href="../"><svg width="40" height="40" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5C6.5 4 9.5 4 12 5.5 14.5 4 17.5 4 20 5.5V19c-2.5-1.5-5.5-1.5-8 0-2.5-1.5-5.5-1.5-8 0Z" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"/><path d="M12 5.5V19" stroke="#fff" stroke-width="2"/></svg><span style="flex:1"><b>開始今日任務</b><small>5 個小關卡・預計 8 分鐘</small></span><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
-    <div class="prog">今日進度 <i></i><i></i><i></i><i></i><i></i> 0/5</div>
+    <a class="go" id="go" href="play.html?task=1"><svg width="40" height="40" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5C6.5 4 9.5 4 12 5.5 14.5 4 17.5 4 20 5.5V19c-2.5-1.5-5.5-1.5-8 0-2.5-1.5-5.5-1.5-8 0Z" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"/><path d="M12 5.5V19" stroke="#fff" stroke-width="2"/></svg><span style="flex:1"><b id="goT">開始今日任務</b><small id="goS">5 個小關卡・預計 8 分鐘</small></span><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+    <div class="prog" id="prog">今日進度 <i></i><i></i><i></i><i></i><i></i> <span>0/5</span></div>
+    <a class="btn ghost" id="weakBtn" href="play.html?weak=1" style="display:none">夥伴特訓：再複習幾個不熟的字</a>
     <nav class="grid" aria-label="功能">
       <a href="map.html"><span style="background:#dff0d2"><svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4 3 6.5v13.5l6-2.5 6 2.5 6-2.5V4l-6 2.5ZM9 4v13.5M15 6.5V20" fill="none" stroke="#4f8a34" stroke-width="2" stroke-linejoin="round"/></svg></span>探索</a>
       <a href="dex.html"><span style="background:#ffe9cc"><svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 13a5 5 0 0 0 10 0c0-3-2-6-5-6s-5 3-5 6ZM8 7 6 3M16 7l2-4" fill="none" stroke="#c77b1c" stroke-width="2" stroke-linecap="round"/></svg></span>夥伴</a>
-      <a href="../"><span style="background:#e3ecfb"><svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 21h8M12 17v4M7 4h10v4a5 5 0 0 1-10 0ZM7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4" fill="none" stroke="#4a72c2" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>挑戰</a>
+      <a href="challenge.html"><span style="background:#e3ecfb"><svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 21h8M12 17v4M7 4h10v4a5 5 0 0 1-10 0ZM7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4" fill="none" stroke="#4a72c2" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>挑戰</a>
       <a href="camp.html"><span style="background:#fdf1c7"><svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20 12 4l9 16ZM12 4v16M9 20l3-6 3 6" fill="none" stroke="#b88a12" stroke-width="2" stroke-linejoin="round"/></svg></span>營地</a>
       <a href="dex.html"><span style="background:#eadff7"><svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3ZM5 17a3 3 0 0 1 3-3h11" fill="none" stroke="#7a52b3" stroke-width="2" stroke-linejoin="round"/></svg></span>圖鑑</a>
-      <a href="../"><span style="background:#fde0dc"><svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h16v12H4ZM2 8h20M12 8v12" fill="none" stroke="#c4524a" stroke-width="2" stroke-linejoin="round"/></svg></span>商店</a>
+      <a href="shop.html"><span style="background:#fde0dc"><svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h16v12H4ZM2 8h20M12 8v12" fill="none" stroke="#c4524a" stroke-width="2" stroke-linejoin="round"/></svg></span>商店</a>
     </nav>
-    <a class="parent" href="../">家長專區</a>
+    <a class="parent" href="parent.html">家長專區</a>
   </div>
 
   <details class="pv">
-    <summary>預覽設定（家長確認用，正式版會移除）</summary>
+    <summary>畫面設定</summary>
     <div class="row"><span>時段</span><button data-t="auto">自動</button><button data-t="day">白天</button><button data-t="dusk">黃昏</button><button data-t="night">夜晚</button></div>
     <div class="row"><span>夥伴大小</span><button data-z="s">小</button><button data-z="m">中</button><button data-z="l">大</button></div>
     <p class="note">住在營地的夥伴和裝飾，到「營地」設定。點營地裡的夥伴，會跳一下並放出牠的屬性特效。</p>
   </details>
 </div>
-<script src="core.js?v=3"></script>
+<script src="words.js?v=4"></script>
+<script src="core.js?v=4"></script>
 <script>
 (function(){
 var P=Q2.V.pv||(Q2.V.pv={t:'auto',z:'m'});
 var SPOTS=[[50,84],[24,76],[76,76],[37,63],[64,63]],SIZE={s:.19,m:.25,l:.31};
-document.getElementById('stars').textContent=Q2.stars;
+document.getElementById('stars').textContent=Q2.stars();
 document.getElementById('pts').textContent=Q2.S.pts||0;
+var T=Q2.S.task&&Q2.S.task.d===Q2.today()?Q2.S.task:null,stp=T?(T.done?5:T.st):0;
+[].forEach.call(document.querySelectorAll('#prog i'),function(x,i){x.style.background=i<stp?'#7cb85a':''});document.querySelector('#prog span').textContent=stp+'/5';
+if(T&&T.done){document.getElementById('goT').textContent='今日任務完成！';document.getElementById('goS').textContent='去探索地圖自由冒險吧';document.getElementById('go').href='map.html';document.getElementById('weakBtn').style.display=Q2.S.pd&&Q2.S.pd.d===Q2.today()&&Q2.S.pd.weak?'none':''}
+else if(T&&(T.st||T.i)){document.getElementById('goT').textContent='繼續今日任務';document.getElementById('goS').textContent='第 '+(T.st+1)+' 關，從上次停下的地方開始'}
+else{document.getElementById('goS').textContent=Q2.todayWords().length+' 個單字・5 個小關卡・約 8 分鐘'}
 var rk=Q2.rank();document.getElementById('badge').src='../art/badge_'+rk.i+'.webp';
 document.getElementById('rankName').innerHTML=rk.n+'<em>'+(rk.next?'再 '+rk.next+' 顆星升級':'最高等級')+'</em>';
 function render(){

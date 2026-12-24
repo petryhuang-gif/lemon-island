@@ -1,0 +1,316 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>冒險中｜阿兩的英文冒險</title>
+<link rel="stylesheet" href="style.css?v=4">
+<style>
+body{background:#f3efe0}
+.app{min-height:100vh;background:var(--cream)}
+.hd{display:flex;align-items:center;gap:10px;padding:max(12px,env(safe-area-inset-top)) 14px 8px}
+.hd .ttl{flex:1;min-width:0}
+.hd .ttl b{display:block;font-size:18px;font-weight:900}
+.hd .ttl small{font-size:12.5px;font-weight:800;color:var(--muted)}
+.steps{display:flex;gap:5px;padding:0 14px}
+.steps i{flex:1;height:8px;border-radius:99px;background:var(--line)}
+.steps i.on{background:#f0a93b}.steps i.ok{background:#7cb85a}
+.prog{height:6px;margin:8px 14px 0;border-radius:99px;background:var(--line);overflow:hidden}.prog i{display:block;height:100%;background:#7cb85a;width:0;transition:width .3s}
+.stage{padding:14px;display:flex;flex-direction:column;gap:14px;align-items:center;max-width:640px;margin:0 auto}
+.buddy{display:flex;align-items:center;gap:8px;align-self:flex-start;font-weight:800;font-size:14px;color:var(--muted)}
+.buddy .pal{position:relative;transform:none;width:54px;--s:54px}
+.buddy .pal .tag{display:none}
+.q{font-size:clamp(20px,5.6vw,26px);font-weight:900;text-align:center;line-height:1.4}
+.pic{width:min(62vw,260px);aspect-ratio:4/3;border-radius:22px;background:#fff;display:grid;place-items:center;overflow:hidden;box-shadow:0 4px 12px rgba(80,70,40,.12);position:relative}
+.pic img{width:100%;height:100%;object-fit:contain}
+.pic .zh{font-size:28px;font-weight:900;padding:10px;text-align:center}
+.say{border:0;background:#fff;border-radius:999px;padding:10px 18px;min-height:48px;font-weight:900;font-size:16px;box-shadow:0 3px 8px rgba(80,70,40,.12);display:inline-flex;align-items:center;gap:8px}
+.opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;width:100%}
+.opt{border:3px solid #fff;background:#fff;border-radius:22px;padding:10px;min-height:64px;font-size:clamp(18px,5vw,24px);font-weight:900;box-shadow:0 3px 10px rgba(80,70,40,.12);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px}
+.opt.picopt{aspect-ratio:4/3;padding:6px}
+.opt.picopt img{width:100%;height:100%;object-fit:contain}
+.opt.ok{border-color:#3f7a2a;background:#eef7e6}
+.opt.no{opacity:.35}
+.opt.show{border-color:#f0a93b;background:#fff6dc}
+.word{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
+.word span{min-width:38px;height:52px;border-radius:12px;background:#fff;display:grid;place-items:center;font-size:30px;font-weight:900;box-shadow:inset 0 -3px 0 var(--line);padding:0 4px}
+.word span.hole{background:#fff6dc;color:#b07a10}
+.word span.cur{outline:3px solid #f0a93b}
+.word span.gap{background:none;box-shadow:none;min-width:14px}
+.keys{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;max-width:520px}
+.keys button{width:54px;height:54px;border:0;border-radius:16px;background:#fff;font-size:26px;font-weight:900;box-shadow:0 4px 0 var(--line)}
+.keys button:disabled{opacity:.3}
+.msg{min-height:28px;font-weight:900;font-size:17px;text-align:center}
+.msg.good{color:var(--green)}.msg.try{color:#b0600f}
+.card2{width:100%;padding:16px;display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center}
+.card2 .en{font-size:34px;font-weight:900}
+.card2 .cz{font-size:18px;font-weight:800;color:var(--muted)}
+.chiplist{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+.chiplist span{background:#eef7e6;color:var(--green-d);border-radius:999px;padding:3px 10px;font-weight:800;font-size:14px}
+.row2{display:flex;gap:10px;width:100%}.row2>*{flex:1}
+/* 魔王 */
+.boss{width:100%;display:flex;align-items:center;justify-content:space-between;gap:10px}
+.hp{flex:1;height:14px;border-radius:99px;background:#f1d9d4;overflow:hidden}.hp i{display:block;height:100%;background:#e0705f;transition:width .4s}
+.bossface{width:76px;height:76px;border-radius:24px;background:#5a4a7a;display:grid;place-items:center;flex:none;position:relative}
+.combo{font-weight:900;color:#c05a10;min-height:22px}
+/* 翻牌 */
+.mem{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;width:100%}
+@media(min-width:560px){.mem{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.mc{aspect-ratio:1/1;border:0;border-radius:18px;background:#7cb85a;box-shadow:0 4px 0 #5a9440;font-size:18px;font-weight:900;color:#fff;display:grid;place-items:center;padding:4px;overflow:hidden}
+.mc.open,.mc.done{background:#fff;color:var(--ink);box-shadow:0 3px 8px rgba(80,70,40,.12)}
+.mc.done{outline:3px solid #7cb85a}
+.mc img{width:100%;height:100%;object-fit:contain}
+/* 結算／收服 */
+.big-stars{font-size:44px;letter-spacing:4px;color:#f0a93b}
+.lines{width:100%;display:flex;flex-direction:column;gap:6px;font-weight:800;font-size:15px}
+.lines div{background:#fff;border-radius:14px;padding:8px 12px}
+.ov{position:fixed;inset:0;background:rgba(30,40,20,.45);display:none;align-items:center;justify-content:center;z-index:100;padding:16px}
+.ov.on{display:flex}
+.ovc{width:min(440px,100%);background:var(--cream);border-radius:28px;overflow:hidden;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+.ovs{position:relative;height:250px;background:#bfe3f2 center/cover}
+.ovs .pal{left:50%;top:92%;width:150px;--s:150px}
+.ovb{padding:14px 16px 18px;display:flex;flex-direction:column;gap:10px;text-align:center}
+.ovb b{font-size:20px;font-weight:900}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="hd"><button class="back" id="quit" aria-label="離開"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" stroke="#3b3a30" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div class="ttl"><b id="ttl"></b><small id="sub"></small></div><span class="pill" id="cnt"></span></div>
+  <div class="steps" id="steps"></div>
+  <div class="prog"><i id="bar"></i></div>
+  <main class="stage" id="stage" aria-live="polite"></main>
+</div>
+<div class="ov" id="ov"><div class="ovc" id="ovc"></div></div>
+<script src="words.js?v=4"></script>
+<script src="core.js?v=4"></script>
+<script>
+(function(){
+var S=Q2.S,esc=Q2.esc,shuf=Q2.shuf,$=function(i){return document.getElementById(i)};
+var qs=new URLSearchParams(location.search),KIND=qs.get('task')?'task':qs.get('weak')?'weak':qs.get('mock')?'mock':'free',W=+(qs.get('w')||S.qwk||12),MODE=qs.get('m')||'listen';
+var STAGES=['冒險準備','暖身訓練','每日挑戰','夥伴特訓','完成任務'];
+var MN={listen:'聽力挑戰',memory:'字義挑戰',fill:'拼字挑戰',spell:'完整拼字',boss:'魔王挑戰'};
+var G=null,BUD='',T=null,TEST=location.hash==='#test';
+function W_(en){return Q2.BYEN[en]}
+function picOf(w,big){return w.img?'<img src="'+w.img+'" alt="" onerror="this.outerHTML=\'<span class=zh>'+esc(w.zh)+'</span>\'">':'<span class="zh">'+esc(w.zh)+'</span>'}
+function buddyBar(){if(!BUD)return '';return '<div class="buddy"><span class="pal" id="bp"><span class="pic"><span class="shadow"></span>'+Q2.picHTML(BUD)+'</span></span>'+esc(Q2.shownName(BUD))+' 陪你一起加油！</div>'}
+function hit(big){var b=$('bp');if(!b)return;b.classList.remove('hop');void b.offsetWidth;b.classList.add('hop');Q2.playFx(b.querySelector('.pic'),Q2.fxOf(BUD),big?150:100)}
+function setBar(){if(!G)return;$('bar').style.width=Math.round(G.i/Math.max(1,G.items.length)*100)+'%';$('cnt').textContent=Math.min(G.i+1,G.items.length)+'/'+G.items.length}
+function steps(on){var h='';if(KIND==='task')for(var i=0;i<5;i++)h+='<i class="'+(i<on?'ok':i===on?'on':'')+'"></i>';$('steps').innerHTML=h}
+
+/* ---------- 題目產生 ---------- */
+function pool(w){var same=Q2.weekWords(w.wk).filter(function(x){return x.en!==w.en});if(same.length<3)same=same.concat(Q2.ALL.filter(function(x){return x.en!==w.en&&x.wk!==w.wk}));return same}
+function options(w,n){var seen={},out=[w];seen[w.en]=1;shuf(pool(w)).forEach(function(x){if(out.length<n&&!seen[x.en]&&!seen[x.zh]){seen[x.en]=1;seen[x.zh]=1;out.push(x)}});return shuf(out)}
+function holes(en,all){var pos=[];for(var i=0;i<en.length;i++)if(/[a-z]/i.test(en[i]))pos.push(i);if(all)return pos;var n=Math.max(1,Math.round(pos.length*.4));return shuf(pos).slice(0,n).sort(function(a,b){return a-b})}
+
+/* ---------- 單題：選擇（聽 L／認 M） ---------- */
+function choice(it,done){
+  var w=W_(it.e),ops=options(w,4),tries=0,lock=false,L=it.t==='L';
+  var h=buddyBar()+(G.boss?bossBar():'');
+  if(L)h+='<div class="q">聽一聽，是哪一張圖？</div><button class="say" id="sayb"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9Z" fill="#3b3a30"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" stroke="#3b3a30" stroke-width="2" fill="none" stroke-linecap="round"/></svg>再聽一次</button>';
+  else h+='<div class="pic">'+picOf(w)+'</div><div class="q">這是哪個英文字？</div>';
+  h+='<div class="opts">'+ops.map(function(o,i){return L?'<button class="opt picopt" data-k="'+i+'" aria-label="選項 '+(i+1)+'">'+picOf(o)+'</button>':'<button class="opt" data-k="'+i+'">'+esc(o.en)+'</button>'}).join('')+'</div><div class="msg" id="msg"></div>';
+  $('stage').innerHTML=h;Q2.fitFeet($('stage'));if(TEST)$('stage').querySelector('[data-k="'+ops.indexOf(w)+'"]').dataset.t='1';
+  if(L){Q2.say(w.en);$('sayb').onclick=function(){Q2.say(w.en,tries>0)}}
+  $('stage').querySelector('.opts').onclick=function(e){var b=e.target.closest('.opt');if(!b||lock||b.disabled)return;var o=ops[+b.dataset.k];
+    if(o===w){lock=true;b.classList.add('ok');Q2.beep(true);Q2.say(w.en);$('msg').className='msg good';$('msg').textContent=tries?'答對了！':'太棒了！';Q2.rec(w.en,it.t,tries?'h':'i');done(tries?0:1,tries>0);return}
+    tries++;Q2.beep(false);b.classList.add('no');b.disabled=true;
+    if(tries===1){$('msg').className='msg try';$('msg').textContent=L?'再試一次！仔細聽喔':'再試一次！它的意思是「'+w.zh+'」';if(L)setTimeout(function(){Q2.say(w.en,true)},300)}
+    else{lock=true;var k=ops.indexOf(w),r=$('stage').querySelector('[data-k="'+k+'"]');r.classList.add('show');$('msg').className='msg try';$('msg').textContent='答案是 '+w.en+'，等一下再練一次';Q2.say(w.en);Q2.rec(w.en,it.t,'x');done(0,true,1600)}};
+}
+/* ---------- 單題：補字母 S／完整拼字 SP ---------- */
+function spell(it,done){
+  var w=W_(it.e),en=w.en,all=it.t==='SP',H=holes(en,all),got=0,tries=0,lock=false,hint=false;
+  var need=H.map(function(i){return en[i].toLowerCase()}),keys=need.slice();
+  if(!all){var u={};keys=need.filter(function(c){if(u[c])return false;u[c]=1;return true})}
+  var abc='abcdefghijklmnopqrstuvwxyz'.split('').filter(function(c){return need.indexOf(c)<0});
+  keys=shuf(keys.concat(shuf(abc).slice(0,all?2:3)));
+  function draw(){var s='';for(var i=0;i<en.length;i++){var c=en[i],hi=H.indexOf(i);if(c===' '){s+='<span class="gap"></span>';continue}
+    if(hi<0)s+='<span>'+esc(c)+'</span>';else s+='<span class="hole'+(hi===got?' cur':'')+'">'+(hi<got?esc(c):'')+'</span>'}return s}
+  $('stage').innerHTML=buddyBar()+'<div class="pic">'+picOf(w)+'</div><button class="say" id="sayb"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9Z" fill="#3b3a30"/><path d="M16 8.5a5 5 0 0 1 0 7" stroke="#3b3a30" stroke-width="2" fill="none" stroke-linecap="round"/></svg>聽發音</button><div class="word" id="wd">'+draw()+'</div><div class="keys" id="kb">'+keys.map(function(c,i){return '<button data-i="'+i+'">'+c+'</button>'}).join('')+'</div><div class="msg" id="msg"></div>';
+  Q2.fitFeet($('stage'));Q2.say(en);$('sayb').onclick=function(){Q2.say(en,tries>0)};if(TEST)window.__nxt=function(){return need[got]};
+  function adv(){got++;$('wd').innerHTML=draw();if(got>=H.length){lock=true;Q2.beep(true);Q2.say(en);$('msg').className='msg good';$('msg').textContent=tries?'完成了！':'全對，好厲害！';Q2.rec(en,'S',tries||hint?'h':'i');done(tries||hint?0:1,tries>0)}}
+  $('kb').onclick=function(e){var b=e.target.closest('button');if(!b||lock||b.disabled)return;var c=keys[+b.dataset.i];
+    if(c===need[got]){if(all)b.disabled=true;adv();return}
+    tries++;Q2.beep(false);
+    if(tries===1){$('msg').className='msg try';$('msg').textContent='再試一次！聽聽看';Q2.say(en,true)}
+    else if(tries===2){hint=true;$('msg').className='msg try';$('msg').textContent='提示：下一個字母是「'+need[got]+'」';if(all){var kb=[].slice.call($('kb').children).filter(function(x){return !x.disabled&&keys[+x.dataset.i]===need[got]})[0];if(kb)kb.disabled=true}adv()}
+    else{lock=true;$('wd').innerHTML=en.split('').map(function(ch){return ch===' '?'<span class="gap"></span>':'<span class="hole">'+esc(ch)+'</span>'}).join('');$('msg').className='msg try';$('msg').textContent='答案是 '+en+'，等一下再練一次';Q2.say(en);Q2.rec(en,'S','x');done(0,true,1800)}};
+}
+function bossBar(){var left=G.items.length-G.hitN;return '<div class="boss"><div class="bossface" id="bf"><svg width="56" height="56" viewBox="0 0 64 64" aria-hidden="true"><path d="M10 40c0-14 10-26 22-26s22 12 22 26c0 8-10 12-22 12S10 48 10 40Z" fill="#8a76b8"/><path d="M18 18l-6-10 12 6M46 18l6-10-12 6" fill="#8a76b8"/><circle cx="24" cy="34" r="4" fill="#fff"/><circle cx="40" cy="34" r="4" fill="#fff"/><path d="M26 44q6 4 12 0" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/></svg></div><div style="flex:1"><b>森林搗蛋王</b><div class="hp"><i style="width:'+Math.round(left/G.items.length*100)+'%"></i></div><div class="combo" id="combo">'+(G.combo>=2?'連擊 ×'+G.combo+'！':'')+'</div></div></div>'}
+
+/* ---------- 回合控制 ---------- */
+function runItems(items,opts,onEnd){
+  G={items:items,i:0,res:[],wrong:{},boss:!!opts.boss,hitN:0,combo:0};next();
+  function next(){setBar();if(G.i>=G.items.length){$('bar').style.width='100%';return onEnd()}
+    if(Q2.restOnce())return rest(next);
+    var it=G.items[G.i],fn=it.t==='S'||it.t==='SP'?spell:choice;
+    fn(it,function(ok,wrong,delay){G.res.push(ok);if(wrong)G.wrong[it.e]=it.t;
+      if(G.boss){if(ok||!wrong){G.hitN++;G.combo++;hit(G.combo>=3);var bf=$('bf');if(bf)Q2.playFx(bf,Q2.fxOf(BUD),G.combo>=3?120:90)}else{G.combo=0;G.hitN++}}
+      else if(ok)hit(false);
+      if(opts.after)opts.after();Q2.save();
+      setTimeout(function(){G.i++;next()},delay||900)});
+  }
+}
+function rest(cont){ov('<div class="ovb"><b>今天已經練習 '+Q2.minutesToday()+' 分鐘囉</b><p class="note">夥伴說：眼睛休息一下，明天再一起冒險吧！</p><div class="row2"><a class="btn" href="index.html">好，先休息</a><button class="btn ghost" id="more">做完這關再休息</button></div></div>');$('more').onclick=function(){ov();cont()}}
+function ov(html,bg){if(!html){$('ov').classList.remove('on');return}$('ovc').innerHTML=(bg?'<div class="ovs" style="background-image:url('+bg+')">':'')+(bg?'<div class="layer" id="ovw"></div></div>':'')+html;$('ov').classList.add('on')}
+
+/* ---------- 收服 ---------- */
+function encounter(guaranteed,cb){
+  var id=Q2.rollMon(),bg='../art/camp_'+Q2.timeSlot((Q2.V.pv||{}).t)+'.jpg';
+  ov('<div class="ovb"><b id="eb">'+(guaranteed?'完成任務的獎勵：有夥伴來找你了！':'野生夥伴出現了！')+'</b><button class="btn" id="cb">收服！</button></div>',bg);
+  $('ovw').innerHTML='<div class="pal bob" style="--s:150px"><span class="pic" id="ep"><span class="shadow"></span>'+Q2.picHTML(id,{sil:true,alt:'神秘的夥伴'})+'</span></div>';Q2.fitFeet($('ovw'));
+  $('cb').onclick=function(){var ep=$('ep');$('cb').disabled=true;Q2.playFx(ep,'fx_catch',220,1200);Q2.noteCatch();
+    setTimeout(function(){var r=Q2.doCatch(id);Q2.save();ep.innerHTML='<span class="shadow"></span>'+Q2.picHTML(id);Q2.fitFeet($('ovw'));Q2.playFx(ep,'fx_confetti',240,1400);Q2.beep(true);
+      var nm=Q2.shownName(id);$('eb').textContent=r.isNew?'收服了「'+nm+'」！':'「'+nm+'」又來找你了！EXP +25';
+      if(r.evo)setTimeout(function(){Q2.playFx(ep,'fx_evolve',240,1500);ep.innerHTML='<span class="shadow"></span>'+Q2.picHTML(id);$('eb').textContent='「'+Q2.info(id).n+'」進化成「'+Q2.info(id).e+'」了！'},1200);
+      $('cb').outerHTML='<button class="btn" id="cn">太好了！</button>';$('cn').onclick=function(){ov();cb(r)}},900)};
+}
+
+/* ---------- 每日任務 ---------- */
+function buildTask(){
+  var tw=Q2.todayWords();if(!tw.length)tw=Q2.ALL.filter(function(w){return w.wk<=16}).sort(function(a,b){return Q2.weakScore(b.en)-Q2.weakScore(a.en)}).slice(0,6);
+  tw=tw.slice(0,10);var words=tw.map(function(w){return w.en});
+  var warm=shuf(words).sort(function(a,b){return (Q2.status(a,'L')==='mastered')-(Q2.status(b,'L')==='mastered')}).slice(0,6).map(function(e){return {e:e,t:Q2.status(e,'L')==='mastered'?'M':'L'}});
+  return {d:Q2.today(),st:0,i:0,words:words,warm:warm,chal:shuf(words).map(function(e){return {e:e,t:'S'}}),fix:null,wrong:{},ok:0,tot:0,start:Date.now()};
+}
+function buildFix(T){
+  var out=[],seen={};Object.keys(T.wrong).forEach(function(e){if(out.length<6){out.push({e:e,t:T.wrong[e]});seen[e]=1}});
+  var hist=Q2.ALL.filter(function(w){return !seen[w.en]&&T.words.indexOf(w.en)<0&&Q2.weakScore(w.en)>1}).sort(function(a,b){return Q2.weakScore(b.en)-Q2.weakScore(a.en)});
+  var soon=Q2.examSoon().length>0;hist.slice(0,soon?3:2).forEach(function(w){if(out.length<6&&!seen[w.en]){seen[w.en]=1;out.push({e:w.en,t:Q2.weakestAb(w.en)})}});
+  return out;
+}
+function task(){
+  T=S.task&&S.task.d===Q2.today()?S.task:(S.task=buildTask());Q2.save();
+  $('ttl').textContent='每日任務';
+  if(T.done)return taskDone(true);
+  stage();
+}
+function stage(){
+  steps(T.st);$('sub').textContent='第 '+(T.st+1)+' 關・'+STAGES[T.st];
+  if(T.st===0)return prep();
+  var list=T.st===1?T.warm:T.st===2?T.chal:(T.fix||(T.fix=buildFix(T)));
+  if(T.st===3&&!list.length){$('stage').innerHTML=buddyBar()+'<div class="card2 card"><b style="font-size:20px">今天沒有要特訓的字！</b><p class="note">每個字都答對了，夥伴好佩服你。</p><button class="btn" id="nx">完成任務</button></div>';Q2.fitFeet($('stage'));$('nx').onclick=function(){T.st=4;Q2.save();taskDone()};return}
+  var rest=list.slice(T.i);
+  runItems(rest,{after:function(){T.i++;T.tot++;if(G.res[G.res.length-1])T.ok++;var w=G.items[G.i];if(G.wrong[w.e]&&T.st<3)T.wrong[w.e]=G.wrong[w.e]}},function(){T.st++;T.i=0;Q2.save();if(T.st>=4)taskDone();else stage()});
+}
+function prep(){
+  var ws=T.words.map(W_),learn=ws.filter(function(w){return Q2.status(w.en,'S')!=='mastered'}),know=ws.filter(function(w){return Q2.status(w.en,'S')==='mastered'}),k=Math.min(T.i,learn.length);
+  G={items:learn,i:k};setBar();
+  function show(){setBar();if(k>=learn.length){
+      $('stage').innerHTML=buddyBar()+'<div class="card2 card"><b style="font-size:20px">準備好了！</b>'+(know.length?'<p class="note">這些字你已經會了，今天快速複習就好：</p><div class="chiplist">'+know.map(function(w){return '<span>'+esc(w.en)+'</span>'}).join('')+'</div>':'')+'<button class="btn" id="nx">開始暖身</button></div>';Q2.fitFeet($('stage'));
+      $('nx').onclick=function(){T.st=1;T.i=0;Q2.save();stage()};return}
+    var w=learn[k];
+    $('stage').innerHTML=buddyBar()+'<div class="card2 card"><div class="pic">'+picOf(w)+'</div><div class="en">'+esc(w.en)+'</div><div class="cz">'+esc(w.zh)+'</div><button class="say" id="sayb"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9Z" fill="#3b3a30"/><path d="M16 8.5a5 5 0 0 1 0 7" stroke="#3b3a30" stroke-width="2" fill="none" stroke-linecap="round"/></svg>聽發音</button></div><div class="row2">'+(k?'<button class="btn ghost" id="pv">上一個</button>':'')+'<button class="btn" id="nx">'+(k+1<learn.length?'下一個':'認識完了')+'</button></div>';
+    Q2.fitFeet($('stage'));Q2.say(w.en);$('sayb').onclick=function(){Q2.say(w.en)};$('stage').querySelector('.pic').onclick=function(){Q2.say(w.en)};
+    $('nx').onclick=function(){k++;T.i=k;Q2.save();show()};if($('pv'))$('pv').onclick=function(){k--;show()};
+  }
+  show();
+}
+function taskDone(again){
+  steps(5);$('sub').textContent='完成任務';$('cnt').textContent='';$('bar').style.width='100%';
+  var lines=[],d=Q2.today(),pd=Q2.pd(),expG=0,bud=Q2.buddy();
+  if(!T.done){T.done=Date.now();var mins=Math.max(1,Math.round((T.done-T.start)/60000));Q2.hist('每日任務',T.tot?Math.round(T.ok/T.tot*3):0,pd.main?0:10,T.ok,T.tot)}
+  if(!pd.main){pd.main='task';S.pts+=10;lines.push('完成每日任務 +10 點')}
+  var nm=Q2.newlyMastered();
+  function finish(){
+    bud=Q2.buddy();
+    if(bud&&!S.xd[d+'task']){S.xd[d+'task']=1;var r=Q2.giveExp(bud,20);expG+=20;lines.push(Q2.shownName(bud)+' EXP +20'+(r&&r.up?'，升到 Lv.'+r.lv:''))}
+    if(bud&&nm.length){Q2.giveExp(bud,10*nm.length);expG+=10*nm.length;lines.push('新學會 '+nm.length+' 項（聽／認／拼）EXP +'+10*nm.length)}
+    Q2.save();
+    var imp=nm.map(function(k){var p=k.split('|');return p[0]+'（'+Q2.AB[p[1]]+'）'});
+    $('stage').innerHTML=buddyBar()+'<div class="card2 card"><b style="font-size:22px">今天的任務完成了！</b><div class="big-stars">'+'★'.repeat(T.tot?Math.max(1,Math.round(T.ok/T.tot*3)):3)+'</div><p class="note">第一次就答對 '+T.ok+' / '+T.tot+' 題</p>'+
+      (imp.length?'<p class="note">新學會：</p><div class="chiplist">'+imp.map(function(x){return '<span>'+esc(x)+'</span>'}).join('')+'</div>':'')+
+      '<div class="lines">'+(lines.length?lines.map(function(l){return '<div>'+esc(l)+'</div>'}).join(''):'<div>今天的獎勵已經領過囉</div>')+'</div>'+
+      '<p class="note">還沒學熟的字，系統會排到之後的複習。</p><div class="row2"><a class="btn" href="index.html">回營地</a><a class="btn ghost" href="map.html">自由探索</a></div></div>';
+    Q2.fitFeet($('stage'));
+    if(bud&&expG)setTimeout(function(){hit(true)},300);
+  }
+  if(!S.gc[d]&&!again){S.gc[d]=1;Q2.save();encounter(true,function(r){lines.push((r.isNew?'收服新夥伴「':'「')+Q2.shownName(r.id)+(r.isNew?'」':'」再次收服 EXP +25'));finish()})}else finish();
+}
+
+/* ---------- 額外弱項特訓 ---------- */
+function weak(){
+  $('ttl').textContent='夥伴特訓';$('sub').textContent='複習還不熟的字';steps(-1);
+  var list=Q2.ALL.filter(function(w){return Q2.weakScore(w.en)>1}).sort(function(a,b){return Q2.weakScore(b.en)-Q2.weakScore(a.en)}).slice(0,6).map(function(w){return {e:w.en,t:Q2.weakestAb(w.en)}});
+  if(!list.length){$('stage').innerHTML='<div class="card2 card"><b>目前沒有需要特訓的字！</b><a class="btn" href="index.html">回營地</a></div>';return}
+  runItems(list,{},function(){var pd=Q2.pd(),d=Q2.today(),lines=[],bud=Q2.buddy(),ok=G.res.filter(Boolean).length;
+    if(!pd.weak){pd.weak=1;S.pts+=2;lines.push('額外弱項特訓 +2 點')}
+    if(bud&&!S.xd[d+'weak']){S.xd[d+'weak']=1;Q2.giveExp(bud,15);lines.push(Q2.shownName(bud)+' EXP +15')}
+    var nm=Q2.newlyMastered();if(bud&&nm.length){Q2.giveExp(bud,10*nm.length);lines.push('新學會 '+nm.length+' 項 EXP +'+10*nm.length)}
+    Q2.hist('夥伴特訓',0,lines.length?2:0,ok,G.res.length);Q2.save();
+    summary('特訓完成！',ok,G.res.length,null,lines)});
+}
+
+/* ---------- 自由探索：區域玩法 ---------- */
+function free(){
+  var r=Q2.REGIONS.filter(function(x){return x.w===W})[0]||Q2.REGIONS[0];W=r.w;
+  $('ttl').textContent='W'+W+' '+r.n;$('sub').textContent=MN[MODE]||'';steps(-1);
+  var ws=shuf(Q2.weekWords(W));
+  if(MODE==='memory')return memory(ws.slice(0,6));
+  var items;
+  if(MODE==='listen')items=ws.slice(0,10).map(function(w){return {e:w.en,t:'L'}});
+  else if(MODE==='fill')items=ws.slice(0,10).map(function(w){return {e:w.en,t:'S'}});
+  else if(MODE==='spell')items=ws.filter(function(w){return w.en.length<=9}).slice(0,8).map(function(w){return {e:w.en,t:'SP'}});
+  else{var byw=ws.slice().sort(function(a,b){return Q2.weakScore(b.en)-Q2.weakScore(a.en)});items=shuf(byw.slice(0,5).concat(byw.slice(5).slice(-3))).slice(0,8).map(function(w,i){return {e:w.en,t:i%2?'M':'L'}})}
+  runItems(items,{boss:MODE==='boss'},function(){var ok=G.res.filter(Boolean).length;endFree(ok,G.res.length)});
+}
+function endFree(ok,tot){
+  var st=tot?(ok/tot>=.9?3:ok/tot>=.6?2:1):1,key=W+MODE,lines=[],d=Q2.today(),bud=Q2.buddy();
+  var prev=S.st[key]||0;if(st>prev)S.st[key]=st;
+  if(st===3&&!S.f3[key]){S.f3[key]=d;S.pts+=2;lines.push('第一次拿到 3 顆星 +2 點')}
+  if(MODE==='boss'&&bud&&!S.xd['boss'+W]){S.xd['boss'+W]=d;Q2.giveExp(bud,20);lines.push('第一次打贏這區魔王：'+Q2.shownName(bud)+' EXP +20')}
+  var nm=Q2.newlyMastered();if(bud&&nm.length){Q2.giveExp(bud,10*nm.length);lines.push('新學會 '+nm.length+' 項 EXP +'+10*nm.length)}
+  Q2.hist('W'+W+' '+MN[MODE],st,lines.length?lines.length:0,ok,tot);Q2.save();
+  var fe=d+'|'+key,cap=S.gc[d]?5:4,can=st>=2&&!S.fe[fe]&&Q2.catchesToday()<cap&&Math.random()<(st===3?1:.6);
+  for(var k in S.fe)if(k.split('|')[0]!==d)delete S.fe[k];S.fe[fe]=1;Q2.save();
+  var show=function(extra){summary(MODE==='boss'?'打贏魔王了！':'過關了！',ok,tot,st,lines.concat(extra||[]))};
+  if(can)encounter(false,function(r){show([(r.isNew?'收服新夥伴「':'「')+Q2.shownName(r.id)+(r.isNew?'」':'」再次收服 EXP +25')])});else show();
+}
+function summary(t,ok,tot,st,lines){
+  $('stage').innerHTML=buddyBar()+'<div class="card2 card"><b style="font-size:22px">'+t+'</b>'+(st?'<div class="big-stars">'+'★'.repeat(st)+'☆'.repeat(3-st)+'</div>':'')+'<p class="note">第一次就答對 '+ok+' / '+tot+' 題</p><div class="lines">'+(lines.length?lines.map(function(l){return '<div>'+esc(l)+'</div>'}).join(''):'<div>這次是自由練習，夥伴陪你一起變強！</div>')+'</div><div class="row2"><button class="btn" id="again">再玩一次</button><a class="btn ghost" href="'+(KIND==='free'?'region.html?w='+W:'index.html')+'">回去</a></div></div>';
+  Q2.fitFeet($('stage'));$('again').onclick=function(){location.reload()};
+}
+/* ---------- 翻牌（字義與圖片配對；翻錯位置不算英文答錯） ---------- */
+function memory(ws){
+  var cards=shuf(ws.map(function(w,i){return {i:i,k:'p'}}).concat(ws.map(function(w,i){return {i:i,k:'w'}}))),open=[],done=0,miss=0,lock=false;
+  G={items:ws,i:0};setBar();
+  $('stage').innerHTML=buddyBar()+'<div class="q">把英文字和圖片配成一對</div><div class="mem" id="mem">'+cards.map(function(c,n){return '<button class="mc" data-n="'+n+'" aria-label="翻開卡片">?</button>'}).join('')+'</div><div class="msg" id="msg"></div>';
+  Q2.fitFeet($('stage'));
+  $('mem').onclick=function(e){var b=e.target.closest('.mc');if(!b||lock||b.classList.contains('open')||b.classList.contains('done'))return;var c=cards[+b.dataset.n],w=ws[c.i];
+    b.classList.add('open');b.innerHTML=c.k==='p'?picOf(w):esc(w.en);if(c.k==='w')Q2.say(w.en);open.push(b);
+    if(open.length<2)return;var a=cards[+open[0].dataset.n],z=cards[+open[1].dataset.n];
+    if(a.i===z.i&&a.k!==z.k){open.forEach(function(x){x.classList.add('done')});open=[];done++;G.i=done;setBar();Q2.beep(true);hit(false);$('msg').className='msg good';$('msg').textContent=w.en+'・'+w.zh;
+      if(done===ws.length){var st=miss<=4?3:miss<=8?2:1;setTimeout(function(){endFreeMem(st,ws.length)},700)}}
+    else{miss++;lock=true;setTimeout(function(){open.forEach(function(x){x.classList.remove('open');x.textContent='?'});open=[];lock=false},900)}};
+}
+function endFreeMem(st,n){var ok=st===3?n:st===2?Math.ceil(n*.7):Math.ceil(n*.4);endFree(ok,n)}
+
+/* ---------- 模擬考（考完才看答案） ---------- */
+function mock(){
+  $('ttl').textContent='單字模擬考';$('sub').textContent='W9–W16・考完才看答案';steps(-1);
+  var ws=shuf(Q2.ALL.filter(function(w){return w.wk<=16&&w.en.length<=10})).slice(0,15),items=ws.map(function(w,i){return {e:w.en,t:['L','M','S'][i%3]}}),ans=[],i=0;
+  G={items:items,i:0};
+  function nx(){G.i=i;setBar();if(i>=items.length)return end();var it=items[i],w=W_(it.e);
+    if(it.t!=='S'){var ops=options(w,4),L=it.t==='L';
+      $('stage').innerHTML=(L?'<div class="q">聽一聽，是哪一張圖？</div><button class="say" id="sayb">再聽一次</button>':'<div class="pic">'+picOf(w)+'</div><div class="q">這是哪個英文字？</div>')+'<div class="opts">'+ops.map(function(o,k){return L?'<button class="opt picopt" data-k="'+k+'">'+picOf(o)+'</button>':'<button class="opt" data-k="'+k+'">'+esc(o.en)+'</button>'}).join('')+'</div>';
+      if(L){Q2.say(w.en);$('sayb').onclick=function(){Q2.say(w.en)}}
+      $('stage').querySelector('.opts').onclick=function(e){var b=e.target.closest('.opt');if(!b)return;var o=ops[+b.dataset.k];ans.push({it:it,ok:o===w,got:L?o.zh:o.en});i++;nx()};
+    }else{var H=holes(w.en),fill=[];
+      var abc=shuf(H.map(function(k){return w.en[k].toLowerCase()}).concat(shuf('abcdefghijklmnopqrstuvwxyz'.split('')).slice(0,3))).filter(function(c,k,a){return a.indexOf(c)===k});
+      var draw=function(){var t='';for(var k=0;k<w.en.length;k++){var hi=H.indexOf(k);t+=w.en[k]===' '?'<span class="gap"></span>':hi<0?'<span>'+esc(w.en[k])+'</span>':'<span class="hole'+(hi===fill.length?' cur':'')+'">'+(fill[hi]||'')+'</span>'}$('wd').innerHTML=t;$('ok').disabled=fill.length<H.length};
+      $('stage').innerHTML='<div class="pic">'+picOf(w)+'</div><button class="say" id="sayb">聽發音</button><div class="word" id="wd"></div><div class="keys" id="kb">'+abc.map(function(c){return '<button data-c="'+c+'">'+c+'</button>'}).join('')+'<button data-c="del" aria-label="刪除">⌫</button></div><button class="btn" id="ok">下一題</button>';
+      Q2.say(w.en);$('sayb').onclick=function(){Q2.say(w.en)};draw();
+      $('kb').onclick=function(e){var b=e.target.closest('button');if(!b)return;if(b.dataset.c==='del')fill.pop();else if(fill.length<H.length)fill.push(b.dataset.c);draw()};
+      $('ok').onclick=function(){var ok=H.every(function(k,j){return fill[j]===w.en[k].toLowerCase()});var g=w.en.split('');H.forEach(function(k,j){g[k]=fill[j]});ans.push({it:it,ok:ok,got:g.join('')});i++;nx()};}
+  }
+  function end(){var ok=ans.filter(function(a){return a.ok}).length;ans.forEach(function(a){Q2.rec(a.it.e,a.it.t,a.ok?'i':'x')});Q2.hist('單字模擬考',0,0,ok,ans.length);Q2.save();$('bar').style.width='100%';
+    $('stage').innerHTML='<div class="card2 card"><b style="font-size:22px">模擬考完成！</b><div class="big-stars" style="font-size:36px">'+ok+' / '+ans.length+'</div><div class="lines" style="text-align:left">'+ans.map(function(a){var w=W_(a.it.e);return '<div>'+(a.ok?'<span style="color:#3f7a2a">✓</span> ':'<span style="color:#b0600f">✗</span> ')+'<b>'+esc(w.en)+'</b>（'+esc(w.zh)+'）・'+{L:'聽',M:'認',S:'拼'}[a.it.t]+(a.ok?'':'<br><small style="color:#6f6a55">你的答案：'+esc(a.got)+'</small>')+'</div>'}).join('')+'</div><p class="note">錯的字已經排進之後的複習。</p><div class="row2"><a class="btn" href="challenge.html">回挑戰</a><button class="btn ghost" id="again">再考一次</button></div></div>';$('again').onclick=function(){location.reload()}}
+  nx();
+}
+$('quit').onclick=function(){location.href=KIND==='free'?'region.html?w='+W:KIND==='mock'?'challenge.html':'index.html'};
+Q2.loadLocal(function(){BUD=Q2.buddy();if(KIND==='task')task();else if(KIND==='weak')weak();else if(KIND==='mock')mock();else free()});
+window.__P={get G(){return G},get T(){return T}};
+})();
+</script>
+</body>
+</html>

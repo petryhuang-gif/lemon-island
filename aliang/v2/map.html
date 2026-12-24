@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>探索地圖｜阿兩的英文冒險</title>
-<link rel="stylesheet" href="style.css?v=3">
+<link rel="stylesheet" href="style.css?v=4">
 <style>
 .mapwrap{position:relative;margin:0 12px 140px;border-radius:28px;overflow:hidden;box-shadow:0 6px 18px rgba(60,80,40,.18)}
 .mapwrap>img{display:block;width:100%;height:auto}
@@ -29,7 +29,8 @@
   <div class="mapwrap" id="map"><img src="../art/explore_map.jpg" alt="從草原一路到雲朵高原的探索地圖"></div>
 </div>
 <div class="sheet card" id="sheet" aria-live="polite"></div>
-<script src="core.js?v=3"></script>
+<script src="words.js?v=4"></script>
+<script src="core.js?v=4"></script>
 <script>
 (function(){
 var cur=+(Q2.S.qwk||12),total=0,map=document.getElementById('map'),h='';
@@ -38,7 +39,7 @@ Q2.REGIONS.forEach(function(r){var st=Q2.weekStars(r.w);total+=st;
 map.insertAdjacentHTML('beforeend',h);
 document.getElementById('tot').textContent='星星 '+total+'/'+(Q2.REGIONS.length*12);
 function pick(w){var r=Q2.REGIONS.filter(function(x){return x.w===w})[0],st=Q2.weekStars(w);
-  document.getElementById('sheet').innerHTML='<img src="../art/region_w'+w+'.jpg" alt=""><div class="tx"><b>W'+w+' '+r.n+'</b><span>'+(w===cur?'本週小考範圍・':'')+'星星 '+st+'/12</span></div><div class="acts"><a class="btn" href="region.html?w='+w+'">進入區域</a><a class="btn ghost" href="../">魔王挑戰（選玩）</a></div>';
+  document.getElementById('sheet').innerHTML='<img src="../art/region_w'+w+'.jpg" alt=""><div class="tx"><b>W'+w+' '+r.n+'</b><span>'+(w===cur?'本週小考範圍・':'')+'星星 '+st+'/12</span></div><div class="acts"><a class="btn" href="region.html?w='+w+'">進入區域</a><a class="btn ghost" href="play.html?w='+w+'&m=boss">魔王挑戰（選玩）</a></div>';
   map.querySelectorAll('.node').forEach(function(n){n.setAttribute('aria-pressed',String(+n.dataset.w===w))})}
 map.addEventListener('click',function(e){var b=e.target.closest('.node');if(b)pick(+b.dataset.w)});
 pick(Q2.REGIONS.some(function(r){return r.w===cur})?cur:9);

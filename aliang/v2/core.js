@@ -1,13 +1,82 @@
-/* 阿兩的英文冒險 V2.0 預覽：共用資料層
-   - 只「讀」現行遊戲的紀錄（localStorage aliang-rocket-v1）與本機自訂圖片（IndexedDB aliang-mon）
-   - V2 自己的設定（營地夥伴、裝飾擺放、預覽選項）另存 aliang-v2，不動到現行遊戲資料 */
+/* 阿兩的英文冒險 V2.0：共用資料層
+   - 與現行遊戲共用同一份紀錄 localStorage「aliang-rocket-v1」（星星、點數、夥伴、名字、兌換、作答紀錄），只新增欄位，不改舊欄位的意義
+   - 第一次以 V2 寫入前，先把舊紀錄完整另存「aliang-rocket-v1-before-v2」
+   - 本機自訂夥伴圖片沿用 IndexedDB「aliang-mon」，只讀
+   - V2 介面偏好（預覽時段、營地夥伴、裝飾）存「aliang-v2」 */
 var Q2 = (function () {
-  var KEY = 'aliang-rocket-v1', V2KEY = 'aliang-v2';
+  var KEY = 'aliang-rocket-v1', V2KEY = 'aliang-v2', BAK = 'aliang-rocket-v1-before-v2';
   function ld(k, d) { try { return JSON.parse(localStorage.getItem(k)) || d } catch (e) { return d } }
-  var S = ld(KEY, {}), V = ld(V2KEY, {});
+  var S = ld(KEY, null);
+  if (!S || typeof S !== 'object' || !S.st) S = { st: {}, bonus: {}, wr: {}, wc: {}, qwk: 12, pin: '0000', log: [], dc: {} };
+  ['st', 'bonus', 'wr', 'wc', 'dex', 'names', 'ab', 'mx', 'mxd', 'f3', 'cc', 'tm', 'auto', 'exam', 'gc', 'xd', 'fe', 'cfg'].forEach(function (k) { if (!S[k] || typeof S[k] !== 'object') S[k] = {} });
+  if (!Array.isArray(S.log)) S.log = []; if (!Array.isArray(S.hist)) S.hist = [];
+  if (typeof S.pts !== 'number') S.pts = 0; if (!S.pin) S.pin = '0000';
+  var V = ld(V2KEY, {});
+  var backedUp = false;
+  function save() {
+    try {
+      if (!backedUp && !localStorage.getItem(BAK)) { var old = localStorage.getItem(KEY); if (old) localStorage.setItem(BAK, old) }
+      backedUp = true; localStorage.setItem(KEY, JSON.stringify(S));
+    } catch (e) {}
+  }
   function saveV() { try { localStorage.setItem(V2KEY, JSON.stringify(V)) } catch (e) {} }
+  function today() { var d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate() }
+  function dayOf(ts) { var d = new Date(ts); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate() }
+  function dnum(ts) { var d = new Date(ts); return Math.floor((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())) / 864e5) }
+  var TODAYN = dnum(Date.now());
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c] }) }
+  function shuf(a) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t } return a }
 
-  // id, 預設名, 預設進化名, 屬性, 顏色, 備用表情, 稀有度 1常見 2稀有 3傳說
+  /* ---------- 單字 ---------- */
+  var IMGBASE = 'https://o.quizlet.com/';
+  var ALL = [], BYEN = {};
+  Object.keys(window.WORDS || {}).forEach(function (wk) {
+    WORDS[wk].forEach(function (r) { var w = { en: r[0], zh: r[1], img: r[2] ? IMGBASE + r[2] : '', days: r[3] || '', wk: +wk }; ALL.push(w); if (!BYEN[w.en]) BYEN[w.en] = w });
+  });
+  function weekWords(wk) { return ALL.filter(function (w) { return w.wk === +wk }) }
+  function quizDay() { var c = S.cfg.day; if (c && c !== 'auto') return +c; var g = new Date().getDay(); return g >= 1 && g <= 5 ? g : 1 }
+  function todayWords() { var q = quizDay(); return weekWords(S.qwk || 12).filter(function (w) { return String(w.days).indexOf(String(q)) >= 0 }) }
+
+  /* ---------- 熟練度：聽 L、認 M、拼 S ----------
+     紀錄格式與現行遊戲相同：S.ab[字][能力] = [[時間, 'i' 獨立答對 | 'h' 提示後答對 | 'x' 看答案]]
+     已熟練 = 最後連續獨立答對橫跨至少 2 個不同日期；同一天重複答對只算一天 */
+  var AB = { L: '聽', M: '認', S: '拼' };
+  function recs(w, ab) { return ((S.ab[w] || {})[ab]) || [] }
+  function streakDays(w, ab) {
+    var r = recs(w, ab), days = {}, n = 0;
+    for (var i = r.length - 1; i >= 0; i--) { if (r[i][1] !== 'i') break; var k = dnum(r[i][0]); if (!days[k]) { days[k] = 1; n++ } }
+    return n;
+  }
+  function status(w, ab) {
+    var r = recs(w, ab); if (!r.length) return 'new';
+    if (r[r.length - 1][1] !== 'i') return 'review';
+    return streakDays(w, ab) >= 2 ? 'mastered' : 'practice';
+  }
+  var GAP = [0, 1, 3, 7, 14];
+  function dueIn(w, ab) { // 距離下次複習的天數；<=0 代表該複習了；未學過回傳 null
+    var r = recs(w, ab); if (!r.length) return null;
+    var last = r[r.length - 1]; if (last[1] !== 'i') return 0;
+    var k = Math.min(streakDays(w, ab), 4); return dnum(last[0]) + GAP[k] - TODAYN;
+  }
+  function rec(w, ab, r) {
+    var a = S.ab[w] = S.ab[w] || {}; (a[ab] = a[ab] || []).push([Date.now(), r]);
+    if (a[ab].length > 20) a[ab].splice(0, a[ab].length - 20);
+    if (r !== 'i') S.wr[w] = (S.wr[w] || 0) + (r === 'x' ? 2 : 1); else S.wc[w] = (S.wc[w] || 0) + 1;
+  }
+  function weakScore(w) { // 越大越需要複習
+    var s = 0;['L', 'M', 'S'].forEach(function (ab) { var st = status(w, ab), d = dueIn(w, ab); if (st === 'review') s += 3; else if (st === 'practice' && d !== null && d <= 0) s += 2; else if (st === 'new') s += .5 });
+    return s + Math.min(3, (S.wr[w] || 0) * .3) - Math.min(2, (S.wc[w] || 0) * .1);
+  }
+  function weakestAb(w) { var best = 'S', sc = -1;['L', 'M', 'S'].forEach(function (ab) { var st = status(w, ab), v = st === 'review' ? 3 : st === 'new' ? 1 : st === 'practice' ? 2 : 0; if (v > sc) { sc = v; best = ab } }); return best }
+  function examSoon() { var out = [], t = Date.now(); Object.keys(S.exam).forEach(function (k) { var e = S.exam[k]; if (e && e.date) { var d = Math.ceil((Date.parse(e.date + 'T23:59:59') - t) / 864e5); if (d >= 0 && d <= 14) out.push({ k: k, days: d, scope: e.scope || '' }) } }); return out }
+  // 剛變成「已熟練」的能力，各給一次 EXP（同一字同一能力只給一次）
+  function newlyMastered() {
+    var got = []; ALL.forEach(function (w) {
+      ['L', 'M', 'S'].forEach(function (ab) { var k = w.en + '|' + ab; if (!S.mxd[k] && status(w.en, ab) === 'mastered') { S.mxd[k] = today(); got.push(k) } });
+    }); return got;
+  }
+
+  /* ---------- 夥伴 ---------- */
   var MONS = [['01','焰尾龍','爆焰龍','火','#ff6b35','🔥',1],['02','閃電狼','雷霆狼','電','#ffd23f','⚡',1],['03','岩石龍','巨岩霸龍','岩','#a0845c','🦖',1],['04','水泡鯊','海嘯鯊','水','#4cc9f0','🦈',1],['05','葉刺蝟','森林甲獸','草','#3ddc84','🦔',1],['06','冰晶狐','極光狐','冰','#a5f3fc','🦊',1],['07','旋風鷹','颶風鷹','風','#94d2bd','🦅',1],['08','影子貓','夜影豹','暗','#7d4cdb','🐈',1],['09','鋼甲蟲','鋼鐵甲蟲王','鋼','#9aa7b8','🪲',2],['10','軟糖怪','彩虹軟糖王','甜','#ff8fab','🍬',2],['11','星星兔','銀河兔','光','#fff3b0','🐰',2],['12','火箭龍','星際火箭龍','傳說','#ff4d6d','🐉',3]];
   var RARE = ['', '常見', '稀有', '傳說'];
   var RANK = [['新手冒險家', 0], ['初級冒險家', 20], ['菁英冒險家', 45], ['大師冒險家', 80], ['傳說冒險家', 115]];
@@ -16,48 +85,61 @@ var Q2 = (function () {
     { w: 12, n: '向日葵田', x: 38, y: 62 }, { w: 13, n: '微風山丘', x: 63, y: 52 }, { w: 14, n: '沙沙海灘', x: 36, y: 45 },
     { w: 15, n: '雪花山谷', x: 58, y: 37 }, { w: 16, n: '星光營火', x: 32, y: 28 }, { w: 19, n: '彩虹溪谷', x: 56, y: 18 },
     { w: 20, n: '雲朵高原', x: 50, y: 6 }];
-  // 裝飾：預覽期間用星星數與收服數判定；V2 正式版改成熟練度與任務成就
   var DECOR = [
     { id: 'tent', n: '小帳篷', f: 'decor_tent', need: 0, how: '一開始就有' },
     { id: 'tree', n: '果樹', f: 'decor_tree', need: 0, how: '一開始就有' },
     { id: 'bench', n: '木長椅', f: 'decor_bench', need: 0, how: '一開始就有' },
-    { id: 'flowers', n: '小花圃', f: 'decor_flowers', need: 20, how: '收集 20 顆星' },
-    { id: 'lamp', n: '星星燈', f: 'decor_lamp', need: 45, how: '收集 45 顆星', lamp: true },
+    { id: 'flowers', n: '小花圃', f: 'decor_flowers', mw: 10, how: '熟練 10 個單字' },
+    { id: 'lamp', n: '星星燈', f: 'decor_lamp', task: 5, how: '完成 5 天每日任務', lamp: true },
     { id: 'picnic', n: '野餐墊', f: 'decor_picnic', mons: 5, how: '收服 5 種夥伴' },
-    { id: 'pond', n: '小水池', f: 'decor_pond', need: 80, how: '收集 80 顆星' },
-    { id: 'house', n: '夥伴小屋', f: 'decor_house', need: 115, how: '收集 115 顆星' },
+    { id: 'pond', n: '小水池', f: 'decor_pond', mw: 30, how: '熟練 30 個單字' },
+    { id: 'house', n: '夥伴小屋', f: 'decor_house', task: 15, how: '完成 15 天每日任務' },
     { id: 'statue', n: '冒險家石像', f: 'decor_statue', mons: 12, how: '12 種夥伴全收服' }];
-  // 營地裡的裝飾擺放點（場景寬高 %，y 為底部位置）與寬度（場景寬度比例）
   var SLOT = { tent: [70, 47, .2], tree: [10, 50, .26], bench: [20, 58, .16], flowers: [82, 62, .15], lamp: [91, 48, .10], picnic: [52, 52, .2], pond: [72, 53, .22], house: [30, 44, .2], statue: [62, 45, .12] };
   var FX = { '火': 'fx_fire', '水': 'fx_water', '草': 'fx_leaf', '冰': 'fx_ice', '電': 'fx_bolt', '光': 'fx_star', '甜': 'fx_star', '風': 'fx_leaf', '暗': 'fx_bolt', '鋼': 'fx_star', '岩': 'fx_star', '傳說': 'fx_star' };
-
-  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c] }) }
   function mon(id) { for (var i = 0; i < MONS.length; i++) if (MONS[i][0] === id) return MONS[i] }
-  var dex = S.dex || {}, names = S.names || {};
-  function caught(id) { return dex[id] || 0 }
-  function isEvo(id) { return caught(id) >= 3 }
-  // 與現行遊戲相同的規則：自訂名字優先；改過名字的夥伴，原本的屬性改用自訂屬性
+  function caught(id) { return S.dex && S.dex[id] || 0 }
+  // EXP = 每多收服一次 25 + 學習得到的 EXP（S.mx）；每 25 EXP 升 1 級，最高 Lv.10；Lv.5 進化
+  // 舊版「收服 3 次進化」的夥伴維持已進化，不會退化
+  var PER = 25;
+  function exp(id) { var n = caught(id); if (!n) return 0; return (n - 1) * PER + (S.mx[id] || 0) }
+  function level(id) { if (!caught(id)) return 0; return Math.min(10, 1 + Math.floor(exp(id) / PER)) }
+  function isEvo(id) { return caught(id) >= 3 || level(id) >= 5 }
   function info(id) {
-    var m = mon(id), c = names[id] || {}, cu = !!(c.n || c.e);
-    return { id: id, n: c.n || m[1], e: c.e || c.n || m[2], t: c.t || (cu ? '' : m[3]), color: m[4], emoji: m[5], r: m[6], rare: RARE[m[6]] };
+    var m = mon(id), c = S.names[id] || {}, cu = !!(c.n || c.e);
+    return { id: id, n: c.n || m[1], e: c.e || c.n || m[2], t: c.t || (cu ? '' : m[3]), d: c.d || '', color: m[4], emoji: m[5], r: m[6], rare: RARE[m[6]] };
   }
   function shownName(id) { var i = info(id); return isEvo(id) ? i.e : i.n }
-  // 依 V2 開發計畫的舊資料轉換規則換算等級（預覽用）：收服 1 次 = Lv.1，每多 1 次 +1 級；已進化至少 Lv.5
-  function level(id) { var n = caught(id); if (!n) return 0; return isEvo(id) ? Math.max(5, n + 2) : n }
+  function caughtIds() { return Object.keys(S.dex).filter(function (k) { return S.dex[k] > 0 }).sort(function (a, b) { return S.dex[b] - S.dex[a] || (a < b ? -1 : 1) }) }
+  function buddy() { if (S.buddy && caught(S.buddy)) return S.buddy; var c = caughtIds(); return c[0] || '' }
+  // 給 EXP，回傳是否升級／進化
+  function giveExp(id, n) { if (!id || !caught(id)) return null; var l0 = level(id), e0 = isEvo(id); S.mx[id] = (S.mx[id] || 0) + n; return { up: level(id) > l0, evo: !e0 && isEvo(id), lv: level(id) } }
+  function rollMon() { var bag = []; MONS.forEach(function (m) { var w = m[6] === 1 ? 10 : m[6] === 2 ? 4 : 1; for (var i = 0; i < w; i++) bag.push(m[0]) }); return bag[Math.floor(Math.random() * bag.length)] }
+  // 收服：新夥伴收服數 1；重複收服＝收服數 +1（等於 +25 EXP）
+  function doCatch(id) { var e0 = isEvo(id), l0 = level(id), isNew = !caught(id); S.dex[id] = caught(id) + 1; if (!S.buddy || !caught(S.buddy)) S.buddy = id; return { id: id, isNew: isNew, evo: !isNew && !e0 && isEvo(id), up: !isNew && level(id) > l0 } }
+  function catchesToday() { return S.cc[today()] || 0 }
+  function noteCatch() { var d = today(); for (var k in S.cc) if (k !== d) delete S.cc[k]; S.cc[d] = (S.cc[d] || 0) + 1 }
+
   function sum(o) { var t = 0; if (!o) return 0; Object.keys(o).forEach(function (k) { var v = o[k]; t += typeof v === 'number' ? v : sum(v) }); return t }
-  var stars = sum(S.st) + sum(S.bonus);
-  function weekStars(w) { var t = 0;['listen', 'memory', 'boss', 'fill'].forEach(function (m) { t += (S.st || {})[w + m] || 0 }); return t }
-  function rank() { var ri = 0; RANK.forEach(function (r, i) { if (stars >= r[1]) ri = i }); return { i: ri, n: RANK[ri][0], next: RANK[ri + 1] ? RANK[ri + 1][1] - stars : 0 } }
-  var caughtIds = Object.keys(dex).filter(function (k) { return dex[k] > 0 }).sort(function (a, b) { return dex[b] - dex[a] });
-  function owned(d) { return d.mons ? caughtIds.length >= d.mons : stars >= d.need }
+  function stars() { return sum(S.st) + sum(S.bonus) }
+  function weekStars(w) { var t = 0;['listen', 'memory', 'boss', 'fill'].forEach(function (m) { t += S.st[w + m] || 0 }); return t }
+  function rank() { var s = stars(), ri = 0; RANK.forEach(function (r, i) { if (s >= r[1]) ri = i }); return { i: ri, n: RANK[ri][0], next: RANK[ri + 1] ? RANK[ri + 1][1] - s : 0 } }
+  function masteredWords() { var n = 0; ALL.forEach(function (w) { if (status(w.en, 'S') === 'mastered' || (status(w.en, 'L') === 'mastered' && status(w.en, 'M') === 'mastered')) n++ }); return n }
+  function taskDays() { var n = 0, seen = {}; (S.hist || []).forEach(function (h) { if (h.n === '每日任務' && !seen[h.d]) { seen[h.d] = 1; n++ } }); return n }
+  function owned(d) { if (d.mons) return caughtIds().length >= d.mons; if (d.mw) return masteredWords() >= d.mw; if (d.task) return taskDays() >= d.task; return true }
   function campIds() {
     var ids = (V.camp || []).filter(function (id) { return caught(id) });
-    if (!ids.length) { ids = caughtIds.slice(); if (S.buddy && ids.indexOf(S.buddy) >= 0) { ids.splice(ids.indexOf(S.buddy), 1); ids.unshift(S.buddy) } ids = ids.slice(0, 3) }
+    if (!ids.length) { ids = caughtIds(); var b = buddy(); if (b) { ids.splice(ids.indexOf(b), 1); ids.unshift(b) } ids = ids.slice(0, 3) }
     return ids;
   }
   function campDecor() { var on = V.decor || ['tree', 'bench']; return DECOR.filter(function (d) { return on.indexOf(d.id) >= 0 && owned(d) }) }
   function fxOf(id) { return FX[info(id).t] || 'fx_star' }
 
+  /* ---------- 點數與紀錄 ---------- */
+  function pd() { if (!S.pd || S.pd.d !== today()) S.pd = { d: today() }; return S.pd }
+  function hist(n, st, gain, ok, tot) { var tm = new Date(); S.hist = [{ d: today(), h: String(tm.getHours()).padStart(2, '0') + ':' + String(tm.getMinutes()).padStart(2, '0'), n: n, st: st, g: gain, ok: ok, tot: tot }].concat(S.hist || []).slice(0, 400) }
+
+  /* ---------- 本機圖片 ---------- */
   var LOCAL = {};
   function loadLocal(cb) {
     if (!window.indexedDB) return cb();
@@ -73,13 +155,11 @@ var Q2 = (function () {
     };
   }
   function imgSrc(id, evo) { if (evo === undefined) evo = isEvo(id); return (evo ? LOCAL[id + 'e'] : '') || LOCAL[id] || '' }
-  // 夥伴圖：有本機圖用本機圖，沒有就用彩色圓＋表情
   function picHTML(id, opts) {
     opts = opts || {}; var i = info(id), src = imgSrc(id, opts.evo), sil = opts.sil ? ' sil' : '';
     return src ? '<img class="mon-img' + sil + '" src="' + src + '" alt="' + esc(opts.alt || '') + '">' :
       '<span class="mon-fb' + sil + '" style="background:' + i.color + '" role="img" aria-label="' + esc(opts.alt || '') + '">' + (opts.sil ? '' : i.emoji) + '</span>';
   }
-  // 量出去背圖下方的透明留白，讓名牌與影子貼齊腳下
   var CUT = {};
   function trim(im, set) {
     var k = im.src; if (CUT[k] !== undefined) return set(CUT[k]);
@@ -98,12 +178,44 @@ var Q2 = (function () {
     });
   }
   function timeSlot(force) { if (force && force !== 'auto') return force; var d = new Date(), h = d.getHours() + d.getMinutes() / 60; return h >= 6 && h < 16.5 ? 'day' : h < 18.5 && h >= 16.5 ? 'dusk' : 'night' }
-  // 播放一次特效（圖片疊在目標上方，結束後移除）
   var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
   function playFx(host, f, size, ms) {
     var el = document.createElement('img'); el.src = '../art/' + f + '.webp'; el.alt = ''; el.className = 'fx' + (reduce ? ' still' : '');
     el.style.width = el.style.height = (size || 160) + 'px'; host.appendChild(el);
     setTimeout(function () { el.remove() }, ms || 1100);
   }
-  return { S: S, V: V, saveV: saveV, MONS: MONS, REGIONS: REGIONS, DECOR: DECOR, SLOT: SLOT, esc: esc, info: info, shownName: shownName, caught: caught, isEvo: isEvo, level: level, stars: stars, weekStars: weekStars, rank: rank, caughtIds: caughtIds, owned: owned, campIds: campIds, campDecor: campDecor, fxOf: fxOf, loadLocal: loadLocal, LOCAL: LOCAL, imgSrc: imgSrc, picHTML: picHTML, fitFeet: fitFeet, timeSlot: timeSlot, playFx: playFx };
+
+  /* ---------- 聲音 ---------- */
+  var AC = null;
+  function beep(ok) {
+    if (S.cfg.snd === 0) return;
+    try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); var t = AC.currentTime;
+      (ok ? [523, 659, 784] : [330, 262]).forEach(function (f, i) { var o = AC.createOscillator(), g = AC.createGain(); o.type = ok ? 'triangle' : 'sine'; o.frequency.value = f; g.gain.setValueAtTime(.0001, t + i * .09); g.gain.exponentialRampToValueAtTime(.18, t + i * .09 + .02); g.gain.exponentialRampToValueAtTime(.0001, t + i * .09 + .22); o.connect(g); g.connect(AC.destination); o.start(t + i * .09); o.stop(t + i * .09 + .25) });
+    } catch (e) {}
+  }
+  function voices() { try { return speechSynthesis.getVoices().filter(function (v) { return /^en/i.test(v.lang) }) } catch (e) { return [] } }
+  function say(t, slow) {
+    try { var sp = speechSynthesis; sp.cancel(); var u = new SpeechSynthesisUtterance(String(t).replace(/-/g, ' , ')); u.lang = 'en-US'; u.rate = slow ? .6 : .8;
+      var vs = voices(), v = vs.filter(function (v) { return v.name === S.cfg.voice })[0] || vs.filter(function (v) { return /en[-_]US/.test(v.lang) && /Samantha|Google|Aaron|Nicky/.test(v.name) })[0] || vs.filter(function (v) { return /en[-_]US/.test(v.lang) })[0];
+      if (v) u.voice = v; sp.speak(u) } catch (e) {}
+  }
+
+  /* ---------- 使用時間（畫面開著、最近 60 秒內有操作才計時） ---------- */
+  var lastAct = Date.now(), restShown = false;
+  ['pointerdown', 'keydown'].forEach(function (e) { document.addEventListener(e, function () { lastAct = Date.now() }, true) });
+  setInterval(function () {
+    if (document.hidden || Date.now() - lastAct > 60000) return;
+    var d = today(), ks = Object.keys(S.tm); if (ks.length > 40) delete S.tm[ks[0]];
+    S.tm[d] = (S.tm[d] || 0) + 5; if (S.tm[d] % 30 === 0) save();
+  }, 5000);
+  function minutesToday() { return Math.round((S.tm[today()] || 0) / 60) }
+  function overTime() { var lim = +(S.cfg.min || 10); return lim > 0 && (S.tm[today()] || 0) >= lim * 60 }
+  function restOnce() { if (restShown || !overTime()) return false; restShown = true; return true }
+
+  return { S: S, V: V, save: save, saveV: saveV, today: today, dayOf: dayOf, dnum: dnum, esc: esc, shuf: shuf,
+    ALL: ALL, BYEN: BYEN, weekWords: weekWords, todayWords: todayWords, quizDay: quizDay, AB: AB, status: status, dueIn: dueIn, rec: rec, recs: recs, weakScore: weakScore, weakestAb: weakestAb, newlyMastered: newlyMastered, examSoon: examSoon,
+    MONS: MONS, REGIONS: REGIONS, DECOR: DECOR, SLOT: SLOT, RANK: RANK, info: info, shownName: shownName, caught: caught, isEvo: isEvo, level: level, exp: exp, PER: PER, giveExp: giveExp, rollMon: rollMon, doCatch: doCatch, catchesToday: catchesToday, noteCatch: noteCatch, buddy: buddy,
+    stars: stars, weekStars: weekStars, rank: rank, caughtIds: caughtIds, owned: owned, campIds: campIds, campDecor: campDecor, fxOf: fxOf, masteredWords: masteredWords, taskDays: taskDays,
+    pd: pd, hist: hist, loadLocal: loadLocal, LOCAL: LOCAL, imgSrc: imgSrc, picHTML: picHTML, fitFeet: fitFeet, timeSlot: timeSlot, playFx: playFx, beep: beep, say: say, voices: voices,
+    minutesToday: minutesToday, overTime: overTime, restOnce: restOnce };
 })();

@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>獎勵商店｜阿兩的英文冒險</title>
+<link rel="stylesheet" href="style.css?v=4">
+<style>
+.wrap{padding:0 14px 28px;display:flex;flex-direction:column;gap:10px}
+.item{display:flex;align-items:center;gap:12px;padding:12px 14px}
+.item .tx{flex:1;min-width:0}.item b{display:block;font-size:16px;font-weight:900}.item span{font-size:13px;font-weight:800;color:#b07a10}
+.item.lock{opacity:.7}
+.item .btn{min-width:96px;font-size:15px}
+.log{font-size:13px;color:var(--muted);line-height:1.7;margin:0;padding-left:18px}
+.pin{position:fixed;inset:0;background:rgba(30,40,20,.45);display:none;align-items:center;justify-content:center;z-index:50;padding:16px}
+.pin.on{display:flex}
+.pin form{width:min(360px,100%);padding:18px;display:flex;flex-direction:column;gap:10px;text-align:center}
+.pin input{font-size:28px;text-align:center;letter-spacing:10px;padding:10px;border-radius:14px;border:2px solid var(--line)}
+.msg{font-weight:900;color:var(--green);min-height:22px;text-align:center}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="bar"><a class="back" href="index.html" aria-label="回營地"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" stroke="#3b3a30" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></a><h1>獎勵商店</h1><span class="pill" id="pts"></span></div>
+  <div class="wrap"><p class="msg" id="msg"></p><div id="list" style="display:flex;flex-direction:column;gap:10px"></div><h2 style="margin:10px 2px 0;font-size:16px">最近換過</h2><ul class="log" id="log"></ul></div>
+</div>
+<div class="pin" id="pin"><form class="card" id="pf"><b id="pt">請爸爸媽媽輸入密碼</b><label for="pi" class="note">家長密碼（4 位數）</label><input id="pi" inputmode="numeric" maxlength="4" autocomplete="off"><p class="note" id="pm"></p><div style="display:flex;gap:8px"><button type="button" class="btn ghost" id="pc" style="flex:1">取消</button><button class="btn" style="flex:1">確定</button></div></form></div>
+<script src="words.js?v=4"></script>
+<script src="core.js?v=4"></script>
+<script src="shopdata.js?v=4"></script>
+<script>
+(function(){
+var S=Q2.S,esc=Q2.esc,$=function(i){return document.getElementById(i)},pick=null;
+function draw(){var L=shopList().filter(function(x){return x.on!==false});$('pts').textContent='點數 '+S.pts;
+  $('list').innerHTML=L.map(function(x,i){var ok=S.pts>=x.c;return '<div class="item card'+(ok?'':' lock')+'"><div class="tx"><b>'+esc(x.n)+'</b><span>'+x.c+' 點</span></div><button class="btn" data-i="'+i+'"'+(ok?'':' disabled')+'>'+(ok?'換！':'還差 '+(x.c-S.pts))+'</button></div>'}).join('')||'<p class="note">爸爸媽媽還沒有放獎品。</p>';
+  $('log').innerHTML=(S.log||[]).slice(0,8).map(function(l){return '<li>'+esc(l.d)+'　'+esc(l.n)+'（'+l.c+' 點）</li>'}).join('')||'<li>還沒有換過</li>'}
+$('list').onclick=function(e){var b=e.target.closest('button');if(!b||b.disabled)return;pick=shopList().filter(function(x){return x.on!==false})[+b.dataset.i];$('pt').textContent='換「'+pick.n+'」：請爸爸媽媽輸入密碼';$('pi').value='';$('pm').textContent='';$('pin').classList.add('on');setTimeout(function(){$('pi').focus()},50)};
+$('pc').onclick=function(){$('pin').classList.remove('on')};
+$('pf').onsubmit=function(e){e.preventDefault();if($('pi').value!==String(S.pin)){$('pm').textContent='密碼不對喔';return}
+  if(!pick||S.pts<pick.c)return;S.pts-=pick.c;S.log=[{d:Q2.today()+' '+new Date().toTimeString().slice(0,5),n:pick.n,c:pick.c}].concat(S.log||[]).slice(0,50);Q2.save();
+  $('pin').classList.remove('on');Q2.beep(true);$('msg').textContent='換好了！去找爸媽拿「'+pick.n+'」吧！';draw()};
+draw();
+})();
+</script>
+</body>
+</html>

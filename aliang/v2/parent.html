@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>家長專區｜阿兩的英文冒險</title>
+<link rel="stylesheet" href="style.css?v=4">
+<style>
+.wrap{padding:0 14px 32px;display:flex;flex-direction:column;gap:12px}
+.sec{padding:14px}
+.sec h2{margin:0 0 8px;font-size:17px;font-weight:900}
+.kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+@media(min-width:640px){.kpis{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.kpi{background:var(--cream);border-radius:14px;padding:10px}
+.kpi b{display:block;font-size:22px;font-weight:900}.kpi span{font-size:12.5px;font-weight:800;color:var(--muted)}
+.tbl{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px;min-width:420px}
+th,td{padding:7px 6px;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap}
+th{font-size:12.5px;color:var(--muted)}
+.ab{display:inline-block;min-width:22px;text-align:center;border-radius:8px;padding:0 4px;font-size:12px;font-weight:900}
+.ab.new{background:#eee;color:#777}.ab.review{background:#fde0dc;color:#9a3a30}.ab.practice{background:#fff3cf;color:#7a5a10}.ab.mastered{background:#dff0d2;color:#2c5a1c}
+.btns{display:flex;flex-wrap:wrap;gap:8px}
+.btns button,.sbtn{border:2px solid var(--line);background:#fff;border-radius:12px;padding:8px 12px;min-height:44px;font-weight:800}
+.btns button[aria-pressed="true"]{border-color:var(--green);background:#eef7e6;color:var(--green-d)}
+.warn{background:#fff3cf;border-radius:14px;padding:10px 12px;font-weight:800;font-size:14px;color:#6a4a00}
+.form{display:grid;grid-template-columns:6.5em 1fr;gap:8px 10px;align-items:center;font-size:14px;font-weight:800}
+.form select,.form input,.shop input{font:inherit;font-weight:700;padding:8px;border-radius:10px;border:2px solid var(--line);background:#fff;min-height:40px;width:100%}
+.shop{display:flex;flex-direction:column;gap:6px}
+.shop .r{display:grid;grid-template-columns:1fr 5.5em auto auto;gap:6px;align-items:center}
+.shop label{font-size:13px;font-weight:800;display:flex;align-items:center;gap:4px}
+.gate{min-height:70vh;display:flex;align-items:center;justify-content:center;padding:16px}
+.gate form{width:min(360px,100%);padding:18px;display:flex;flex-direction:column;gap:10px;text-align:center}
+.gate input{font-size:28px;text-align:center;letter-spacing:10px;padding:10px;border-radius:14px;border:2px solid var(--line)}
+.small{font-size:13px;color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="bar"><a class="back" href="index.html" aria-label="回營地"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" stroke="#3b3a30" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></a><h1>家長專區</h1></div>
+  <div class="gate" id="gate"><form class="card" id="gf"><b>請輸入家長密碼</b><label class="note" for="gi">4 位數密碼（預設 0000）</label><input id="gi" inputmode="numeric" maxlength="4" autocomplete="off"><p class="note" id="gm"></p><button class="btn">進入</button></form></div>
+  <div class="wrap" id="main" hidden></div>
+</div>
+<script src="words.js?v=4"></script>
+<script src="core.js?v=4"></script>
+<script src="shopdata.js?v=4"></script>
+<script>
+(function(){
+var S=Q2.S,esc=Q2.esc,$=function(i){return document.getElementById(i)},M=$('main');
+$('gf').onsubmit=function(e){e.preventDefault();if($('gi').value===String(S.pin)){$('gate').hidden=true;M.hidden=false;draw()}else $('gm').textContent='密碼不對'};
+function day(off){var d=new Date();d.setDate(d.getDate()-off);return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()}
+function dayStats(d){var t=0,i=0,h=0;Object.keys(S.ab).forEach(function(w){['L','M','S'].forEach(function(ab){(S.ab[w][ab]||[]).forEach(function(r){if(Q2.dayOf(r[0])===d){t++;if(r[1]==='i')i++;else if(r[1]==='h')h++}})})});return {t:t,i:i,h:h}}
+function taskOn(d){return (S.hist||[]).some(function(x){return x.d===d&&x.n==='每日任務'})||(S.task&&S.task.d===d&&S.task.done)}
+var AUTO=[['self','自己開始並完成'],['once','提醒一次後完成'],['many','提醒多次後完成'],['help','需要家長陪同'],['no','未完成']];
+function sec(t,b){return '<section class="sec card"><h2>'+t+'</h2>'+b+'</section>'}
+function draw(){
+  var td=Q2.today(),T=S.task&&S.task.d===td?S.task:null,h='';
+  var warns=[];if(String(S.pin)==='0000')warns.push('家長密碼還是預設的 0000，建議到下方「設定」改掉。');
+  if(!S.lastBk||Date.now()-Date.parse(S.lastBk)>7*864e5)warns.push(S.lastBk?'超過 7 天沒有備份了，建議到下方匯出一次。':'還沒有匯出過備份，建議到下方匯出一次。');
+  if(warns.length)h+=warns.map(function(w){return '<div class="warn">'+esc(w)+'</div>'}).join('');
+  /* 今日 */
+  var ds=dayStats(td);
+  h+=sec('今天',('<div class="kpis"><div class="kpi"><b>'+(T?(T.done?'已完成':'第 '+(T.st+1)+' 關'):'還沒開始')+'</b><span>每日任務</span></div><div class="kpi"><b>'+Q2.minutesToday()+' 分</b><span>練習時間（上限 '+(+(S.cfg.min||10)||'不限')+(+(S.cfg.min||10)?' 分':'')+'）</span></div><div class="kpi"><b>'+(ds.t?Math.round(ds.i/ds.t*100)+'%':'—')+'</b><span>第一次就自己答對</span></div><div class="kpi"><b>'+(ds.t?Math.round(ds.h/ds.t*100)+'%':'—')+'</b><span>靠提示才答對</span></div></div>'));
+  /* 近 7 天 */
+  var rows='';for(var k=0;k<7;k++){var d=day(k),st=dayStats(d),au=S.auto[d];rows+='<tr><td>'+d.slice(5)+'</td><td>'+(taskOn(d)?'✓':'—')+'</td><td>'+Math.round((S.tm[d]||0)/60)+'</td><td>'+(st.t?Math.round(st.i/st.t*100)+'%':'—')+'</td><td>'+(st.t?Math.round(st.h/st.t*100)+'%':'—')+'</td><td>'+st.t+'</td><td>'+(au?AUTO.filter(function(a){return a[0]===au})[0][1]:'未記錄')+'</td></tr>'}
+  h+=sec('近 7 天','<div class="tbl"><table><thead><tr><th>日期</th><th>每日任務</th><th>分鐘</th><th>首次自己答對</th><th>靠提示</th><th>作答題數</th><th>自主學習</th></tr></thead><tbody>'+rows+'</tbody></table></div><p class="small">作答紀錄從 12/23 開始累積；練習時間只計畫面開著且有操作的時間。</p>');
+  /* 熟練度 */
+  var uniq={},cnt={L:{},M:{},S:{}};Q2.ALL.forEach(function(w){uniq[w.en]=1});var words=Object.keys(uniq);
+  words.forEach(function(w){['L','M','S'].forEach(function(ab){var s=Q2.status(w,ab);cnt[ab][s]=(cnt[ab][s]||0)+1})});
+  var wk=0,lim=Date.now()-7*864e5;Object.keys(S.mxd).forEach(function(k){if(Date.parse(S.mxd[k].replace(/-(\d)(?=-|$)/g,'-0$1'))>=lim)wk++});
+  h+=sec('熟練度（共 '+words.length+' 個字）','<div class="tbl"><table><thead><tr><th>能力</th><th>已熟練</th><th>練習中</th><th>需要複習</th><th>尚未學習</th></tr></thead><tbody>'+['L','M','S'].map(function(ab){var c=cnt[ab];return '<tr><td>'+{L:'聽（聽音找圖）',M:'認（看圖認字）',S:'拼（拼字）'}[ab]+'</td><td>'+(c.mastered||0)+'</td><td>'+(c.practice||0)+'</td><td>'+(c.review||0)+'</td><td>'+(c.new||0)+'</td></tr>'}).join('')+'</tbody></table></div><p class="small">本週新熟練 '+wk+' 項。已熟練＝在不同的兩天都第一次就自己答對；同一天重複答對不算。</p>');
+  /* 弱項 */
+  var weak=words.map(function(w){return [w,Q2.weakScore(w)]}).filter(function(x){return x[1]>1}).sort(function(a,b){return b[1]-a[1]}).slice(0,12);
+  h+=sec('最需要複習的字',weak.length?'<div class="tbl"><table><thead><tr><th>單字</th><th>中文</th><th>聽</th><th>認</th><th>拼</th><th>錯誤次數</th></tr></thead><tbody>'+weak.map(function(x){var w=Q2.BYEN[x[0]];return '<tr><td><b>'+esc(w.en)+'</b></td><td>'+esc(w.zh)+'</td>'+['L','M','S'].map(function(ab){var s=Q2.status(w.en,ab);return '<td><span class="ab '+s+'">'+{new:'—',review:'✗',practice:'△',mastered:'✓'}[s]+'</span></td>'}).join('')+'<td>'+(S.wr[w.en]||0)+'</td></tr>'}).join('')+'</tbody></table></div><p class="small">✓ 已熟練　△ 練習中　✗ 需要複習　— 尚未學習</p>':'<p class="note">目前沒有明顯的弱項。</p>');
+  /* 自主學習 */
+  var marked=0,self=0,remind=0;for(var j=0;j<14;j++){var a=S.auto[day(j)];if(a){marked++;if(a==='self')self++;if(a==='once'||a==='many')remind++}}
+  h+=sec('自主學習紀錄','<p class="note">今天阿兩是怎麼完成的？由你標記，系統不會自己推估。</p><div class="btns" id="auto">'+AUTO.map(function(a){return '<button data-a="'+a[0]+'" aria-pressed="'+(S.auto[td]===a[0])+'">'+a[1]+'</button>'}).join('')+'<button data-a="" aria-pressed="'+(!S.auto[td])+'">未記錄</button></div><p class="small" style="margin-top:8px">近 14 天：有標記 '+marked+' 天，自己完成 '+self+' 天'+(marked?'（'+Math.round(self/marked*100)+'%）':'')+'，需要提醒 '+remind+' 天。</p>');
+  /* 點數與兌換 */
+  h+=sec('點數與兌換','<p style="margin:0 0 8px;font-weight:900;font-size:18px">目前 '+S.pts+' 點</p><div class="btns" id="adj"><button data-v="-10">−10</button><button data-v="-5">−5</button><button data-v="5">+5</button><button data-v="10">+10</button></div><p class="small" style="margin-top:10px">兌換紀錄</p><ul class="small" style="margin:4px 0 0;padding-left:18px;line-height:1.7">'+((S.log||[]).slice(0,10).map(function(l){return '<li>'+esc(l.d)+'　'+esc(l.n)+'（'+l.c+' 點）</li>'}).join('')||'<li>還沒有兌換</li>')+'</ul>');
+  /* 獎品管理 */
+  var L=shopList();
+  h+=sec('獎品管理','<div class="shop" id="shop">'+L.map(function(x,i){return '<div class="r" data-i="'+i+'"><input aria-label="獎品名稱" value="'+esc(x.n)+'" data-k="n"><input aria-label="點數" type="number" min="1" value="'+x.c+'" data-k="c"><label><input type="checkbox" data-k="on"'+(x.on!==false?' checked':'')+' style="width:auto;min-height:0"> 開放</label><button class="sbtn" data-del="'+i+'" aria-label="刪除">刪除</button></div>'}).join('')+'</div><div class="btns" style="margin-top:8px"><button id="shopAdd">新增獎品</button><button id="shopSave">儲存</button><button id="shopReset">改回預設清單</button></div><p class="small" id="shopMsg"></p>');
+  /* 設定 */
+  var wkOpt=[9,10,11,12,13,14,15,16,19,20].map(function(w){return '<option value="'+w+'"'+(+S.qwk===w?' selected':'')+'>W'+w+'</option>'}).join('');
+  var dOpt=[['auto','依今天自動'],['1','星期一'],['2','星期二'],['3','星期三'],['4','星期四'],['5','星期五']].map(function(o){return '<option value="'+o[0]+'"'+(String(S.cfg.day||'auto')===o[0]?' selected':'')+'>'+o[1]+'</option>'}).join('');
+  var mOpt=[0,5,8,10,15,20].map(function(m){return '<option value="'+m+'"'+(+(S.cfg.min===undefined?10:S.cfg.min)===m?' selected':'')+'>'+(m?m+' 分鐘':'不限')+'</option>'}).join('');
+  var vs=Q2.voices(),vOpt='<option value="">自動選擇</option>'+vs.map(function(v){return '<option'+(S.cfg.voice===v.name?' selected':'')+'>'+esc(v.name)+'</option>'}).join('');
+  h+=sec('設定','<div class="form"><label for="sw">本週週次</label><select id="sw">'+wkOpt+'</select><label for="sd">小考星期</label><select id="sd">'+dOpt+'</select><label for="sm">每日建議時間</label><select id="sm">'+mOpt+'</select><label for="sv">英文語音</label><select id="sv">'+vOpt+'</select><label for="ss">音效</label><select id="ss"><option value="1"'+(S.cfg.snd!==0?' selected':'')+'>開</option><option value="0"'+(S.cfg.snd===0?' selected':'')+'>關</option></select><label for="sp">新密碼</label><input id="sp" inputmode="numeric" maxlength="4" placeholder="4 位數，空白不改"></div><div class="btns" style="margin-top:10px"><button id="cfgSave">儲存設定</button><button id="vtest">試聽語音</button></div><p class="small" id="cfgMsg"></p><p class="small">音樂：目前沒有背景音樂素材，只有答題音效。</p>');
+  /* 考試 */
+  var EXS=[['vocab','單字'],['phonics','Phonics'],['science','Science'],['grammar','Grammar'],['reading','Reading']];
+  h+=sec('考試日期與範圍','<div class="form">'+EXS.map(function(x){var e=S.exam[x[0]]||{};return '<label>'+x[1]+'</label><div style="display:flex;gap:6px;flex-wrap:wrap"><input type="date" data-ex="'+x[0]+'" data-k="date" value="'+esc(e.date||'')+'" style="flex:1;min-width:140px"><input data-ex="'+x[0]+'" data-k="scope" placeholder="範圍，例如 W9–W16" value="'+esc(e.scope||'')+'" style="flex:2;min-width:140px"></div>'}).join('')+'</div><div class="btns" style="margin-top:10px"><button id="exSave">儲存考試設定</button></div><p class="small" id="exMsg">設定後，挑戰頁會顯示倒數；考前 14 天內，每日任務的夥伴特訓會多加一個弱項字。</p>');
+  /* 夥伴 */
+  var ids=Q2.caughtIds();
+  h+=sec('夥伴（舊資料轉換結果）',ids.length?'<div class="tbl"><table><thead><tr><th>夥伴</th><th>收服次數</th><th>等級</th><th>EXP</th><th>狀態</th></tr></thead><tbody>'+ids.map(function(id){return '<tr><td>'+esc(Q2.shownName(id))+(id===Q2.buddy()?' ★':'')+'</td><td>'+Q2.caught(id)+'</td><td>Lv.'+Q2.level(id)+'</td><td>'+Q2.exp(id)+'</td><td>'+(Q2.isEvo(id)?'已進化':'Lv.5 進化')+'</td></tr>'}).join('')+'</tbody></table></div><p class="small">換算規則：每多收服一次 = 25 EXP；舊版收服 3 次已進化的夥伴維持進化，不會退化。舊紀錄在第一次使用新版時已另存一份在這台裝置。</p>':'<p class="note">還沒有收服夥伴。</p>')+'';
+  h+=sec('夥伴圖片與名字','<p class="note">自訂圖片匯入、改名字，目前在舊版的家長專區操作，兩邊共用同一份資料。</p><a class="btn ghost" href="../" style="margin-top:8px">到舊版家長專區</a>');
+  /* 備份 */
+  h+=sec('備份與還原','<div class="btns"><button id="bkOut">匯出備份</button><label class="sbtn" style="display:inline-flex;align-items:center;cursor:pointer">還原備份<input type="file" id="bkIn" accept=".json,application/json,text/plain" hidden></label></div><p class="small" id="bkMsg">'+(S.lastBk?'上次匯出：'+new Date(S.lastBk).toLocaleDateString('zh-TW'):'還沒有匯出過')+'。新舊版的備份檔互通；自訂圖片不在備份裡。</p>');
+  M.innerHTML=h;bind();
+}
+function bind(){
+  $('auto').onclick=function(e){var b=e.target.closest('button');if(!b)return;var td=Q2.today();if(b.dataset.a)S.auto[td]=b.dataset.a;else delete S.auto[td];Q2.save();draw()};
+  $('adj').onclick=function(e){var b=e.target.closest('button');if(!b)return;var v=+b.dataset.v;S.pts=Math.max(0,S.pts+v);S.hist=[{d:Q2.today(),h:new Date().toTimeString().slice(0,5),n:'家長調整點數',st:0,g:v,ok:0,tot:0}].concat(S.hist).slice(0,400);Q2.save();draw()};
+  function readShop(){return [].map.call(document.querySelectorAll('#shop .r'),function(r){return {n:r.querySelector('[data-k=n]').value.trim(),c:Math.max(1,+r.querySelector('[data-k=c]').value||1),on:r.querySelector('[data-k=on]').checked}}).filter(function(x){return x.n})}
+  $('shopAdd').onclick=function(){S.shop=readShop().concat([{n:'新獎品',c:30,on:true}]);Q2.save();draw()};
+  $('shopSave').onclick=function(){S.shop=readShop();Q2.save();draw();$('shopMsg').textContent='已儲存。'};
+  $('shopReset').onclick=function(){if(!confirm('改回預設的 8 項獎品？'))return;delete S.shop;Q2.save();draw()};
+  $('shop').onclick=function(e){var b=e.target.closest('[data-del]');if(!b)return;var L=readShop();L.splice(+b.dataset.del,1);S.shop=L;Q2.save();draw()};
+  $('cfgSave').onclick=function(){S.qwk=+$('sw').value;S.cfg.day=$('sd').value;S.cfg.min=+$('sm').value;S.cfg.voice=$('sv').value;S.cfg.snd=+$('ss').value;var p=$('sp').value.trim();
+    if(p&&!/^\d{4}$/.test(p)){$('cfgMsg').textContent='密碼要是 4 位數字';return}if(p)S.pin=p;
+    if(S.task&&S.task.d===Q2.today()&&!S.task.done&&!S.task.st&&!S.task.i)delete S.task;Q2.save();draw();$('cfgMsg').textContent='已儲存。'};
+  $('vtest').onclick=function(){S.cfg.voice=$('sv').value;Q2.say('Hello, Onyx! Let us learn English.')};
+  $('exSave').onclick=function(){document.querySelectorAll('[data-ex]').forEach(function(i){var k=i.dataset.ex;S.exam[k]=S.exam[k]||{};S.exam[k][i.dataset.k]=i.value.trim()});Q2.save();draw();$('exMsg').textContent='已儲存。'};
+  $('bkOut').onclick=function(){var d=new Date(),ds=d.getFullYear()+String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0');S.lastBk=d.toISOString();Q2.save();
+    var blob=new Blob([JSON.stringify({app:'aliang-rocket',v:1,at:d.toISOString(),S:S,V2:Q2.V},null,1)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='aliang-backup-'+ds+'.json';document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},4000);draw();$('bkMsg').textContent='已匯出，請確認檔案存到「檔案」App。'};
+  $('bkIn').onchange=function(e){var f=e.target.files[0];e.target.value='';if(!f)return;f.text().then(function(t){var j;try{j=JSON.parse(t)}catch(x){j=null}
+    if(!j||j.app!=='aliang-rocket'||!j.S||typeof j.S.st!=='object'){$('bkMsg').textContent='這不是阿兩遊戲的備份檔';return}
+    if(!confirm('這份備份是 '+new Date(j.at).toLocaleString('zh-TW')+'，有 '+(+j.S.pts||0)+' 點、'+Object.keys(j.S.dex||{}).length+' 隻夥伴。\n還原會蓋掉這台裝置目前的進度，確定嗎？'))return;
+    try{localStorage.setItem('aliang-rocket-v1',JSON.stringify(j.S));if(j.V2)localStorage.setItem('aliang-v2',JSON.stringify(j.V2))}catch(x){$('bkMsg').textContent='還原失敗';return}location.reload()})};
+}
+})();
+</script>
+</body>
+</html>
