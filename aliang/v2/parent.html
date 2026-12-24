@@ -94,7 +94,7 @@ function draw(){
   h+=sec('夥伴名字、屬性、介紹（可從 Excel 貼上）','<p class="note">在 Excel、Numbers 或聊天紀錄裡，把表格整段選起來複製，貼到下面。欄位順序：編號、基本名、進化名、屬性、介紹。標題列可有可無；空白格代表用原本的設定。</p><textarea id="nmIn" rows="6" style="width:100%;font:inherit;padding:10px;border-radius:12px;border:2px solid var(--line);margin-top:8px" placeholder="01	名字	進化名	屬性	介紹"></textarea><div class="btns" style="margin-top:8px"><button id="nmPrev">預覽</button><label class="sbtn" style="display:inline-flex;align-items:center;cursor:pointer">選 Excel／CSV 檔<input type="file" id="nmFile" accept=".csv,.txt,.xlsx,.xls,text/csv" hidden></label><button id="nmTpl">下載範本</button><button id="nmClear">全部改回原名</button></div><div id="nmView" class="tbl" style="margin-top:8px"></div><p class="small" id="nmMsg">屬性可以寫兩個，例如「草、毒」；進化後屬性會變的寫成「一般→妖精」。攻擊特效依屬性決定（電、火、龍、水、冰、草、飛行…）。</p>');
   h+=sec('夥伴圖片','<p class="note">自訂圖片在舊版的家長專區匯入，新舊版共用。</p><a class="btn ghost" href="../" style="margin-top:8px">到舊版家長專區</a>');
   /* 備份 */
-  h+=sec('備份與還原','<div class="btns"><button id="bkOut">匯出備份</button><label class="sbtn" style="display:inline-flex;align-items:center;cursor:pointer">還原備份<input type="file" id="bkIn" accept=".json,application/json,text/plain" hidden></label></div><p class="small" id="bkMsg">'+(S.lastBk?'上次匯出：'+new Date(S.lastBk).toLocaleDateString('zh-TW'):'還沒有匯出過')+'。新舊版的備份檔互通；自訂圖片不在備份裡。</p>');
+  h+=sec('備份與還原','<div class="btns"><button id="bkOut">匯出備份</button><label class="sbtn" style="display:inline-flex;align-items:center;cursor:pointer">還原備份<input type="file" id="bkIn" accept=".json,application/json,text/plain" hidden></label></div><div class="btns" style="margin-top:8px"><button id="bcOut">複製備份碼</button><button id="bcIn">貼上備份碼還原</button></div><textarea id="bcBox" rows="4" hidden style="width:100%;margin-top:8px;font:12px/1.4 monospace;padding:8px;border-radius:12px;border:2px solid var(--line)" placeholder="把備份碼貼在這裡"></textarea><div class="btns" id="bcGoW" hidden style="margin-top:8px"><button id="bcGo">用這個備份碼還原</button></div><p class="small" id="bkMsg">'+(S.lastBk?'上次備份：'+new Date(S.lastBk).toLocaleDateString('zh-TW'):'還沒有備份過')+'。備份檔和備份碼內容相同，新舊版互通；自訂圖片不在備份裡。</p>');
   M.innerHTML=h;bind();
 }
 var NMROWS=null;
@@ -127,6 +127,21 @@ function bind(){
   $('exSave').onclick=function(){document.querySelectorAll('[data-ex]').forEach(function(i){var k=i.dataset.ex;S.exam[k]=S.exam[k]||{};S.exam[k][i.dataset.k]=i.value.trim()});Q2.save();draw();$('exMsg').textContent='已儲存。'};
   $('bkOut').onclick=function(){var d=new Date(),ds=d.getFullYear()+String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0');S.lastBk=d.toISOString();Q2.save();
     var blob=new Blob([JSON.stringify({app:'aliang-rocket',v:1,at:d.toISOString(),S:S,V2:Q2.V},null,1)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='aliang-backup-'+ds+'.json';document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},4000);draw();$('bkMsg').textContent='已匯出，請確認檔案存到「檔案」App。'};
+  function b64(u8){var s='';for(var i=0;i<u8.length;i+=8192)s+=String.fromCharCode.apply(null,u8.subarray(i,i+8192));return btoa(s)}
+  function unb64(t){var s=atob(t),u=new Uint8Array(s.length);for(var i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return u}
+  function pipe(u8,stream){return new Response(new Blob([u8]).stream().pipeThrough(stream)).arrayBuffer().then(function(b){return new Uint8Array(b)})}
+  function encode(obj){var u=new TextEncoder().encode(JSON.stringify(obj));if(window.CompressionStream)return pipe(u,new CompressionStream('gzip')).then(function(z){return 'AL1:'+b64(z)});return Promise.resolve('AL0:'+b64(u))}
+  function decode(code){code=String(code).replace(/\s+/g,'');var m=code.match(/^AL([01]):(.+)$/);if(!m)return Promise.reject(0);var u=unb64(m[2]);
+    var p=m[1]==='1'?(window.DecompressionStream?pipe(u,new DecompressionStream('gzip')):Promise.reject(0)):Promise.resolve(u);return p.then(function(x){return JSON.parse(new TextDecoder().decode(x))})}
+  function restore(j){if(!j||j.app!=='aliang-rocket'||!j.S||typeof j.S.st!=='object'){$('bkMsg').textContent='這不是阿兩遊戲的備份';return}
+    if(!confirm('這份備份是 '+new Date(j.at).toLocaleString('zh-TW')+'，有 '+(+j.S.pts||0)+' 點、'+Object.keys(j.S.dex||{}).length+' 隻夥伴。\n還原會蓋掉這台裝置目前的進度，確定嗎？'))return;
+    try{localStorage.setItem('aliang-rocket-v1',JSON.stringify(j.S));if(j.V2)localStorage.setItem('aliang-v2',JSON.stringify(j.V2))}catch(x){$('bkMsg').textContent='還原失敗';return}location.reload()}
+  $('bcOut').onclick=function(){var d=new Date();S.lastBk=d.toISOString();Q2.save();encode({app:'aliang-rocket',v:1,at:d.toISOString(),S:S,V2:Q2.V}).then(function(code){
+    var box=$('bcBox');box.hidden=false;box.value=code;$('bcGoW').hidden=true;
+    var ok=function(){$('bkMsg').textContent='備份碼已複製（'+code.length+' 個字元）。貼到 LINE 傳給自己或存進備忘錄；圖片不包含在內。'};
+    if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(code).then(ok,function(){box.select();$('bkMsg').textContent='請長按上面的備份碼全選後複製。'});else{box.select();$('bkMsg').textContent='請長按上面的備份碼全選後複製。'}})};
+  $('bcIn').onclick=function(){var box=$('bcBox');box.hidden=false;box.value='';$('bcGoW').hidden=false;box.focus();$('bkMsg').textContent='把備份碼整段貼進上面的框，再按「用這個備份碼還原」。'};
+  $('bcGo').onclick=function(){decode($('bcBox').value).then(restore,function(){$('bkMsg').textContent='備份碼不完整或格式不對，請確認有整段複製到。'})};
   $('bkIn').onchange=function(e){var f=e.target.files[0];e.target.value='';if(!f)return;f.text().then(function(t){var j;try{j=JSON.parse(t)}catch(x){j=null}
     if(!j||j.app!=='aliang-rocket'||!j.S||typeof j.S.st!=='object'){$('bkMsg').textContent='這不是阿兩遊戲的備份檔';return}
     if(!confirm('這份備份是 '+new Date(j.at).toLocaleString('zh-TW')+'，有 '+(+j.S.pts||0)+' 點、'+Object.keys(j.S.dex||{}).length+' 隻夥伴。\n還原會蓋掉這台裝置目前的進度，確定嗎？'))return;
