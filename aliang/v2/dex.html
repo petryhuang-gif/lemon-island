@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>夥伴圖鑑｜阿兩的英文冒險</title>
+<link rel="stylesheet" href="style.css?v=3">
+<style>
+.hero{margin:0 12px;padding:12px;display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.stage{position:relative;width:150px;height:150px;border-radius:24px;overflow:hidden;flex:none;background:#cfe9b9 url(../art/region_w9.jpg) center/cover}
+.stage .pal{left:50%;top:92%;width:120px;--s:120px}
+.info{flex:1;min-width:180px;display:flex;flex-direction:column;gap:5px}
+.info b{font-size:21px;font-weight:900}
+.tags{display:flex;gap:6px;flex-wrap:wrap}
+.tags span{font-size:12.5px;font-weight:800;border-radius:999px;padding:2px 9px;background:#eef7e6;color:var(--green-d)}
+.tags span.r2{background:#e7eefc;color:#2f4f9a}.tags span.r3{background:#fdecc8;color:#7a5200}
+.meta{font-size:13.5px;font-weight:800;color:var(--muted)}
+.bar2{height:10px;border-radius:99px;background:var(--line);overflow:hidden}.bar2 i{display:block;height:100%;background:#7cb85a;border-radius:99px}
+.acts{display:flex;gap:8px;flex-wrap:wrap;width:100%}
+.acts .btn{flex:1;min-width:96px;font-size:14px;padding:10px 8px}
+.tabs{display:flex;gap:8px;padding:12px 12px 0;flex-wrap:wrap}
+.tabs button{border:0;border-radius:999px;padding:8px 14px;min-height:40px;background:#fff;font-weight:800;box-shadow:0 2px 6px rgba(80,70,40,.08)}
+.tabs button[aria-pressed="true"]{background:var(--green);color:#fff}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;padding:12px 12px 28px}
+@media(min-width:640px){.grid{grid-template-columns:repeat(6,minmax(0,1fr))}}
+.cell{border:3px solid transparent;padding:8px 4px;display:flex;flex-direction:column;align-items:center;gap:3px;min-height:44px}
+.cell .p{width:72%;aspect-ratio:1/1;display:grid;place-items:center;--s:72px}
+.cell b{font-size:13.5px}.cell small{font-size:11.5px;font-weight:800;color:var(--muted)}
+.cell.no{background:#f3eedf;box-shadow:none}
+.cell[aria-pressed="true"]{border-color:#f0a93b}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="bar"><a class="back" href="index.html" aria-label="回營地"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" stroke="#3b3a30" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></a><h1>夥伴圖鑑</h1><span class="pill" id="cnt"></span></div>
+  <div class="hero card" id="hero"></div>
+  <div class="tabs" id="tabs"><button data-r="0" aria-pressed="true">全部</button><button data-r="1">常見</button><button data-r="2">稀有</button><button data-r="3">傳說</button></div>
+  <div class="grid" id="grid"></div>
+</div>
+<script src="core.js?v=3"></script>
+<script>
+(function(){
+var sel=Q2.S.buddy&&Q2.caught(Q2.S.buddy)?Q2.S.buddy:(Q2.caughtIds[0]||'01'),R=0;
+document.getElementById('cnt').textContent='發現 '+Q2.caughtIds.length+'/12';
+function hero(){var id=sel,i=Q2.info(id),n=Q2.caught(id),lv=Q2.level(id),evo=Q2.isEvo(id),el=document.getElementById('hero');
+  if(!n){el.innerHTML='<div class="stage"><div class="pal" style="--s:120px"><span class="pic"><span class="shadow"></span>'+Q2.picHTML(id,{sil:true,alt:'還沒遇到的夥伴'})+'</span></div></div><div class="info"><b>？？？</b><div class="tags"><span class="r'+i.r+'">'+i.rare+'</span></div><div class="meta">還沒遇到。完成每日任務，就有機會在探索時遇見牠。</div></div>';Q2.fitFeet(el);return}
+  var need=evo?'已進化':'再收服 '+(3-n)+' 次會進化',pct=evo?100:Math.round(n/3*100);
+  el.innerHTML='<div class="stage" id="stage"><div class="pal" style="--s:120px"><span class="pic" id="hp"><span class="shadow"></span>'+Q2.picHTML(id)+'</span></div></div>'+
+   '<div class="info"><b>'+Q2.esc(Q2.shownName(id))+'</b><div class="tags">'+(i.t?'<span>'+Q2.esc(i.t)+'</span>':'')+'<span class="r'+i.r+'">'+i.rare+'</span>'+(id===Q2.S.buddy?'<span style="background:#fff3cf;color:#7a5a10">出戰夥伴</span>':'')+'</div>'+
+   '<div class="meta">Lv.'+lv+'・收服 '+n+' 次・'+need+'</div><div class="bar2" aria-label="進化進度"><i style="width:'+pct+'%"></i></div>'+
+   '<div class="acts"><button class="btn" data-fx="atk">屬性特效</button><button class="btn ghost" data-fx="catch">收服特效</button><button class="btn ghost" data-fx="evo">進化特效</button></div></div>';
+  Q2.fitFeet(el)}
+function grid(){document.getElementById('grid').innerHTML=Q2.MONS.filter(function(m){return !R||m[6]===R}).map(function(m){var id=m[0],n=Q2.caught(id),i=Q2.info(id);
+  return '<button class="cell card'+(n?'':' no')+'" data-id="'+id+'" aria-pressed="'+(id===sel)+'"><span class="p">'+Q2.picHTML(id,{sil:!n})+'</span><b>'+(n?Q2.esc(Q2.shownName(id)):'？？？')+'</b><small>'+(n?'Lv.'+Q2.level(id)+(Q2.isEvo(id)?'・已進化':''):'還沒遇到・'+i.rare)+'</small></button>'}).join('')}
+document.getElementById('grid').addEventListener('click',function(e){var b=e.target.closest('.cell');if(!b)return;sel=b.dataset.id;hero();grid()});
+document.getElementById('tabs').addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;R=+b.dataset.r;this.querySelectorAll('button').forEach(function(x){x.setAttribute('aria-pressed',String(x===b))});grid()});
+document.getElementById('hero').addEventListener('click',function(e){var b=e.target.closest('[data-fx]');if(!b)return;var hp=document.getElementById('hp'),k=b.dataset.fx;
+  if(k==='atk')Q2.playFx(hp,Q2.fxOf(sel),170);
+  if(k==='catch'){Q2.playFx(hp,'fx_catch',180,1200);setTimeout(function(){Q2.playFx(hp,'fx_confetti',190,1200)},500)}
+  if(k==='evo'){Q2.playFx(hp,'fx_evolve',190,1400);var im=hp.querySelector('img');if(im&&Q2.imgSrc(sel,true)!==Q2.imgSrc(sel,false)){var a=Q2.imgSrc(sel,false),z=Q2.imgSrc(sel,true);im.src=a;setTimeout(function(){im.src=z},700)}}});
+Q2.loadLocal(function(){hero();grid()});
+})();
+</script>
+</body>
+</html>

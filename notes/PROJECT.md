@@ -55,4 +55,4 @@ Cambridge A1 Movers 練習遊戲（iPad Safari／主畫面 App）。考試日 20
 5. 特訓營第二批新題目（約 12 月中）
 6. 12 月中評估朗讀速度改回正常
 
-- 2026-12-24 V2.0 美術：aliang/art/（camp_day/dusk/night.jpg、region_w9..w20.jpg、explore_map.jpg、decor_*.webp、badge_0-4/clear.webp、fx_*.webp；badge_1/4 原圖集跨格已重切，fx 邊緣羽化）。首頁預覽 aliang/v2/index.html：唯讀 localStorage aliang-rocket-v1 與 IndexedDB aliang-mon，依時段切背景，夥伴/裝飾/UI 分層；預覽設定存 aliang-v2-preview。現行遊戲 aliang/index.html 未改。
+- 2026-12-24 V2.0 美術與預覽頁（v2/index 營地、map 探索地圖、region 區域、camp 營地佈置、dex 圖鑑＋特效；共用 core.js／style.css，V2 設定存 aliang-v2）：aliang/art/（camp_day/dusk/night.jpg、region_w9..w20.jpg、explore_map.jpg、decor_*.webp、badge_0-4/clear.webp、fx_*.webp；badge_1/4 原圖集跨格已重切，fx 邊緣羽化）。首頁預覽 aliang/v2/index.html：唯讀 localStorage aliang-rocket-v1 與 IndexedDB aliang-mon，依時段切背景，夥伴/裝飾/UI 分層；預覽設定存 aliang-v2-preview。現行遊戲 aliang/index.html 未改。
