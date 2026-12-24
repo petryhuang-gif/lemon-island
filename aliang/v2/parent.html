@@ -44,6 +44,7 @@ th{font-size:12.5px;color:var(--muted)}
 <script src="words.js?v=4"></script>
 <script src="core.js?v=4"></script>
 <script src="shopdata.js?v=4"></script>
+<script src="imgimport.js?v=1"></script>
 <script>
 (function(){
 var S=Q2.S,esc=Q2.esc,$=function(i){return document.getElementById(i)},M=$('main');
@@ -95,7 +96,7 @@ function draw(){
   var ids=Q2.caughtIds();
   h+=sec('夥伴（舊資料轉換結果）',ids.length?'<div class="tbl"><table><thead><tr><th>夥伴</th><th>收服次數</th><th>等級</th><th>EXP</th><th>狀態</th></tr></thead><tbody>'+ids.map(function(id){return '<tr><td>'+esc(Q2.shownName(id))+(id===Q2.buddy()?' ★':'')+'</td><td>'+Q2.caught(id)+'</td><td>Lv.'+Q2.level(id)+'</td><td>'+Q2.exp(id)+'</td><td>'+(Q2.isEvo(id)?'已進化':'Lv.5 進化')+'</td></tr>'}).join('')+'</tbody></table></div><p class="small">換算規則：每多收服一次 = 25 EXP；舊版收服 3 次已進化的夥伴維持進化，不會退化。舊紀錄在第一次使用新版時已另存一份在這台裝置。</p>':'<p class="note">還沒有收服夥伴。</p>')+'';
   h+=sec('夥伴名字、屬性、介紹（可從 Excel 貼上）','<p class="note">在 Excel、Numbers 或聊天紀錄裡，把表格整段選起來複製，貼到下面。欄位順序：編號、基本名、進化名、屬性、介紹。標題列可有可無；空白格代表用原本的設定。</p><textarea id="nmIn" rows="6" style="width:100%;font:inherit;padding:10px;border-radius:12px;border:2px solid var(--line);margin-top:8px" placeholder="01	名字	進化名	屬性	介紹"></textarea><div class="btns" style="margin-top:8px"><button id="nmPrev">預覽</button><label class="sbtn" style="display:inline-flex;align-items:center;cursor:pointer">選 Excel／CSV 檔<input type="file" id="nmFile" accept=".csv,.txt,.xlsx,.xls,text/csv" hidden></label><button id="nmTpl">下載範本</button><button id="nmClear">全部改回原名</button></div><div id="nmView" class="tbl" style="margin-top:8px"></div><p class="small" id="nmMsg">屬性可以寫兩個，例如「草、毒」；進化後屬性會變的寫成「一般→妖精」。攻擊特效依屬性決定（電、火、龍、水、冰、草、飛行…）。</p>');
-  h+=sec('夥伴圖片','<p class="note">自訂圖片在舊版的家長專區匯入，新舊版共用。</p><a class="btn ghost" href="../" style="margin-top:8px">到舊版家長專區</a>');
+  h+=sec('夥伴圖片（只存在這台裝置）','<p class="note" id="imStat">讀取中…</p><p class="small">可以選 ZIP，或從「照片」「檔案」一次多選圖片（PNG、JPG 都可以）。檔名是 01.png、01e.png 的會自動對應；照片檔名（例如 IMG_1234）請在下面手動選編號。每個瀏覽器各自存一份：Safari 和 Chrome 要各匯入一次。</p><div class="btns" style="margin-top:8px"><label class="sbtn" style="display:inline-flex;align-items:center;cursor:pointer">選圖片或 ZIP<input type="file" id="imIn" accept="image/*,.zip,application/zip" multiple hidden></label><button id="imClear">清除這台裝置的圖片</button></div><div id="imList" class="tbl" style="margin-top:8px"></div><p class="small" id="imMsg"></p>');
   /* 備份 */
   h+=sec('備份與還原','<div class="btns"><button id="bkOut">匯出備份</button><label class="sbtn" style="display:inline-flex;align-items:center;cursor:pointer">還原備份<input type="file" id="bkIn" accept=".json,application/json,text/plain" hidden></label></div><div class="btns" style="margin-top:8px"><button id="bcOut">複製備份碼</button><button id="bcIn">貼上備份碼還原</button></div><textarea id="bcBox" rows="4" hidden style="width:100%;margin-top:8px;font:12px/1.4 monospace;padding:8px;border-radius:12px;border:2px solid var(--line)" placeholder="把備份碼貼在這裡"></textarea><div class="btns" id="bcGoW" hidden style="margin-top:8px"><button id="bcGo">用這個備份碼還原</button></div><p class="small" id="bkMsg">'+(S.lastBk?'上次備份：'+new Date(S.lastBk).toLocaleDateString('zh-TW'):'還沒有備份過')+'。備份檔和備份碼內容相同，新舊版互通；自訂圖片不在備份裡。</p>');
   M.innerHTML=h;bind();
@@ -129,7 +130,17 @@ function resetToday(){
   S.hist=(S.hist||[]).filter(function(h){return h.d!==d});
   if(Q2.V.cel===d){delete Q2.V.cel;Q2.saveV()}
   Q2.save();return lines}
+function imDraw(){var L=IMGIMP.items,el=$('imList');if(!L.length){el.innerHTML='';return}
+  var opt=function(k){return '<option value="">不使用</option>'+IMGIMP.KEYS.map(function(x){return '<option value="'+x+'"'+(x===k?' selected':'')+'>'+IMGIMP.label(x)+'</option>'}).join('')};
+  el.innerHTML='<table><thead><tr><th>圖片</th><th>檔名</th><th>對應到</th></tr></thead><tbody>'+L.map(function(it,i){return it.bad?'<tr><td>—</td><td>'+esc(it.name)+'</td><td>不是圖片，略過</td></tr>':'<tr><td><img src="'+it.url+'" alt="" style="width:56px;height:56px;object-fit:contain;background:#eef6e6;border-radius:10px"></td><td style="white-space:normal;max-width:160px">'+esc(it.name)+'</td><td><select data-i="'+i+'" style="font:inherit;padding:6px;border-radius:10px;min-height:40px">'+opt(it.key)+'</select></td></tr>'}).join('')+'</tbody></table><div class="btns" style="margin-top:8px"><button id="imSave">儲存 '+L.filter(function(x){return x.key}).length+' 張</button><button id="imCancel">取消</button></div>';
+  el.querySelectorAll('select').forEach(function(sel){sel.onchange=function(){var k=sel.value,it=L[+sel.dataset.i];if(k)L.forEach(function(o){if(o!==it&&o.key===k)o.key=''});it.key=k;imDraw()}});
+  $('imSave').onclick=function(){IMGIMP.save().then(function(n){IMGIMP.reset();imDraw();$('imMsg').textContent='已存好 '+n+' 張。回到營地或圖鑑就會看到。';imStatus()},function(e){$('imMsg').textContent='沒有存成功：'+(e&&e.message||e)})};
+  $('imCancel').onclick=function(){IMGIMP.reset();imDraw();$('imMsg').textContent=''}}
+function imStatus(){IMGIMP.keysStored().then(function(ks){ks=ks||[];var el=$('imStat');if(!el)return;if(!ks.length){el.textContent='這台裝置（這個瀏覽器）目前沒有自訂圖片。';return}var miss=IMGIMP.KEYS.filter(function(k){return ks.indexOf(k)<0});el.textContent='這台裝置已有 '+ks.length+' / 24 張'+(miss.length&&miss.length<24?'，還缺：'+miss.map(IMGIMP.label).join('、'):'')})}
 function bind(){
+  imStatus();imDraw();
+  $('imIn').onchange=function(e){var fs=[].slice.call(e.target.files);e.target.value='';if(!fs.length)return;$('imMsg').textContent='讀取中…';IMGIMP.add(fs).then(function(){imDraw();var un=IMGIMP.items.filter(function(x){return !x.bad&&!x.key}).length;$('imMsg').textContent=un?'有 '+un+' 張需要在右邊選編號，選好再按「儲存」。':'都對應好了，確認後按「儲存」。'},function(e){$('imMsg').textContent='讀取失敗：'+(e&&e.message||e)})};
+  $('imClear').onclick=function(){if(!confirm('清除這台裝置上的所有自訂夥伴圖片？'))return;IMGIMP.clear().then(function(){imStatus();$('imMsg').textContent='已清除。'})};
   $('resetDay').onclick=function(){if(!confirm('清掉今天的試玩紀錄：今日任務、今天的作答紀錄、今天拿到的點數與 EXP、今天的練習時間。\n確定要重置嗎？'))return;var l=resetToday();draw();alert('已重置：\n'+l.join('\n'))};
   $('nmPrev').onclick=function(){showNames(parseNames($('nmIn').value))};
   $('nmIn').addEventListener('paste',function(){setTimeout(function(){showNames(parseNames($('nmIn').value))},50)});
