@@ -28,6 +28,7 @@ th{font-size:12.5px;color:var(--muted)}
 .shop{display:flex;flex-direction:column;gap:6px}
 .shop .r{display:grid;grid-template-columns:1fr 5.5em auto auto;gap:6px;align-items:center}
 .shop label{font-size:13px;font-weight:800;display:flex;align-items:center;gap:4px}
+.gate[hidden]{display:none!important}
 .gate{min-height:70vh;display:flex;align-items:center;justify-content:center;padding:16px}
 .gate form{width:min(360px,100%);padding:18px;display:flex;flex-direction:column;gap:10px;text-align:center}
 .gate input{font-size:28px;text-align:center;letter-spacing:10px;padding:10px;border-radius:14px;border:2px solid var(--line)}
@@ -37,7 +38,7 @@ th{font-size:12.5px;color:var(--muted)}
 <body>
 <div class="app">
   <div class="bar"><a class="back" href="index.html" aria-label="回營地"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" stroke="#3b3a30" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></a><h1>家長專區</h1></div>
-  <div class="gate" id="gate"><form class="card" id="gf"><b>請輸入家長密碼</b><label class="note" for="gi">4 位數密碼</label><input id="gi" inputmode="numeric" maxlength="4" autocomplete="off"><p class="note" id="gm"></p><button class="btn">進入</button></form></div>
+  <div class="gate" id="gate"><form class="card" id="gf"><b>請輸入家長密碼</b><label class="note" for="gi">4 位數密碼</label><input id="gi" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off"><p class="note" id="gm"></p><button class="btn">進入</button></form></div>
   <div class="wrap" id="main" hidden></div>
 </div>
 <script src="words.js?v=4"></script>
@@ -46,7 +47,7 @@ th{font-size:12.5px;color:var(--muted)}
 <script>
 (function(){
 var S=Q2.S,esc=Q2.esc,$=function(i){return document.getElementById(i)},M=$('main');
-$('gf').onsubmit=function(e){e.preventDefault();if($('gi').value===String(S.pin)){$('gate').hidden=true;M.hidden=false;draw()}else $('gm').textContent='密碼不對'};
+$('gf').onsubmit=function(e){e.preventDefault();if($('gi').value===String(S.pin)){$('gi').value='';$('gi').blur();$('gate').hidden=true;M.hidden=false;draw()}else{$('gi').value='';$('gm').textContent='密碼不對'}};
 function day(off){var d=new Date();d.setDate(d.getDate()-off);return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()}
 function dayStats(d){var t=0,i=0,h=0;Object.keys(S.ab).forEach(function(w){['L','M','S'].forEach(function(ab){(S.ab[w][ab]||[]).forEach(function(r){if(Q2.dayOf(r[0])===d){t++;if(r[1]==='i')i++;else if(r[1]==='h')h++}})})});return {t:t,i:i,h:h}}
 function taskOn(d){return (S.hist||[]).some(function(x){return x.d===d&&x.n==='每日任務'})||(S.task&&S.task.d===d&&S.task.done)}
@@ -86,7 +87,7 @@ function draw(){
   var dOpt=[['auto','依今天自動'],['1','星期一'],['2','星期二'],['3','星期三'],['4','星期四'],['5','星期五']].map(function(o){return '<option value="'+o[0]+'"'+(String(S.cfg.day||'auto')===o[0]?' selected':'')+'>'+o[1]+'</option>'}).join('');
   var mOpt=[0,5,8,10,15,20].map(function(m){return '<option value="'+m+'"'+(+(S.cfg.min===undefined?10:S.cfg.min)===m?' selected':'')+'>'+(m?m+' 分鐘':'不限')+'</option>'}).join('');
   var vs=Q2.voices(),vOpt='<option value="">自動選擇</option>'+vs.map(function(v){return '<option'+(S.cfg.voice===v.name?' selected':'')+'>'+esc(v.name)+'</option>'}).join('');
-  h+=sec('設定','<div class="form"><label for="sw">本週週次</label><select id="sw">'+wkOpt+'</select><label for="sd">小考星期</label><select id="sd">'+dOpt+'</select><label for="sm">每日建議時間</label><select id="sm">'+mOpt+'</select><label for="sv">英文語音</label><select id="sv">'+vOpt+'</select><label for="ss">音效</label><select id="ss"><option value="1"'+(S.cfg.snd!==0?' selected':'')+'>開</option><option value="0"'+(S.cfg.snd===0?' selected':'')+'>關</option></select><label for="sp">新密碼</label><input id="sp" inputmode="numeric" maxlength="4" placeholder="4 位數，空白不改"></div><div class="btns" style="margin-top:10px"><button id="cfgSave">儲存設定</button><button id="vtest">試聽語音</button></div><p class="small" id="cfgMsg"></p><p class="small">音樂：目前沒有背景音樂素材，只有答題音效。</p>');
+  h+=sec('設定','<div class="form"><label for="sw">本週週次</label><select id="sw">'+wkOpt+'</select><label for="sd">小考星期</label><select id="sd">'+dOpt+'</select><label for="sm">每日建議時間</label><select id="sm">'+mOpt+'</select><label for="sv">英文語音</label><select id="sv">'+vOpt+'</select><label for="ss">音效</label><select id="ss"><option value="1"'+(S.cfg.snd!==0?' selected':'')+'>開</option><option value="0"'+(S.cfg.snd===0?' selected':'')+'>關</option></select><label for="sp">新密碼</label><input id="sp" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="new-password" placeholder="4 位數，空白不改"></div><div class="btns" style="margin-top:10px"><button id="cfgSave">儲存設定</button><button id="vtest">試聽語音</button></div><p class="small" id="cfgMsg"></p><p class="small">音樂：目前沒有背景音樂素材，只有答題音效。</p>');
   /* 考試 */
   var EXS=[['vocab','單字'],['phonics','Phonics'],['science','Science'],['grammar','Grammar'],['reading','Reading']];
   h+=sec('考試日期與範圍','<div class="form">'+EXS.map(function(x){var e=S.exam[x[0]]||{};return '<label>'+x[1]+'</label><div style="display:flex;gap:6px;flex-wrap:wrap"><input type="date" data-ex="'+x[0]+'" data-k="date" value="'+esc(e.date||'')+'" style="flex:1;min-width:140px"><input data-ex="'+x[0]+'" data-k="scope" placeholder="範圍，例如 W9–W16" value="'+esc(e.scope||'')+'" style="flex:2;min-width:140px"></div>'}).join('')+'</div><div class="btns" style="margin-top:10px"><button id="exSave">儲存考試設定</button></div><p class="small" id="exMsg">設定後，挑戰頁會顯示倒數；考前 14 天內，每日任務的夥伴特訓會多加一個弱項字。</p>');
