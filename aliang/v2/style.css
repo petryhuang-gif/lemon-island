@@ -28,6 +28,15 @@ a{color:var(--green)}
 .pal .tag b{color:#b07a10}
 .pal.bob .pic{animation:bob 2.6s ease-in-out infinite alternate}
 .pal.hop .pic{animation:hop .5s ease}
+.pal.spin .pic{animation:spin .7s ease}
+.pal.wiggle .pic{animation:wiggle .6s ease}
+.pal.party .pic{animation:party .5s ease 3}
+@keyframes spin{50%{transform:translateY(-12%) rotate(180deg)}100%{transform:rotate(360deg)}}
+@keyframes wiggle{20%{transform:rotate(-10deg)}40%{transform:rotate(10deg)}60%{transform:rotate(-6deg)}80%{transform:rotate(6deg)}}
+@keyframes party{50%{transform:translateY(-22%) scale(1.06)}}
+.say-b{position:absolute;left:50%;bottom:100%;transform:translateX(-50%);background:#fff;border-radius:14px;padding:5px 10px;font-size:13px;font-weight:800;white-space:nowrap;box-shadow:0 3px 8px rgba(40,50,20,.2);z-index:5;animation:fadeup 2.4s ease forwards;pointer-events:none}
+@keyframes fadeup{0%{opacity:0;transform:translate(-50%,6px)}12%{opacity:1;transform:translate(-50%,0)}80%{opacity:1}100%{opacity:0;transform:translate(-50%,-6px)}}
+@media (prefers-reduced-motion: reduce){.pal.spin .pic,.pal.wiggle .pic,.pal.party .pic{animation:none}.say-b{animation:none}}
 @keyframes bob{from{transform:translateY(0)}to{transform:translateY(-5px)}}
 @keyframes hop{40%{transform:translateY(-18%)}}
 /* 特效 */

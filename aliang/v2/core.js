@@ -67,6 +67,8 @@ var Q2 = (function () {
     var s = 0;['L', 'M', 'S'].forEach(function (ab) { var st = status(w, ab), d = dueIn(w, ab); if (st === 'review') s += 3; else if (st === 'practice' && d !== null && d <= 0) s += 2; else if (st === 'new') s += .5 });
     return s + Math.min(3, (S.wr[w] || 0) * .3) - Math.min(2, (S.wc[w] || 0) * .1);
   }
+  // 有任何能力已到期該複習（需要複習，或練習中且到了間隔日）
+  function isDue(w) { return ['L', 'M', 'S'].some(function (ab) { var st = status(w, ab), d = dueIn(w, ab); return st === 'review' || (st === 'practice' && d !== null && d <= 0) }) }
   function weakestAb(w) { var best = 'S', sc = -1;['L', 'M', 'S'].forEach(function (ab) { var st = status(w, ab), v = st === 'review' ? 3 : st === 'new' ? 1 : st === 'practice' ? 2 : 0; if (v > sc) { sc = v; best = ab } }); return best }
   function examSoon() { var out = [], t = Date.now(); Object.keys(S.exam).forEach(function (k) { var e = S.exam[k]; if (e && e.date) { var d = Math.ceil((Date.parse(e.date + 'T23:59:59') - t) / 864e5); if (d >= 0 && d <= 14) out.push({ k: k, days: d, scope: e.scope || '' }) } }); return out }
   // 剛變成「已熟練」的能力，各給一次 EXP（同一字同一能力只給一次）
@@ -91,10 +93,10 @@ var Q2 = (function () {
     { id: 'bench', n: '木長椅', f: 'decor_bench', need: 0, how: '一開始就有' },
     { id: 'flowers', n: '小花圃', f: 'decor_flowers', mw: 10, how: '熟練 10 個單字' },
     { id: 'lamp', n: '星星燈', f: 'decor_lamp', task: 5, how: '完成 5 天每日任務', lamp: true },
-    { id: 'picnic', n: '野餐墊', f: 'decor_picnic', mons: 5, how: '收服 5 種夥伴' },
-    { id: 'pond', n: '小水池', f: 'decor_pond', mw: 30, how: '熟練 30 個單字' },
-    { id: 'house', n: '夥伴小屋', f: 'decor_house', task: 15, how: '完成 15 天每日任務' },
-    { id: 'statue', n: '冒險家石像', f: 'decor_statue', mons: 12, how: '12 種夥伴全收服' }];
+    { id: 'picnic', n: '野餐墊', f: 'decor_picnic', mock: 1, how: '完成第一次單字模擬考' },
+    { id: 'house', n: '夥伴小屋', f: 'decor_house', evo: 1, how: '第一隻夥伴進化' },
+    { id: 'pond', n: '小水池', f: 'decor_pond', clear: 1, how: '第一個區域完整通關（12 顆星）' },
+    { id: 'statue', n: '冒險家石像', f: 'decor_statue', mw: 50, how: '熟練 50 個單字' }];
   var SLOT = { tent: [70, 47, .2], tree: [10, 50, .26], bench: [20, 58, .16], flowers: [82, 62, .15], lamp: [91, 48, .10], picnic: [52, 52, .2], pond: [72, 53, .22], house: [30, 44, .2], statue: [62, 45, .12] };
   var FX = [['電', 'fx_bolt'], ['火', 'fx_fire'], ['龍', 'fx_fire'], ['水', 'fx_water'], ['冰', 'fx_ice'], ['草', 'fx_leaf'], ['飛', 'fx_leaf'], ['風', 'fx_leaf'], ['毒', 'fx_leaf'], ['惡', 'fx_bolt'], ['暗', 'fx_bolt'], ['光', 'fx_star'], ['妖精', 'fx_star'], ['格鬥', 'fx_star'], ['鋼', 'fx_star'], ['地面', 'fx_star'], ['岩', 'fx_star'], ['一般', 'fx_star']];
   function mon(id) { for (var i = 0; i < MONS.length; i++) if (MONS[i][0] === id) return MONS[i] }
@@ -114,7 +116,13 @@ var Q2 = (function () {
   function buddy() { if (S.buddy && caught(S.buddy)) return S.buddy; var c = caughtIds(); return c[0] || '' }
   // 給 EXP，回傳是否升級／進化
   function giveExp(id, n) { if (!id || !caught(id)) return null; var l0 = level(id), e0 = isEvo(id); S.mx[id] = (S.mx[id] || 0) + n; return { up: level(id) > l0, evo: !e0 && isEvo(id), lv: level(id) } }
-  function rollMon() { var bag = []; MONS.forEach(function (m) { var w = m[6] === 1 ? 10 : m[6] === 2 ? 4 : 1; for (var i = 0; i < w; i++) bag.push(m[0]) }); return bag[Math.floor(Math.random() * bag.length)] }
+  var PITY = 20;
+  function legendId() { return MONS.filter(function (m) { return m[6] === 3 })[0][0] }
+  function pityLeft() { return caught(legendId()) ? 0 : Math.max(0, PITY - taskDays()) }
+  function legendBoost() { return 1 + Math.floor(masteredWords() / 25) }
+  function rollMon(guaranteed) {
+    if (guaranteed && !caught(legendId()) && taskDays() >= PITY) return legendId();
+    var bag = []; MONS.forEach(function (m) { var w = m[6] === 1 ? 10 : m[6] === 2 ? 4 : legendBoost(); for (var i = 0; i < w; i++) bag.push(m[0]) }); return bag[Math.floor(Math.random() * bag.length)] }
   // 收服：新夥伴收服數 1；重複收服＝收服數 +1（等於 +25 EXP）
   function doCatch(id) { var e0 = isEvo(id), l0 = level(id), isNew = !caught(id); S.dex[id] = caught(id) + 1; if (!S.buddy || !caught(S.buddy)) S.buddy = id; return { id: id, isNew: isNew, evo: !isNew && !e0 && isEvo(id), up: !isNew && level(id) > l0 } }
   function catchesToday() { return S.cc[today()] || 0 }
@@ -126,7 +134,12 @@ var Q2 = (function () {
   function rank() { var s = stars(), ri = 0; RANK.forEach(function (r, i) { if (s >= r[1]) ri = i }); return { i: ri, n: RANK[ri][0], next: RANK[ri + 1] ? RANK[ri + 1][1] - s : 0 } }
   function masteredWords() { var n = 0; ALL.forEach(function (w) { if (status(w.en, 'S') === 'mastered' || (status(w.en, 'L') === 'mastered' && status(w.en, 'M') === 'mastered')) n++ }); return n }
   function taskDays() { var n = 0, seen = {}; (S.hist || []).forEach(function (h) { if (h.n === '每日任務' && !seen[h.d]) { seen[h.d] = 1; n++ } }); return n }
-  function owned(d) { if (d.mons) return caughtIds().length >= d.mons; if (d.mw) return masteredWords() >= d.mw; if (d.task) return taskDays() >= d.task; return true }
+  function owned(d) {
+    if (d.mons) return caughtIds().length >= d.mons; if (d.mw) return masteredWords() >= d.mw; if (d.task) return taskDays() >= d.task;
+    if (d.mock) return (S.hist || []).some(function (h) { return h.n === '單字模擬考' });
+    if (d.evo) return caughtIds().some(function (id) { return isEvo(id) });
+    if (d.clear) return REGIONS.some(function (r) { return weekStars(r.w) >= 12 });
+    return true }
   function campIds() {
     var ids = (V.camp || []).filter(function (id) { return caught(id) });
     if (!ids.length) { ids = caughtIds(); var b = buddy(); if (b) { ids.splice(ids.indexOf(b), 1); ids.unshift(b) } ids = ids.slice(0, 3) }
@@ -215,7 +228,7 @@ var Q2 = (function () {
 
   return { S: S, V: V, save: save, saveV: saveV, today: today, dayOf: dayOf, dnum: dnum, esc: esc, shuf: shuf,
     ALL: ALL, BYEN: BYEN, weekWords: weekWords, todayWords: todayWords, quizDay: quizDay, AB: AB, status: status, dueIn: dueIn, rec: rec, recs: recs, weakScore: weakScore, weakestAb: weakestAb, newlyMastered: newlyMastered, examSoon: examSoon,
-    MONS: MONS, REGIONS: REGIONS, DECOR: DECOR, SLOT: SLOT, RANK: RANK, info: info, shownName: shownName, caught: caught, isEvo: isEvo, level: level, exp: exp, PER: PER, giveExp: giveExp, rollMon: rollMon, doCatch: doCatch, catchesToday: catchesToday, noteCatch: noteCatch, buddy: buddy,
+    MONS: MONS, REGIONS: REGIONS, DECOR: DECOR, SLOT: SLOT, RANK: RANK, info: info, shownName: shownName, caught: caught, isEvo: isEvo, level: level, exp: exp, PER: PER, giveExp: giveExp, rollMon: rollMon, pityLeft: pityLeft, legendBoost: legendBoost, PITY: PITY, isDue: isDue, doCatch: doCatch, catchesToday: catchesToday, noteCatch: noteCatch, buddy: buddy,
     stars: stars, weekStars: weekStars, rank: rank, caughtIds: caughtIds, typeNow: typeNow, owned: owned, campIds: campIds, campDecor: campDecor, fxOf: fxOf, masteredWords: masteredWords, taskDays: taskDays,
     pd: pd, hist: hist, loadLocal: loadLocal, LOCAL: LOCAL, imgSrc: imgSrc, picHTML: picHTML, fitFeet: fitFeet, timeSlot: timeSlot, playFx: playFx, beep: beep, say: say, voices: voices,
     minutesToday: minutesToday, overTime: overTime, restOnce: restOnce };

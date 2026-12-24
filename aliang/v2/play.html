@@ -154,9 +154,19 @@ function runItems(items,opts,onEnd){
 function rest(cont){ov('<div class="ovb"><b>今天已經練習 '+Q2.minutesToday()+' 分鐘囉</b><p class="note">夥伴說：眼睛休息一下，明天再一起冒險吧！</p><div class="row2"><a class="btn" href="index.html">好，先休息</a><button class="btn ghost" id="more">做完這關再休息</button></div></div>');$('more').onclick=function(){ov();cont()}}
 function ov(html,bg){if(!html){$('ov').classList.remove('on');return}$('ovc').innerHTML=(bg?'<div class="ovs" style="background-image:url('+bg+')">':'')+(bg?'<div class="layer" id="ovw"></div></div>':'')+html;$('ov').classList.add('on')}
 
+/* ---------- 進化動畫（升到 Lv.5 時） ---------- */
+var EVO=[];
+function gx(id,n){var r=Q2.giveExp(id,n);if(r&&r.evo&&EVO.indexOf(id)<0)EVO.push(id);return r}
+function showEvos(){if(!EVO.length)return;var id=EVO.shift(),i=Q2.info(id),bg='../art/camp_'+Q2.timeSlot((Q2.V.pv||{}).t)+'.jpg';
+  ov('<div class="ovb"><b id="vb">咦？「'+esc(i.n)+'」好像有點不一樣……</b><button class="btn" id="vn" disabled>太好了！</button></div>',bg);
+  $('ovw').innerHTML='<div class="pal bob" style="--s:150px"><span class="pic" id="vp"><span class="shadow"></span>'+Q2.picHTML(id,{evo:false})+'</span></div>';Q2.fitFeet($('ovw'));
+  setTimeout(function(){var vp=$('vp');Q2.playFx(vp,'fx_evolve',260,1600);Q2.beep(true);
+    setTimeout(function(){vp.innerHTML='<span class="shadow"></span>'+Q2.picHTML(id,{evo:true});Q2.fitFeet($('ovw'));Q2.playFx(vp,'fx_confetti',260,1500);
+      $('vb').textContent='恭喜！「'+i.n+'」進化成「'+i.e+'」了！';$('vn').disabled=false},800)},900);
+  $('vn').onclick=function(){ov();showEvos()}}
 /* ---------- 收服 ---------- */
 function encounter(guaranteed,cb){
-  var id=Q2.rollMon(),bg='../art/camp_'+Q2.timeSlot((Q2.V.pv||{}).t)+'.jpg';
+  var id=Q2.rollMon(guaranteed),bg='../art/camp_'+Q2.timeSlot((Q2.V.pv||{}).t)+'.jpg';
   ov('<div class="ovb"><b id="eb">'+(guaranteed?'完成任務的獎勵：有夥伴來找你了！':'野生夥伴出現了！')+'</b><button class="btn" id="cb">收服！</button></div>',bg);
   $('ovw').innerHTML='<div class="pal bob" style="--s:150px"><span class="pic" id="ep"><span class="shadow"></span>'+Q2.picHTML(id,{sil:true,alt:'神秘的夥伴'})+'</span></div>';Q2.fitFeet($('ovw'));
   $('cb').onclick=function(){var ep=$('ep');$('cb').disabled=true;Q2.playFx(ep,'fx_catch',220,1200);Q2.noteCatch();
@@ -175,7 +185,7 @@ function buildTask(){
 }
 function buildFix(T){
   var out=[],seen={};Object.keys(T.wrong).forEach(function(e){if(out.length<6){out.push({e:e,t:T.wrong[e]});seen[e]=1}});
-  var hist=Q2.ALL.filter(function(w){return !seen[w.en]&&T.words.indexOf(w.en)<0&&Q2.weakScore(w.en)>1}).sort(function(a,b){return Q2.weakScore(b.en)-Q2.weakScore(a.en)});
+  var hist=Q2.ALL.filter(function(w){return !seen[w.en]&&T.words.indexOf(w.en)<0&&Q2.isDue(w.en)}).sort(function(a,b){return Q2.weakScore(b.en)-Q2.weakScore(a.en)});
   var soon=Q2.examSoon().length>0;hist.slice(0,soon?3:2).forEach(function(w){if(out.length<6&&!seen[w.en]){seen[w.en]=1;out.push({e:w.en,t:Q2.weakestAb(w.en)})}});
   return out;
 }
@@ -214,8 +224,8 @@ function taskDone(again){
   var nm=Q2.newlyMastered();
   function finish(){
     bud=Q2.buddy();
-    if(bud&&!S.xd[d+'task']){S.xd[d+'task']=1;var r=Q2.giveExp(bud,20);expG+=20;lines.push(Q2.shownName(bud)+' EXP +20'+(r&&r.up?'，升到 Lv.'+r.lv:''))}
-    if(bud&&nm.length){Q2.giveExp(bud,10*nm.length);expG+=10*nm.length;lines.push('新學會 '+nm.length+' 項（聽／認／拼）EXP +'+10*nm.length)}
+    if(bud&&!S.xd[d+'task']){S.xd[d+'task']=1;var r=gx(bud,20);expG+=20;lines.push(Q2.shownName(bud)+' EXP +20'+(r&&r.up?'，升到 Lv.'+r.lv:''))}
+    if(bud&&nm.length){gx(bud,10*nm.length);expG+=10*nm.length;lines.push('新學會 '+nm.length+' 項（聽／認／拼）EXP +'+10*nm.length)}
     Q2.save();
     var imp=nm.map(function(k){var p=k.split('|');return p[0]+'（'+Q2.AB[p[1]]+'）'});
     $('stage').innerHTML=buddyBar()+'<div class="card2 card"><b style="font-size:22px">今天的任務完成了！</b><div class="big-stars">'+'★'.repeat(T.tot?Math.max(1,Math.round(T.ok/T.tot*3)):3)+'</div><p class="note">第一次就答對 '+T.ok+' / '+T.tot+' 題</p>'+
@@ -224,6 +234,7 @@ function taskDone(again){
       '<p class="note">還沒學熟的字，系統會排到之後的複習。</p><div class="row2"><a class="btn" href="index.html">回營地</a><a class="btn ghost" href="map.html">自由探索</a></div></div>';
     Q2.fitFeet($('stage'));
     if(bud&&expG)setTimeout(function(){hit(true)},300);
+    setTimeout(showEvos,700);
   }
   if(!S.gc[d]&&!again){S.gc[d]=1;Q2.save();encounter(true,function(r){lines.push((r.isNew?'收服新夥伴「':'「')+Q2.shownName(r.id)+(r.isNew?'」':'」再次收服 EXP +25'));finish()})}else finish();
 }
@@ -231,12 +242,12 @@ function taskDone(again){
 /* ---------- 額外弱項特訓 ---------- */
 function weak(){
   $('ttl').textContent='夥伴特訓';$('sub').textContent='複習還不熟的字';steps(-1);
-  var list=Q2.ALL.filter(function(w){return Q2.weakScore(w.en)>1}).sort(function(a,b){return Q2.weakScore(b.en)-Q2.weakScore(a.en)}).slice(0,6).map(function(w){return {e:w.en,t:Q2.weakestAb(w.en)}});
+  var list=Q2.ALL.filter(function(w){return Q2.isDue(w.en)||Q2.weakScore(w.en)>1}).sort(function(a,b){return Q2.weakScore(b.en)-Q2.weakScore(a.en)}).slice(0,6).map(function(w){return {e:w.en,t:Q2.weakestAb(w.en)}});
   if(!list.length){$('stage').innerHTML='<div class="card2 card"><b>目前沒有需要特訓的字！</b><a class="btn" href="index.html">回營地</a></div>';return}
   runItems(list,{},function(){var pd=Q2.pd(),d=Q2.today(),lines=[],bud=Q2.buddy(),ok=G.res.filter(Boolean).length;
     if(!pd.weak){pd.weak=1;S.pts+=2;lines.push('額外弱項特訓 +2 點')}
-    if(bud&&!S.xd[d+'weak']){S.xd[d+'weak']=1;Q2.giveExp(bud,15);lines.push(Q2.shownName(bud)+' EXP +15')}
-    var nm=Q2.newlyMastered();if(bud&&nm.length){Q2.giveExp(bud,10*nm.length);lines.push('新學會 '+nm.length+' 項 EXP +'+10*nm.length)}
+    if(bud&&!S.xd[d+'weak']){S.xd[d+'weak']=1;gx(bud,15);lines.push(Q2.shownName(bud)+' EXP +15')}
+    var nm=Q2.newlyMastered();if(bud&&nm.length){gx(bud,10*nm.length);lines.push('新學會 '+nm.length+' 項 EXP +'+10*nm.length)}
     Q2.hist('夥伴特訓',0,lines.length?2:0,ok,G.res.length);Q2.save();
     summary('特訓完成！',ok,G.res.length,null,lines)});
 }
@@ -258,8 +269,8 @@ function endFree(ok,tot){
   var st=tot?(ok/tot>=.9?3:ok/tot>=.6?2:1):1,key=W+MODE,lines=[],d=Q2.today(),bud=Q2.buddy();
   var prev=S.st[key]||0;if(st>prev)S.st[key]=st;
   if(st===3&&!S.f3[key]){S.f3[key]=d;S.pts+=2;lines.push('第一次拿到 3 顆星 +2 點')}
-  if(MODE==='boss'&&bud&&!S.xd['boss'+W]){S.xd['boss'+W]=d;Q2.giveExp(bud,20);lines.push('第一次打贏這區魔王：'+Q2.shownName(bud)+' EXP +20')}
-  var nm=Q2.newlyMastered();if(bud&&nm.length){Q2.giveExp(bud,10*nm.length);lines.push('新學會 '+nm.length+' 項 EXP +'+10*nm.length)}
+  if(MODE==='boss'&&bud&&!S.xd['boss'+W]){S.xd['boss'+W]=d;gx(bud,20);lines.push('第一次打贏這區魔王：'+Q2.shownName(bud)+' EXP +20')}
+  var nm=Q2.newlyMastered();if(bud&&nm.length){gx(bud,10*nm.length);lines.push('新學會 '+nm.length+' 項 EXP +'+10*nm.length)}
   Q2.hist('W'+W+' '+MN[MODE],st,lines.length?lines.length:0,ok,tot);Q2.save();
   var fe=d+'|'+key,cap=S.gc[d]?5:4,can=st>=2&&!S.fe[fe]&&Q2.catchesToday()<cap&&Math.random()<(st===3?1:.6);
   for(var k in S.fe)if(k.split('|')[0]!==d)delete S.fe[k];S.fe[fe]=1;Q2.save();
@@ -268,7 +279,7 @@ function endFree(ok,tot){
 }
 function summary(t,ok,tot,st,lines){
   $('stage').innerHTML=buddyBar()+'<div class="card2 card"><b style="font-size:22px">'+t+'</b>'+(st?'<div class="big-stars">'+'★'.repeat(st)+'☆'.repeat(3-st)+'</div>':'')+'<p class="note">第一次就答對 '+ok+' / '+tot+' 題</p><div class="lines">'+(lines.length?lines.map(function(l){return '<div>'+esc(l)+'</div>'}).join(''):'<div>這次是自由練習，夥伴陪你一起變強！</div>')+'</div><div class="row2"><button class="btn" id="again">再玩一次</button><a class="btn ghost" href="'+(KIND==='free'?'region.html?w='+W:'index.html')+'">回去</a></div></div>';
-  Q2.fitFeet($('stage'));$('again').onclick=function(){location.reload()};
+  Q2.fitFeet($('stage'));$('again').onclick=function(){location.reload()};setTimeout(showEvos,600);
 }
 /* ---------- 翻牌（字義與圖片配對；翻錯位置不算英文答錯） ---------- */
 function memory(ws){

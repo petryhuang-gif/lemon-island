@@ -110,9 +110,18 @@ function applyTime(){var t=Q2.timeSlot(P.t);['Day','Dusk','Night'].forEach(funct
   document.getElementById('bubble').textContent=t==='night'?'夥伴們想睡了，睡前一起複習幾個單字吧！':t==='dusk'?'放學啦！今天的任務還在等你喔！':'夥伴們準備好和你一起學英文囉！'}
 function syncPv(){['t','z'].forEach(function(k){document.querySelectorAll('[data-'+k+']').forEach(function(b){b.setAttribute('aria-pressed',String(b.dataset[k]===P[k]))})})}
 document.querySelector('.pv').addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;var k=b.dataset.t!==undefined?'t':b.dataset.z!==undefined?'z':'';if(!k)return;P[k]=b.dataset[k];Q2.saveV();syncPv();render()});
-document.getElementById('world').addEventListener('click',function(e){var b=e.target.closest('.pal');if(!b)return;b.classList.remove('bob','hop');void b.offsetWidth;b.classList.add('hop');Q2.playFx(b.querySelector('.pic'),Q2.fxOf(b.dataset.id),b.offsetWidth*1.5);setTimeout(function(){b.classList.remove('hop');b.classList.add('bob')},520)});
+var LINES=['一起加油！','今天要學什麼呢？','跟你在一起好開心！','我們去探險吧！','我變強了一點點喔！'];
+function learned(){return Q2.ALL.filter(function(w){return ['L','M','S'].some(function(ab){return Q2.status(w.en,ab)==='mastered'||Q2.status(w.en,ab)==='practice'})})}
+function bubble(b,text){var o=b.querySelector('.say-b');if(o)o.remove();var el=document.createElement('span');el.className='say-b';el.textContent=text;b.querySelector('.pic').appendChild(el);setTimeout(function(){el.remove()},2400)}
+document.getElementById('world').addEventListener('click',function(e){var b=e.target.closest('.pal');if(!b)return;var acts=['hop','spin','wiggle'],act=acts[Math.floor(Math.random()*acts.length)];
+  b.classList.remove('bob','hop','spin','wiggle');void b.offsetWidth;b.classList.add(act);Q2.playFx(b.querySelector('.pic'),Q2.fxOf(b.dataset.id),b.offsetWidth*1.4);
+  var L=learned();if(L.length&&Math.random()<.6){var w=L[Math.floor(Math.random()*L.length)];bubble(b,w.en+'・'+w.zh);Q2.say(w.en)}else bubble(b,LINES[Math.floor(Math.random()*LINES.length)]);
+  setTimeout(function(){b.classList.remove(act);b.classList.add('bob')},720)});
+function celebrate(){var T=Q2.S.task;if(!T||T.d!==Q2.today()||!T.done||Q2.V.cel===Q2.today())return;Q2.V.cel=Q2.today();Q2.saveV();
+  document.getElementById('bubble').textContent='今天的任務完成了！大家一起慶祝！';
+  [].forEach.call(document.querySelectorAll('#world .pal'),function(b,i){setTimeout(function(){b.classList.remove('bob');void b.offsetWidth;b.classList.add('party');Q2.playFx(b.querySelector('.pic'),'fx_confetti',b.offsetWidth*1.8,1500);setTimeout(function(){b.classList.remove('party');b.classList.add('bob')},1600)},i*220)})}
 window.addEventListener('resize',render);
-Q2.loadLocal(function(){syncPv();render()});
+Q2.loadLocal(function(){syncPv();render();setTimeout(celebrate,500)});
 setInterval(applyTime,60000);
 })();
 </script>
