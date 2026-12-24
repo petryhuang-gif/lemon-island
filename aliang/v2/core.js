@@ -58,10 +58,10 @@ var Q2 = (function () {
     var ep = examPeriod();
     if (ep.on) {
       // 不假設每天都玩：先排到期該複習的字（最多 4 個），其餘從「還沒練過」的字補；
-      // 題數依「剩下沒練的字 ÷ 離考試剩幾天」調整，10～15 個；漏玩幾天，之後每次會多一點
+      // 題數依「剩下沒練的字 ÷ 離考試剩幾天」調整，10～12 個；漏玩幾天，之後每次會多一點
       var pool = examPool(), due = pool.filter(function (w) { return isDue(w.en) }).sort(function (a, b) { return weakScore(b.en) - weakScore(a.en) });
       var unc = shuf(pool.filter(function (w) { return !isDue(w.en) && !covered(w.en, ep.from) })).sort(function (a, b) { return (S.wr[b.en] || 0) - (S.wr[a.en] || 0) });
-      var size = Math.max(10, Math.min(15, Math.ceil(unc.length / ep.left))), out = due.slice(0, 4), have = {};
+      var size = Math.max(10, Math.min(12, Math.ceil(unc.length / ep.left))), out = due.slice(0, 4), have = {};
       out.forEach(function (w) { have[w.en] = 1 });
       unc.concat(due.slice(4), shuf(pool)).forEach(function (w) { if (out.length < size && !have[w.en]) { have[w.en] = 1; out.push(w) } });
       return out;
