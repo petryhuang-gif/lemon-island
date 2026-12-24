@@ -1,3 +1,4 @@
+[hidden]{display:none!important}
 :root{--cream:#fbf6ea;--ink:#3b3a30;--green:#3f7a2a;--green-d:#2c5a1c;--muted:#6f6a55;--line:#e6e0cc}
 *{box-sizing:border-box}
 html,body{margin:0;background:var(--cream);color:var(--ink);font-family:"PingFang TC","Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif;-webkit-tap-highlight-color:transparent}

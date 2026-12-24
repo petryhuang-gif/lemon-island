@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>阿兩的英文冒險</title>
-<link rel="stylesheet" href="style.css?v=4">
+<link rel="stylesheet" href="style.css?v=5">
 <style>
 .scene{height:min(60vh,120vw,640px);min-height:420px;border-radius:0 0 32px 32px}
 .night-tint{position:absolute;inset:0;background:rgba(20,30,70,.18);pointer-events:none;transition:opacity 1.6s;opacity:0}
@@ -70,7 +70,8 @@
       <a href="dex.html"><span style="background:#eadff7"><svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3ZM5 17a3 3 0 0 1 3-3h11" fill="none" stroke="#7a52b3" stroke-width="2" stroke-linejoin="round"/></svg></span>圖鑑</a>
       <a href="shop.html"><span style="background:#fde0dc"><svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h16v12H4ZM2 8h20M12 8v12" fill="none" stroke="#c4524a" stroke-width="2" stroke-linejoin="round"/></svg></span>商店</a>
     </nav>
-    <a class="parent" href="parent.html">家長專區</a>
+    <div style="display:flex;justify-content:center;gap:16px"><button class="parent" id="howBtn" style="border:0;background:none;color:var(--green)">怎麼玩？</button><a class="parent" href="parent.html">家長專區</a></div>
+    <dialog id="how" style="border:0;border-radius:24px;padding:18px 20px;max-width:420px;width:calc(100% - 32px)"><h2 style="margin:0 0 10px;font-size:20px">怎麼玩？</h2><ol style="margin:0;padding-left:20px;line-height:1.8;font-size:16px;font-weight:700"><li>每天按綠色的「開始今日任務」，大約 8 分鐘。</li><li>先看今天的單字，再用聽一聽、看圖選字、拼字三種方式練習。</li><li>答錯沒關係，夥伴會給提示，之後再練一次。</li><li>做完任務，一定會遇到一隻夥伴，你的出戰夥伴也會變強。</li><li>學會的字越多，夥伴升級越快，Lv.5 會進化！</li><li>還想玩，可以去「探索」打魔王、去「營地」擺裝飾。</li></ol><button class="btn" id="howOk" style="margin-top:14px;width:100%">知道了</button></dialog>
   </div>
 
   <details class="pv">
@@ -81,7 +82,7 @@
   </details>
 </div>
 <script src="words.js?v=4"></script>
-<script src="core.js?v=4"></script>
+<script src="core.js?v=5"></script>
 <script>
 (function(){
 var P=Q2.V.pv||(Q2.V.pv={t:'auto',z:'m'});
@@ -92,7 +93,7 @@ var T=Q2.S.task&&Q2.S.task.d===Q2.today()?Q2.S.task:null,stp=T?(T.done?5:T.st):0
 [].forEach.call(document.querySelectorAll('#prog i'),function(x,i){x.style.background=i<stp?'#7cb85a':''});document.querySelector('#prog span').textContent=stp+'/5';
 if(T&&T.done){document.getElementById('goT').textContent='今日任務完成！';document.getElementById('goS').textContent='去探索地圖自由冒險吧';document.getElementById('go').href='map.html';document.getElementById('weakBtn').style.display=Q2.S.pd&&Q2.S.pd.d===Q2.today()&&Q2.S.pd.weak?'none':''}
 else if(T&&(T.st||T.i)){document.getElementById('goT').textContent='繼續今日任務';document.getElementById('goS').textContent='第 '+(T.st+1)+' 關，從上次停下的地方開始'}
-else{var ep=Q2.examPeriod(),tn=Q2.taskWords().length;document.getElementById('goS').textContent=ep.on?'期末複習 '+tn+' 個字・約 '+Math.round(tn*1)+' 分鐘':tn+' 個單字・5 個小關卡・約 8 分鐘'}
+else{var ep=Q2.examPeriod(),tn=Q2.taskWords().length;document.getElementById('goS').textContent=(ep.on?'期末複習 ':'')+tn+' 個字・5 個小關卡・約 8 分鐘'}
 if(Q2.examPeriod().on){var cv=Q2.examCoverage(),wb=document.getElementById('weakBtn');wb.textContent='期末加練（範圍已練 '+cv.done+'/'+cv.total+' 字）';wb.style.display=T&&T.done?'':'none'}
 var rk=Q2.rank();document.getElementById('badge').src='../art/badge_'+rk.i+'.webp';
 document.getElementById('rankName').innerHTML=rk.n+'<em>'+(rk.next?'再 '+rk.next+' 顆星升級':'最高等級')+'</em>';
@@ -123,6 +124,7 @@ function celebrate(){var T=Q2.S.task;if(!T||T.d!==Q2.today()||!T.done||Q2.V.cel=
   [].forEach.call(document.querySelectorAll('#world .pal'),function(b,i){setTimeout(function(){b.classList.remove('bob');void b.offsetWidth;b.classList.add('party');Q2.playFx(b.querySelector('.pic'),'fx_confetti',b.offsetWidth*1.8,1500);setTimeout(function(){b.classList.remove('party');b.classList.add('bob')},1600)},i*220)})}
 window.addEventListener('resize',render);
 Q2.loadLocal(function(){syncPv();render();setTimeout(celebrate,500)});
+document.getElementById('howBtn').onclick=function(){var d=document.getElementById('how');if(d.showModal)d.showModal();else d.setAttribute('open','')};document.getElementById('howOk').onclick=function(){var d=document.getElementById('how');if(d.close)d.close();else d.removeAttribute('open')};
 setInterval(applyTime,60000);
 })();
 </script>

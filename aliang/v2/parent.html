@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>家長專區｜阿兩的英文冒險</title>
-<link rel="stylesheet" href="style.css?v=4">
+<link rel="stylesheet" href="style.css?v=5">
 <style>
 .wrap{padding:0 14px 32px;display:flex;flex-direction:column;gap:12px}
 .sec{padding:14px}
@@ -42,7 +42,7 @@ th{font-size:12.5px;color:var(--muted)}
   <div class="wrap" id="main" hidden></div>
 </div>
 <script src="words.js?v=4"></script>
-<script src="core.js?v=4"></script>
+<script src="core.js?v=5"></script>
 <script src="shopdata.js?v=4"></script>
 <script src="imgimport.js?v=1"></script>
 <script>
@@ -63,6 +63,7 @@ function draw(){
   var ds=dayStats(td);
   h+=sec('今天',('<div class="kpis"><div class="kpi"><b>'+(T?(T.done?'已完成':'第 '+(T.st+1)+' 關'):'還沒開始')+'</b><span>每日任務</span></div><div class="kpi"><b>'+Q2.minutesToday()+' 分</b><span>練習時間（上限 '+(+(S.cfg.min||10)||'不限')+(+(S.cfg.min||10)?' 分':'')+'）</span></div><div class="kpi"><b>'+(ds.t?Math.round(ds.i/ds.t*100)+'%':'—')+'</b><span>第一次就自己答對</span></div><div class="kpi"><b>'+(ds.t?Math.round(ds.h/ds.t*100)+'%':'—')+'</b><span>靠提示才答對</span></div></div>'));
   h+='<div class="btns"><button id="resetDay">重置今天（家長試玩用）</button></div>';
+  h+=sec('備份與還原','<div class="btns"><button id="bkOut">匯出備份</button><label class="sbtn" style="display:inline-flex;align-items:center;cursor:pointer">還原備份<input type="file" id="bkIn" accept=".json,application/json,text/plain" hidden></label></div><div class="btns" style="margin-top:8px"><button id="bcOut">複製備份碼</button><button id="bcIn">貼上備份碼還原</button></div><textarea id="bcBox" rows="4" hidden style="width:100%;margin-top:8px;font:12px/1.4 monospace;padding:8px;border-radius:12px;border:2px solid var(--line)" placeholder="把備份碼貼在這裡"></textarea><div class="btns" id="bcGoW" hidden style="margin-top:8px"><button id="bcGo">用這個備份碼還原</button></div><p class="small" id="bkMsg">'+(S.lastBk?'上次備份：'+new Date(S.lastBk).toLocaleDateString('zh-TW'):'還沒有備份過')+'。備份檔和備份碼內容相同，新舊版互通；自訂圖片不在備份裡。</p>');
   /* 近 7 天 */
   var rows='';for(var k=0;k<7;k++){var d=day(k),st=dayStats(d),au=S.auto[d];rows+='<tr><td>'+d.slice(5)+'</td><td>'+(taskOn(d)?'✓':'—')+'</td><td>'+Math.round((S.tm[d]||0)/60)+'</td><td>'+(st.t?Math.round(st.i/st.t*100)+'%':'—')+'</td><td>'+(st.t?Math.round(st.h/st.t*100)+'%':'—')+'</td><td>'+st.t+'</td><td>'+(au?AUTO.filter(function(a){return a[0]===au})[0][1]:'未記錄')+'</td></tr>'}
   h+=sec('近 7 天','<div class="tbl"><table><thead><tr><th>日期</th><th>每日任務</th><th>分鐘</th><th>首次自己答對</th><th>靠提示</th><th>作答題數</th><th>自主學習</th></tr></thead><tbody>'+rows+'</tbody></table></div><p class="small">作答紀錄從 12/23 開始累積；練習時間只計畫面開著且有操作的時間。</p>');
@@ -70,7 +71,7 @@ function draw(){
   var uniq={},cnt={L:{},M:{},S:{}};Q2.ALL.forEach(function(w){uniq[w.en]=1});var words=Object.keys(uniq);
   words.forEach(function(w){['L','M','S'].forEach(function(ab){var s=Q2.status(w,ab);cnt[ab][s]=(cnt[ab][s]||0)+1})});
   var wk=0,lim=Date.now()-7*864e5;Object.keys(S.mxd).forEach(function(k){if(Date.parse(S.mxd[k].replace(/-(\d)(?=-|$)/g,'-0$1'))>=lim)wk++});
-  var ep=Q2.examPeriod();if(ep.on){var cv=Q2.examCoverage();h+=sec('期末複習進度','<div class="kpis"><div class="kpi"><b>'+cv.done+' / '+cv.total+'</b><span>W9–W16 已練過的字</span></div><div class="kpi"><b>'+(ep.days>0?ep.days+' 天':'考試期間')+'</b><span>離考試</span></div></div><p class="small">「已練過」＝複習期開始後至少自己答對一次。每日任務的題數會依「剩下沒練的字 ÷ 剩幾天」自動調整（10～12 字），漏玩的天數會分攤到之後；想追進度可以做「期末加練」，可重複做。</p>')}
+  var ep=Q2.examPeriod();if(ep.on){var cv=Q2.examCoverage();h+=sec('期末複習進度','<div class="kpis"><div class="kpi"><b>'+cv.done+' / '+cv.total+'</b><span>W9–W16 已練過的字</span></div><div class="kpi"><b>'+(ep.days>0?ep.days+' 天':'考試期間')+'</b><span>離考試</span></div></div><p class="small">「已練過」＝複習期開始後至少自己答對一次。每日任務的題數會依「剩下沒練的字 ÷ 剩幾天」自動調整（6～8 字），漏玩的天數會分攤到之後；想追進度可以做「期末加練」，可重複做。</p>')}
   h+=sec('熟練度（共 '+words.length+' 個字）','<div class="tbl"><table><thead><tr><th>能力</th><th>已熟練</th><th>練習中</th><th>需要複習</th><th>尚未學習</th></tr></thead><tbody>'+['L','M','S'].map(function(ab){var c=cnt[ab];return '<tr><td>'+{L:'聽（聽音找圖）',M:'認（看圖認字）',S:'拼（拼字）'}[ab]+'</td><td>'+(c.mastered||0)+'</td><td>'+(c.practice||0)+'</td><td>'+(c.review||0)+'</td><td>'+(c.new||0)+'</td></tr>'}).join('')+'</tbody></table></div><p class="small">本週新熟練 '+wk+' 項。已熟練＝在不同的兩天都第一次就自己答對；同一天重複答對不算。</p>');
   /* 弱項 */
   var weak=words.map(function(w){return [w,Q2.weakScore(w)]}).filter(function(x){return x[1]>1}).sort(function(a,b){return b[1]-a[1]}).slice(0,12);
@@ -98,7 +99,6 @@ function draw(){
   h+=sec('夥伴名字、屬性、介紹（可從 Excel 貼上）','<p class="note">在 Excel、Numbers 或聊天紀錄裡，把表格整段選起來複製，貼到下面。欄位順序：編號、基本名、進化名、屬性、介紹。標題列可有可無；空白格代表用原本的設定。</p><textarea id="nmIn" rows="6" style="width:100%;font:inherit;padding:10px;border-radius:12px;border:2px solid var(--line);margin-top:8px" placeholder="01	名字	進化名	屬性	介紹"></textarea><div class="btns" style="margin-top:8px"><button id="nmPrev">預覽</button><label class="sbtn" style="display:inline-flex;align-items:center;cursor:pointer">選 Excel／CSV 檔<input type="file" id="nmFile" accept=".csv,.txt,.xlsx,.xls,text/csv" hidden></label><button id="nmTpl">下載範本</button><button id="nmClear">全部改回原名</button></div><div id="nmView" class="tbl" style="margin-top:8px"></div><p class="small" id="nmMsg">屬性可以寫兩個，例如「草、毒」；進化後屬性會變的寫成「一般→妖精」。攻擊特效依屬性決定（電、火、龍、水、冰、草、飛行…）。</p>');
   h+=sec('夥伴圖片（只存在這台裝置）','<p class="note" id="imStat">讀取中…</p><p class="small">可以選 ZIP，或從「照片」「檔案」一次多選圖片（PNG、JPG 都可以）。檔名是 01.png、01e.png 的會自動對應；照片檔名（例如 IMG_1234）請在下面手動選編號。每個瀏覽器各自存一份：Safari 和 Chrome 要各匯入一次。</p><div class="btns" style="margin-top:8px"><label class="sbtn" style="display:inline-flex;align-items:center;cursor:pointer">選圖片或 ZIP<input type="file" id="imIn" accept="image/*,.zip,application/zip" multiple hidden></label><button id="imClear">清除這台裝置的圖片</button></div><div id="imList" class="tbl" style="margin-top:8px"></div><p class="small" id="imMsg"></p>');
   /* 備份 */
-  h+=sec('備份與還原','<div class="btns"><button id="bkOut">匯出備份</button><label class="sbtn" style="display:inline-flex;align-items:center;cursor:pointer">還原備份<input type="file" id="bkIn" accept=".json,application/json,text/plain" hidden></label></div><div class="btns" style="margin-top:8px"><button id="bcOut">複製備份碼</button><button id="bcIn">貼上備份碼還原</button></div><textarea id="bcBox" rows="4" hidden style="width:100%;margin-top:8px;font:12px/1.4 monospace;padding:8px;border-radius:12px;border:2px solid var(--line)" placeholder="把備份碼貼在這裡"></textarea><div class="btns" id="bcGoW" hidden style="margin-top:8px"><button id="bcGo">用這個備份碼還原</button></div><p class="small" id="bkMsg">'+(S.lastBk?'上次備份：'+new Date(S.lastBk).toLocaleDateString('zh-TW'):'還沒有備份過')+'。備份檔和備份碼內容相同，新舊版互通；自訂圖片不在備份裡。</p>');
   M.innerHTML=h;bind();
 }
 var NMROWS=null;

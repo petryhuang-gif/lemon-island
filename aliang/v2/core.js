@@ -61,7 +61,7 @@ var Q2 = (function () {
       // 題數依「剩下沒練的字 ÷ 離考試剩幾天」調整，10～12 個；漏玩幾天，之後每次會多一點
       var pool = examPool(), due = pool.filter(function (w) { return isDue(w.en) }).sort(function (a, b) { return weakScore(b.en) - weakScore(a.en) });
       var unc = shuf(pool.filter(function (w) { return !isDue(w.en) && !covered(w.en, ep.from) })).sort(function (a, b) { return (S.wr[b.en] || 0) - (S.wr[a.en] || 0) });
-      var size = Math.max(10, Math.min(12, Math.ceil(unc.length / ep.left))), out = due.slice(0, 4), have = {};
+      var size = Math.max(6, Math.min(8, Math.ceil(unc.length / ep.left))), out = due.slice(0, 3), have = {};
       out.forEach(function (w) { have[w.en] = 1 });
       unc.concat(due.slice(4), shuf(pool)).forEach(function (w) { if (out.length < size && !have[w.en]) { have[w.en] = 1; out.push(w) } });
       return out;
@@ -69,8 +69,8 @@ var Q2 = (function () {
     // 平常：今天要考的字，加上這週前幾天漏練的字（這週一以來完全沒練過的），最多 10 個
     var d0 = new Date(), mon = dnum(Date.now()) - ((d0.getDay() + 6) % 7), q = quizDay();
     var tw = todayWords().slice(), have = {}; tw.forEach(function (w) { have[w.en] = 1 });
-    weekWords(quizWeek()).filter(function (w) { return !have[w.en] && String(w.days).split('').some(function (c) { return +c < q }) && !practicedSince(w.en, mon) }).forEach(function (w) { if (tw.length < 10) { have[w.en] = 1; tw.push(w) } });
-    tw = tw.slice(0, 10);
+    weekWords(quizWeek()).filter(function (w) { return !have[w.en] && String(w.days).split('').some(function (c) { return +c < q }) && !practicedSince(w.en, mon) }).forEach(function (w) { if (tw.length < 8) { have[w.en] = 1; tw.push(w) } });
+    tw = tw.slice(0, 8);
     if (tw.length < 6) ALL.filter(function (w) { return !have[w.en] && isDue(w.en) }).sort(function (a, b) { return weakScore(b.en) - weakScore(a.en) }).forEach(function (w) { if (tw.length < 6 && !have[w.en]) { have[w.en] = 1; tw.push(w) } });
     if (tw.length < 6) shuf(weekWords(quizWeek())).forEach(function (w) { if (tw.length < 6 && !have[w.en]) { have[w.en] = 1; tw.push(w) } });
     return tw;

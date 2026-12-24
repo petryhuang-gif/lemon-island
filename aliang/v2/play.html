@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>冒險中｜阿兩的英文冒險</title>
-<link rel="stylesheet" href="style.css?v=4">
+<link rel="stylesheet" href="style.css?v=5">
 <style>
 body{background:#f3efe0}
 .app{min-height:100vh;background:var(--cream)}
@@ -82,7 +82,7 @@ body{background:#f3efe0}
 </div>
 <div class="ov" id="ov"><div class="ovc" id="ovc"></div></div>
 <script src="words.js?v=4"></script>
-<script src="core.js?v=4"></script>
+<script src="core.js?v=5"></script>
 <script>
 (function(){
 var S=Q2.S,esc=Q2.esc,shuf=Q2.shuf,$=function(i){return document.getElementById(i)};
@@ -179,13 +179,17 @@ function encounter(guaranteed,cb){
 /* ---------- 每日任務 ---------- */
 function buildTask(){
   var tw=Q2.taskWords(),words=tw.map(function(w){return w.en});
-  var warm=shuf(words).sort(function(a,b){return (Q2.status(a,'L')==='mastered')-(Q2.status(b,'L')==='mastered')}).slice(0,6).map(function(e){return {e:e,t:Q2.status(e,'L')==='mastered'?'M':'L'}});
-  return {d:Q2.today(),exam:Q2.examPeriod().on,st:0,i:0,words:words,warm:warm,chal:shuf(words).map(function(e){return {e:e,t:'S'}}),fix:null,wrong:{},ok:0,tot:0,start:Date.now()};
+  var ex=Q2.examPeriod().on,quiz={};if(!ex)Q2.todayWords().forEach(function(w){quiz[w.en]=1});
+  var warm=shuf(words).sort(function(a,b){return (Q2.status(a,'L')==='mastered')-(Q2.status(b,'L')==='mastered')}).slice(0,4).map(function(e,i){return {e:e,t:Q2.status(e,'L')==='mastered'||i%2?'M':'L'}});
+  // 挑戰：拼字最多 4 題（先排今天學校要考的、拼字最不熟的），其他字輪流聽音找圖／看圖認字
+  var sp=words.slice().sort(function(a,b){return (quiz[b]?1:0)-(quiz[a]?1:0)||(Q2.status(a,'S')==='mastered')-(Q2.status(b,'S')==='mastered')||Q2.weakScore(b)-Q2.weakScore(a)}).slice(0,4),k=0;
+  var chal=shuf(words).map(function(e){return sp.indexOf(e)>=0?{e:e,t:'S'}:{e:e,t:(k++)%2?'M':'L'}});
+  return {d:Q2.today(),exam:ex,st:0,i:0,words:words,warm:warm,chal:chal,fix:null,wrong:{},ok:0,tot:0,start:Date.now()};
 }
 function buildFix(T){
-  var out=[],seen={};Object.keys(T.wrong).forEach(function(e){if(out.length<6){out.push({e:e,t:T.wrong[e]});seen[e]=1}});
+  var out=[],seen={};Object.keys(T.wrong).forEach(function(e){if(out.length<4){out.push({e:e,t:T.wrong[e]});seen[e]=1}});
   var hist=Q2.ALL.filter(function(w){return !seen[w.en]&&T.words.indexOf(w.en)<0&&Q2.isDue(w.en)}).sort(function(a,b){return Q2.weakScore(b.en)-Q2.weakScore(a.en)});
-  var soon=Q2.examSoon().length>0;hist.slice(0,soon?3:2).forEach(function(w){if(out.length<6&&!seen[w.en]){seen[w.en]=1;out.push({e:w.en,t:Q2.weakestAb(w.en)})}});
+  var soon=Q2.examSoon().length>0;hist.slice(0,soon?2:1).forEach(function(w){if(out.length<4&&!seen[w.en]){seen[w.en]=1;out.push({e:w.en,t:Q2.weakestAb(w.en)})}});
   return out;
 }
 function task(){
