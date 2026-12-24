@@ -19,11 +19,11 @@ button{font:inherit;color:inherit}
 .decor img{width:100%;display:block}
 .decor.lamp.glow img{filter:drop-shadow(0 0 10px rgba(255,214,110,.95)) drop-shadow(0 0 22px rgba(255,200,90,.7))}
 .pal{position:absolute;transform:translate(-50%,-100%);border:0;background:none;padding:0;cursor:pointer;display:flex;flex-direction:column;align-items:center}
-.pal .shadow{position:absolute;left:50%;bottom:-4%;width:70%;height:12%;transform:translateX(-50%);border-radius:50%;background:rgba(40,60,20,.28);filter:blur(2px)}
-.pal .pic{position:relative;width:100%;aspect-ratio:1/1;display:grid;place-items:center}
+.pal .shadow{position:absolute;left:50%;bottom:calc(var(--cut,0) * 100% - 5%);width:62%;height:11%;transform:translateX(-50%);border-radius:50%;background:rgba(40,60,20,.28);filter:blur(2px)}
+.pal .pic{position:relative;width:100%;aspect-ratio:1/1;display:grid;place-items:center;margin-bottom:calc(var(--cut,0) * var(--s) * -1)}
 .pal .pic img{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 4px 6px rgba(40,50,20,.25))}
 .pal .fb{width:78%;aspect-ratio:1/1;border-radius:50%;display:grid;place-items:center;font-size:calc(var(--s)*.38);box-shadow:inset 0 -6px 0 rgba(0,0,0,.12)}
-.pal .tag{position:relative;margin-top:2px;background:rgba(255,255,255,.92);border-radius:999px;padding:2px 10px;font-size:13px;font-weight:800;white-space:nowrap;box-shadow:0 2px 6px rgba(40,50,20,.15)}
+.pal .tag{position:relative;z-index:1;margin-top:4px;background:rgba(255,255,255,.92);border-radius:999px;padding:2px 10px;font-size:13px;font-weight:800;white-space:nowrap;box-shadow:0 2px 6px rgba(40,50,20,.15)}
 .pal .tag b{color:#b07a10}
 .pal.bob .pic{animation:bob 2.6s ease-in-out infinite alternate}
 .pal.hop .pic{animation:hop .5s ease}
@@ -155,12 +155,21 @@ function render(){
   pt.ids.forEach(function(id,i){
     var m=mon(id),sp=SPOTS[i],depth=.78+.22*((sp[1]-60)/26),s=sz*depth,evo=(dex[id]||0)>=3,src=LOCAL[evo?id+'e':id]||(evo?LOCAL[id]:'')||'';
     var pic=src?'<img src="'+src+'" alt="">':'<span class="fb" style="background:'+m[3]+';--s:'+s+'px">'+m[4]+'</span>';
-    html+='<button class="pal bob" data-id="'+id+'" style="left:'+sp[0]+'%;top:'+sp[1]+'%;width:'+s+'px;z-index:'+(sp[1]+10)+';--s:'+s+'px"><span class="shadow"></span><span class="pic">'+pic+'</span><span class="tag">'+(i===0&&!pt.demo?'<b>★</b> ':'')+esc(nameOf(id,evo))+'</span></button>';
+    html+='<button class="pal bob" data-id="'+id+'" style="left:'+sp[0]+'%;top:'+sp[1]+'%;width:'+s+'px;z-index:'+(sp[1]+10)+';--s:'+s+'px"><span class="pic"><span class="shadow"></span>'+pic+'</span><span class="tag">'+(i===0&&!pt.demo?'<b>★</b> ':'')+esc(nameOf(id,evo))+'</span></button>';
   });
   world.innerHTML=html;
+  world.querySelectorAll('.pal img').forEach(function(im){if(im.complete)trim(im);else im.onload=function(){trim(im)}});
   var nLocal=Object.keys(LOCAL).length;
   document.getElementById('pvNote').textContent=(pt.demo?'這台裝置還沒有收服紀錄，先用示意夥伴排位置。':'顯示這台裝置上收服次數最多的夥伴，第一隻是出戰夥伴（★）。')+(nLocal?' 已讀到 '+nLocal+' 張本機自訂圖片。':' 這台裝置沒有本機自訂圖片，先用表情符號代替；請用已匯入圖片的那台 iPad 打開這頁。');
 }
+/* 量出圖片實際畫到哪裡（去背圖下方常有透明留白），讓名牌和影子貼著腳下 */
+var CUT={};
+function trim(im){var k=im.src;if(CUT[k]!==undefined)return setCut(im,CUT[k]);
+  try{var n=64,c=document.createElement('canvas');c.width=c.height=n;var x=c.getContext('2d');x.drawImage(im,0,0,n,n);var d=x.getImageData(0,0,n,n).data,b=-1;
+    for(var y=n-1;y>=0&&b<0;y--)for(var i=0;i<n;i++)if(d[(y*n+i)*4+3]>24){b=y;break}
+    CUT[k]=b<0?0:Math.max(0,(n-1-b)/n);}catch(e){CUT[k]=0}
+  setCut(im,CUT[k])}
+function setCut(im,v){var p=im.closest('.pal');if(p)p.style.setProperty('--cut',v.toFixed(3))}
 function timeSlot(){if(P.t!=='auto')return P.t;var d=new Date(),h=d.getHours()+d.getMinutes()/60;return h>=6&&h<16.5?'day':h>=16.5&&h<18.5?'dusk':'night'}
 function applyTime(){var t=timeSlot();['Day','Dusk','Night'].forEach(function(k){document.getElementById('bg'+k).classList.toggle('on',k.toLowerCase()===t)});
   document.getElementById('tint').style.opacity=t==='night'?1:0;
