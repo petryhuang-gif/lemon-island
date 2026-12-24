@@ -46,18 +46,31 @@ var Q2 = (function () {
   function examPeriod() {
     var e = S.exam.vocab || {}, st = e.date || FINAL.start, en = e.date || FINAL.end;
     var t = dnum(Date.now()), a = dnum(Date.parse(st + 'T12:00:00')), b = dnum(Date.parse(en + 'T12:00:00'));
-    return { on: t >= a - 7 && t <= b, days: a - t, scope: e.scope || 'W9–W16' };
+    return { on: t >= a - 7 && t <= b, days: a - t, left: Math.max(1, a - t + 1), from: a - 7, scope: e.scope || 'W9–W16' };
   }
+  function examPool() { var seen = {}; return ALL.filter(function (w) { if (w.wk > 16 || seen[w.en]) return false; seen[w.en] = 1; return true }) }
+  // 期末範圍「已練過」：複習期開始後，這個字有任一能力自己答對過，或拼字已熟練
+  function covered(w, from) { if (status(w, 'S') === 'mastered') return true; return ['L', 'M', 'S'].some(function (ab) { return recs(w, ab).some(function (r) { return r[1] === 'i' && dnum(r[0]) >= from }) }) }
+  function examCoverage() { var ep = examPeriod(), P = examPool(), n = 0; P.forEach(function (w) { if (covered(w.en, ep.from)) n++ }); return { done: n, total: P.length } }
+  function practicedSince(w, from) { return ['L', 'M', 'S'].some(function (ab) { return recs(w, ab).some(function (r) { return dnum(r[0]) >= from }) }) }
   // 每日任務的字：期末複習期間從 W9–W16 挑 10 個最需要練的；平常是今天要考的字，不足 6 個時補到期複習的字
   function taskWords() {
     var ep = examPeriod();
     if (ep.on) {
-      var pool = ALL.filter(function (w) { return w.wk <= 16 }), seen = {};
-      pool = pool.filter(function (w) { if (seen[w.en]) return false; seen[w.en] = 1; return true });
-      var sc = function (w) { var any = ['L', 'M', 'S'].some(function (ab) { return recs(w.en, ab).length }); return isDue(w.en) ? 3 + weakScore(w.en) : !any ? 2 : status(w.en, 'S') !== 'mastered' ? 1.5 : 0 };
-      return shuf(pool).sort(function (a, b) { return sc(b) - sc(a) }).slice(0, 10);
+      // 不假設每天都玩：先排到期該複習的字（最多 4 個），其餘從「還沒練過」的字補；
+      // 題數依「剩下沒練的字 ÷ 離考試剩幾天」調整，10～15 個；漏玩幾天，之後每次會多一點
+      var pool = examPool(), due = pool.filter(function (w) { return isDue(w.en) }).sort(function (a, b) { return weakScore(b.en) - weakScore(a.en) });
+      var unc = shuf(pool.filter(function (w) { return !isDue(w.en) && !covered(w.en, ep.from) })).sort(function (a, b) { return (S.wr[b.en] || 0) - (S.wr[a.en] || 0) });
+      var size = Math.max(10, Math.min(15, Math.ceil(unc.length / ep.left))), out = due.slice(0, 4), have = {};
+      out.forEach(function (w) { have[w.en] = 1 });
+      unc.concat(due.slice(4), shuf(pool)).forEach(function (w) { if (out.length < size && !have[w.en]) { have[w.en] = 1; out.push(w) } });
+      return out;
     }
-    var tw = todayWords().slice(0, 10), have = {}; tw.forEach(function (w) { have[w.en] = 1 });
+    // 平常：今天要考的字，加上這週前幾天漏練的字（這週一以來完全沒練過的），最多 10 個
+    var d0 = new Date(), mon = dnum(Date.now()) - ((d0.getDay() + 6) % 7), q = quizDay();
+    var tw = todayWords().slice(), have = {}; tw.forEach(function (w) { have[w.en] = 1 });
+    weekWords(quizWeek()).filter(function (w) { return !have[w.en] && String(w.days).split('').some(function (c) { return +c < q }) && !practicedSince(w.en, mon) }).forEach(function (w) { if (tw.length < 10) { have[w.en] = 1; tw.push(w) } });
+    tw = tw.slice(0, 10);
     if (tw.length < 6) ALL.filter(function (w) { return !have[w.en] && isDue(w.en) }).sort(function (a, b) { return weakScore(b.en) - weakScore(a.en) }).forEach(function (w) { if (tw.length < 6 && !have[w.en]) { have[w.en] = 1; tw.push(w) } });
     if (tw.length < 6) shuf(weekWords(quizWeek())).forEach(function (w) { if (tw.length < 6 && !have[w.en]) { have[w.en] = 1; tw.push(w) } });
     return tw;
@@ -253,7 +266,7 @@ var Q2 = (function () {
   function restOnce() { if (restShown || !overTime()) return false; restShown = true; return true }
 
   return { S: S, V: V, save: save, saveV: saveV, today: today, dayOf: dayOf, dnum: dnum, esc: esc, shuf: shuf,
-    ALL: ALL, BYEN: BYEN, weekWords: weekWords, todayWords: todayWords, taskWords: taskWords, examPeriod: examPeriod, quizWeek: quizWeek, autoWeek: autoWeek, quizDay: quizDay, AB: AB, status: status, dueIn: dueIn, rec: rec, recs: recs, weakScore: weakScore, weakestAb: weakestAb, newlyMastered: newlyMastered, examSoon: examSoon,
+    ALL: ALL, BYEN: BYEN, weekWords: weekWords, todayWords: todayWords, taskWords: taskWords, examPeriod: examPeriod, examCoverage: examCoverage, examPool: examPool, covered: covered, quizWeek: quizWeek, autoWeek: autoWeek, quizDay: quizDay, AB: AB, status: status, dueIn: dueIn, rec: rec, recs: recs, weakScore: weakScore, weakestAb: weakestAb, newlyMastered: newlyMastered, examSoon: examSoon,
     MONS: MONS, REGIONS: REGIONS, DECOR: DECOR, SLOT: SLOT, RANK: RANK, info: info, shownName: shownName, caught: caught, isEvo: isEvo, level: level, exp: exp, PER: PER, giveExp: giveExp, rollMon: rollMon, pityLeft: pityLeft, legendBoost: legendBoost, PITY: PITY, isDue: isDue, doCatch: doCatch, catchesToday: catchesToday, noteCatch: noteCatch, buddy: buddy,
     stars: stars, weekStars: weekStars, rank: rank, caughtIds: caughtIds, typeNow: typeNow, owned: owned, campIds: campIds, campDecor: campDecor, fxOf: fxOf, masteredWords: masteredWords, taskDays: taskDays,
     pd: pd, hist: hist, loadLocal: loadLocal, LOCAL: LOCAL, imgSrc: imgSrc, picHTML: picHTML, fitFeet: fitFeet, timeSlot: timeSlot, playFx: playFx, beep: beep, say: say, voices: voices,

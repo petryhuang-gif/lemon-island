@@ -242,7 +242,9 @@ function taskDone(again){
 function weak(){
   $('ttl').textContent='夥伴特訓';$('sub').textContent='複習還不熟的字';steps(-1);
   var ep=Q2.examPeriod(),list;
-  if(ep.on){$('ttl').textContent='期末加練';$('sub').textContent='W9–W16 再練 8 個字';var done={};(S.task&&S.task.words||[]).forEach(function(e){done[e]=1});list=Q2.taskWords().filter(function(w){return !done[w.en]}).slice(0,8).map(function(w,i){return {e:w.en,t:i%3===2?'L':Q2.status(w.en,'S')==='mastered'?'M':'S'}})}
+  if(ep.on){var cv=Q2.examCoverage();$('ttl').textContent='期末加練';$('sub').textContent='期末範圍已練 '+cv.done+'/'+cv.total+' 字・再練 8 個';var done={};(S.task&&S.task.d===Q2.today()&&S.task.words||[]).forEach(function(e){done[e]=1});
+    var P=Q2.examPool(),due=P.filter(function(w){return Q2.isDue(w.en)}),unc=Q2.shuf(P.filter(function(w){return !done[w.en]&&!Q2.isDue(w.en)&&!Q2.covered(w.en,ep.from)}));
+    list=due.slice(0,3).concat(unc).filter(function(w){return !done[w.en]}).slice(0,8).map(function(w,i){return {e:w.en,t:i%3===2?'L':'S'}})}
   else list=Q2.ALL.filter(function(w){return Q2.isDue(w.en)||Q2.weakScore(w.en)>1}).sort(function(a,b){return Q2.weakScore(b.en)-Q2.weakScore(a.en)}).slice(0,6).map(function(w){return {e:w.en,t:Q2.weakestAb(w.en)}});
   if(!list.length){$('stage').innerHTML='<div class="card2 card"><b>目前沒有需要特訓的字！</b><a class="btn" href="index.html">回營地</a></div>';return}
   runItems(list,{},function(){var pd=Q2.pd(),d=Q2.today(),lines=[],bud=Q2.buddy(),ok=G.res.filter(Boolean).length;
