@@ -413,88 +413,188 @@ $('qday').onchange=e=>{QDAY=+e.target.value;home()};
 /* ===== 期末特訓 ===== */
 const ALLW={};WEEKS.forEach(wk=>words(wk).forEach(w=>{if(!ALLW[w.en.toLowerCase()]&&w.img)ALLW[w.en.toLowerCase()]=w}));
 const IMGW=en=>ALLW[en.toLowerCase()];
-const picOf=en=>{const w=IMGW(en);return w?imgTag(w):`<div class="alt">${esc(en)}</div>`};
+const EMO={elephant:'🐘',squirrel:'🐿️',zebra:'🦓',lion:'🦁',giraffe:'🦒',koala:'🐨',eagle:'🦅',bird:'🐦',whale:'🐋',dolphin:'🐬',turtle:'🐢',fish:'🐟',shark:'🦈',kangaroo:'🦘',frog:'🐸',snake:'🐍',fox:'🦊',bear:'🐻',duck:'🦆',horse:'🐴',chick:'🐤',chicken:'🐔',hen:'🐔',baby:'👶',bucket:'🪣',rope:'🪢',cup:'🥛',jug:'🫖','school bus':'🚌',bus:'🚌',football:'⚽',cushion:'🛋️',towel:'🧣','rubber band':'➰',pot:'🍲',fork:'🍴',mirror:'🪞',book:'📖',pen:'🖊️',pencil:'✏️',bag:'🎒',ruler:'📏',cat:'🐱',happy:'😄',sad:'😢',angry:'😠',tired:'😪',scared:'😨',food:'🍔',water:'💧',eat:'🍔',drink:'🥤',monkey:'🐒',rabbit:'🐰',mice:'🐭',cow:'🐄',cows:'🐄',farmer:'👨‍🌾',bike:'🚲',living:'🌱',move:'🐾',sizes:'🐘🐁',paper:'📄',egg:'🥚',milk:'🥛',spell:'🔤',genre:'📚',party:'💃',chair:'🪑',prince:'🤴',home:'🏠'};
+const picOf=en=>{const w=IMGW(en);if(w)return imgTag(w);const e=EMO[en];return e?`<div class="emo">${e}</div>`:`<div class="alt">${esc(en)}</div>`};
 const O=(t,z)=>({t,z});
-const mk=(q,zh,pic,right,wrongs)=>{const opts=shuf([right,...wrongs]);return {q,zh,pic,opts,a:opts.indexOf(right)}};
+const mk=(q,zh,pic,right,wrongs)=>{const opts=shuf([right,...wrongs]);return {q,zh,pic,opts,a:opts.indexOf(right),say:q.replace(/_{2,}/g,' blank ')}};
 const pick=a=>a[Math.random()*a.length|0];
-const SCI_LIVING=['pigeon','hare','buffalo','baboon','manta ray','crocodile','potted plant','flower'];
-const SCI_NONLIVING=['bench','fountain','marble','ball','balloon','car','robot','teddy bear','bottle','kite','truck','doll'];
-const SCI_HOME={'manta ray':['water','水裡'],hare:['land','陸地'],buffalo:['land','陸地'],baboon:['land','陸地'],pigeon:['sky','天空']};
-const SCI_MOVE={hare:['hop','跳'],pigeon:['fly','飛'],'manta ray':['swim','游泳'],buffalo:['walk','走路']};
-const SCI_MADE=[['tyre','rubber','橡膠'],['T-shirt','cloth','布'],['window','glass','玻璃'],['wood','wood','木頭'],['paper','paper','紙'],['bottle','plastic','塑膠']];
-const SCI_SHAPE=[['rectangle','長方形'],['square','正方形'],['triangle','三角形'],['circle','圓形']];
-function sciQ(){
-  const t=pick(['life','life','home','move','made','shape','feel','part','grow']);
-  if(t==='life'){const live=Math.random()<.5,en=pick(live?SCI_LIVING:SCI_NONLIVING);
-    return mk('Is it a living thing or a non-living thing?','這是生物還是非生物？',picOf(en),live?O('living thing','生物'):O('non-living thing','非生物'),[live?O('non-living thing','非生物'):O('living thing','生物')])}
-  if(t==='home'){const en=pick(Object.keys(SCI_HOME)),[a,z]=SCI_HOME[en];const all=[['land','陸地'],['water','水裡'],['sky','天空']];
-    return mk(`Where does the ${en} live?`,`${IMGW(en)?IMGW(en).zh:en}住在哪裡？`,picOf(en),O(a,z),all.filter(x=>x[0]!==a).map(x=>O(...x)))}
-  if(t==='move'){const en=pick(Object.keys(SCI_MOVE)),[a,z]=SCI_MOVE[en];const all=[['hop','跳'],['fly','飛'],['swim','游泳'],['walk','走路']];
-    return mk(`How does the ${en} move?`,`${IMGW(en)?IMGW(en).zh:en}怎麼移動？`,picOf(en),O(a,z),shuf(all.filter(x=>x[0]!==a)).slice(0,2).map(x=>O(...x)))}
-  if(t==='made'){const [en,a,z]=pick(SCI_MADE);const all=SCI_MADE.filter(x=>x[1]!==a);
-    return mk(`What is it made of?`,'它是用什麼做的？',picOf(en),O(a,z),shuf(all).slice(0,2).map(x=>O(x[1],x[2])))}
-  if(t==='shape'){const [a,z]=pick(SCI_SHAPE);
-    return mk('What shape is it?','這是什麼形狀？',picOf(a),O(a,z),shuf(SCI_SHAPE.filter(x=>x[0]!==a)).slice(0,2).map(x=>O(...x)))}
-  if(t==='feel'){const a=pick(['rough','smooth']);
-    return mk('Is it rough or smooth?','摸起來粗粗的還是滑滑的？',picOf(a),a==='rough'?O('rough','粗糙的'):O('smooth','光滑的'),[a==='rough'?O('smooth','光滑的'):O('rough','粗糙的')])}
-  if(t==='part'){const fish=Math.random()<.5;
-    return mk(fish?'Which part helps a fish swim?':'Which part helps a bird fly?',fish?'魚用身體的哪個部分游泳？':'鳥用身體的哪個部分飛？',picOf(fish?'fin':'wing'),fish?O('fin','鰭'):O('wing','翅膀'),[fish?O('wing','翅膀'):O('fin','鰭'),O('hat','帽子')])}
-  const live=Math.random()<.5,en=pick(live?['hare','pigeon','buffalo','flower']:['robot','teddy bear','car','bench']);
-  return mk(`Can the ${en} grow?`,`${IMGW(en)?IMGW(en).zh:en}會長大嗎？`,picOf(en),live?O('Yes, it can.','會'):O('No, it can\u2019t.','不會'),[live?O('No, it can\u2019t.','不會'):O('Yes, it can.','會')])
-}
-const TOYS=['ball','balloon','car','doll','kite','robot','teddy bear','truck','hat','T-shirt'];
-const HE=['father','brother','grandpa'],SHE=['mother','sister','grandma'];
-const NUMW=['','one','two','three','four','five','six','seven','eight','nine','ten'];
-const FEEL=[['happy','開心','😄'],['sad','難過','😢'],['angry','生氣','😠'],['tired','累','😪']];
-const ROOMS=[['kitchen','廚房'],['bedroom','臥室'],['bathroom','浴室'],['living room','客廳']];
+const QD=([q,zh,pic,r,w],tag)=>{const o=Object.assign(mk(q,zh,picOf(pic),O(...r),w.map(x=>O(...x))),{tag});if(/^Which word is spelled/.test(q)){o.noSayOpt=true;o.say=`Which word is spelled right? ${r[0]}.`}return o};
+function takeMix(pools,counts){counts=shuf(counts.slice());let out=[];pools.forEach((p,i)=>out=out.concat(shuf(p).slice(0,counts[i])));return shuf(out)}
+
+/* ===== Science｜My Pals 1A Unit 4 / 5 / 7 ===== */
+const LIV=[['living thing','生物'],['non-living thing','非生物']];
+const SCI_U4=[
+ ['People and animals are ___.','人和動物是___。','living thing',['living things','生物'],[['non-living things','非生物'],['toys','玩具']]],
+ ['Living things need air, food and water to stay ___.','生物需要空氣、食物和水才能___。','air',['alive','活著'],[['die','死掉'],['big','很大']]],
+ ['Living things ___ to changes.','生物會對變化做出___。','respond to changes',['respond','反應'],[['sleep','睡覺'],['paint','畫']]],
+ ['Living things ___ and change.','生物會___和改變。','grow',['grow','長大'],[['break','壞掉'],['type','打字']]],
+ ['Living things can have ___. They can also die.','生物會生___，也會死亡。','have young',['young','寶寶（下一代）'],[['wheels','輪子'],['blankets','毯子']]],
+ ['We need air to ___.','我們需要空氣來___。','breathe',['breathe','呼吸'],[['sweep','掃地'],['jump','跳']]],
+ ['We need water. We ___.','我們需要水，所以我們會___。','drink',['drink','喝'],[['eat','吃'],['fly','飛']]],
+ ['We need food. We ___.','我們需要食物，所以我們會___。','eat',['eat','吃'],[['drink','喝'],['swim','游泳']]],
+ ['The birds fly away when the boy chases them. Living things ___.','男孩追鳥，鳥就飛走了。這表示生物會___。','chase',['respond to changes','對變化有反應'],[['need a bag','需要袋子'],['do not move','不會動']]],
+ ['Do non-living things need air, food and water?','非生物需要空氣、食物和水嗎？','marble',['No, they don\u2019t.','不需要'],[['Yes, they do.','需要']]],
+ ['Can a teddy bear grow and change?','泰迪熊會長大、改變嗎？','teddy bear',['No, it can\u2019t.','不會'],[['Yes, it can.','會']]],
+ ['Non-living things do not move by ___.','非生物不會___移動。','robot',['themselves','自己'],[['the window','窗戶'],['the sky','天空']]],
+ ['Which word is spelled right?','哪一個字拼對了？','breathe',['breathe','呼吸'],[['braethe','（拼錯）'],['breth','（拼錯）']]],
+ ['Which word is spelled right?','哪一個字拼對了？','living thing',['living','活的'],[['liveing','（拼錯）'],['lving','（拼錯）']]]];
+const SCI_LIVE=['pigeon','duck','hare','buffalo','baboon','chicken','horse','baby','chick','flower'],SCI_DEAD=['bench','fountain','marble','teddy bear','robot','bucket','ball','car','doll','kite'];
+function sciLife(){const live=Math.random()<.5,en=pick(live?SCI_LIVE:SCI_DEAD);
+ return Object.assign(mk('Is it a living thing or a non-living thing?','這是生物還是非生物？',picOf(en),O(...LIV[live?0:1]),[O(...LIV[live?1:0])]),{tag:'Unit 4 People and animals'})}
+const SCI_U5=[
+ ['Animals come in different ___ and colours.','動物有不同的___和顏色。','sizes',['sizes','大小'],[['shapes','形狀'],['names','名字']]],
+ ['Is the elephant big or small?','大象是大的還是小的？','elephant',['big','大的'],[['small','小的']]],
+ ['Is the squirrel big or small?','松鼠是大的還是小的？','squirrel',['small','小的'],[['big','大的']]],
+ ['Zebras and lions live on ___.','斑馬和獅子住在___。','zebra',['land','陸地'],[['water','水裡'],['the sky','天空']]],
+ ['Whales and dolphins live in the ___.','鯨魚和海豚住在___。','whale',['water','水裡'],[['land','陸地'],['tree','樹上']]],
+ ['Where does the koala live?','無尾熊住在哪裡？','koala',['in a tree','樹上'],[['in the water','水裡'],['in the sky','天空']]],
+ ['Where does the turtle live?','海龜住在哪裡？','turtle',['in the water','水裡'],[['in a tree','樹上'],['in the sky','天空']]],
+ ['Where can we see birds flying?','我們在哪裡看得到鳥在飛？','eagle',['in the sky','天空'],[['in the water','水裡'],['under the ground','地底下']]],
+ ['Birds fly with their ___.','鳥用___飛。','wing',['wings','翅膀'],[['legs','腳'],['fins','鰭']]],
+ ['Fish swim with their fins and their ___.','魚用鰭和___游泳。','tail',['tails','尾巴'],[['wings','翅膀'],['legs','腳']]],
+ ['Turtles swim with their ___.','海龜用___游泳。','turtle',['flippers','鰭狀肢（蹼）'],[['wings','翅膀'],['tails','尾巴']]],
+ ['Kangaroos ___ with their legs.','袋鼠用腳___。','kangaroo',['hop','跳'],[['swim','游泳'],['fly','飛']]],
+ ['How does the snake move?','蛇怎麼移動？','snake',['glide','滑行'],[['hop','跳'],['fly','飛']]],
+ ['How do baboons move in the trees?','狒狒在樹上怎麼移動？','baboon',['swing','盪'],[['swim','游泳'],['glide','滑行']]],
+ ['How does the frog move?','青蛙怎麼移動？','frog',['hop','跳'],[['glide','滑行'],['fly','飛']]],
+ ['Bears walk and run with their ___.','熊用___走路和跑步。','bear',['legs','腳'],[['wings','翅膀'],['fins','鰭']]],
+ ['Birds fly. Snakes glide. Rabbits hop. Animals ___ in different ways.','鳥會飛、蛇會滑行、兔子會跳。動物用不同的方式___。','move',['move','移動'],[['eat','吃'],['sleep','睡覺']]],
+ ['Which part of the fish is this?','這是魚的哪個部位？','fin',['fin','鰭'],[['wing','翅膀'],['leg','腳']]]];
+const SCI_U7=[
+ ['What shape is it?','這是什麼形狀？','triangle',['triangle','三角形'],[['circle','圓形'],['square','正方形']]],
+ ['What shape is it?','這是什麼形狀？','rectangle',['rectangle','長方形'],[['square','正方形'],['triangle','三角形']]],
+ ['What shape is it?','這是什麼形狀？','circle',['circle','圓形'],[['triangle','三角形'],['rectangle','長方形']]],
+ ['What shape is it?','這是什麼形狀？','square',['square','正方形'],[['circle','圓形'],['rectangle','長方形']]],
+ ['The road is ___.','馬路摸起來是___。','road',['rough','粗糙的'],[['smooth','光滑的']]],
+ ['The basketball is ___.','籃球摸起來是___。','basketball',['rough','粗糙的'],[['smooth','光滑的']]],
+ ['The slide is ___.','溜滑梯摸起來是___。','slide',['smooth','光滑的'],[['rough','粗糙的']]],
+ ['The bowling ball is ___.','保齡球摸起來是___。','bowling ball',['smooth','光滑的'],[['rough','粗糙的']]],
+ ['The marbles are ___.','彈珠摸起來是___。','marble',['smooth','光滑的'],[['rough','粗糙的']]],
+ ['The tyres are ___.','輪胎摸起來是___。','tyre',['rough','粗糙的'],[['smooth','光滑的']]],
+ ['This cup can hold a little water. It is ___.','這個杯子只能裝一點點水，它是___。','cup',['small','小的'],[['big','大的']]],
+ ['This fish tank can hold many fish. It is ___.','這個魚缸可以裝很多魚，它是___。','fish tank',['big','大的'],[['small','小的']]],
+ ['The towel is soft and light. It is made of ___.','毛巾軟軟的、很輕，它是___做的。','towel',['cloth','布'],[['glass','玻璃'],['metal','金屬']]],
+ ['You can pull this band easily. It is made of ___.','這條橡皮筋可以輕鬆拉長，它是___做的。','rubber band',['rubber','橡膠'],[['wood','木頭'],['paper','紙']]],
+ ['This bottle is light. It is made of ___.','這個瓶子很輕，它是___做的。','bottle',['plastic','塑膠'],[['metal','金屬'],['wood','木頭']]],
+ ['This bottle is clear and hard. It will break if you drop it. It is made of ___.','這個瓶子透明又硬，掉下去會破，它是___做的。','glass',['glass','玻璃'],[['plastic','塑膠'],['cloth','布']]],
+ ['The pages of books are made of ___.','書的書頁是___做的。','book',['paper','紙'],[['metal','金屬'],['rubber','橡膠']]],
+ ['This chair is brown, hard and strong. It is made of ___.','這張椅子是咖啡色、又硬又堅固，它是___做的。','wood',['wood','木頭'],[['paper','紙'],['cloth','布']]],
+ ['Mirrors are made of ___.','鏡子是___做的。','mirror',['glass','玻璃'],[['wood','木頭'],['rubber','橡膠']]],
+ ['T-shirts are made of ___.','T 恤是___做的。','T-shirt',['cloth','布'],[['glass','玻璃'],['metal','金屬']]],
+ ['Metal, wood and some plastics are hard and ___.','金屬、木頭和有些塑膠又硬又___。','metal',['strong','堅固'],[['soft','軟'],['thin','薄']]],
+ ['Paper is light and ___.','紙很輕又很___。','paper',['thin','薄'],[['heavy','重'],['hard','硬']]],
+ ['Glass is clear, hard and ___.','玻璃透明、硬，而且___。','glass',['smooth','光滑'],[['soft','軟'],['rough','粗糙']]],
+ ['Cloth is light and ___.','布很輕又很___。','cloth',['soft','軟'],[['hard','硬'],['heavy','重']]],
+ ['You can bend and pull ___.','你可以把___彎曲和拉長。','rubber',['rubber','橡膠'],[['glass','玻璃'],['wood','木頭']]],
+ ['It is strong and hard. It is not clear. What is it?','它堅固又硬，但不透明。它是什麼？','pot',['a metal pot','金屬鍋子'],[['a glass bottle','玻璃瓶'],['paper','紙']]],
+ ['Things look and feel ___.','東西看起來、摸起來都___。','shape',['different','不一樣'],[['the same','一樣'],['sad','難過']]],
+ ['Which word is spelled right?','哪一個字拼對了？','cloth',['cloth','布'],[['clothic','（拼錯）'],['colth','（拼錯）']]],
+ ['Which word is spelled right?','哪一個字拼對了？','rubber',['rubber','橡膠'],[['ruber','（拼錯）'],['rubbr','（拼錯）']]],
+ ['Which word is spelled right?','哪一個字拼對了？','plastic',['plastic','塑膠'],[['plastik','（拼錯）'],['palstic','（拼錯）']]]];
+function sciQs(){
+ const u4=SCI_U4.map(d=>()=>QD(d,'Unit 4 People and animals')).concat([sciLife,sciLife,sciLife]);
+ const u5=SCI_U5.map(d=>()=>QD(d,'Unit 5 More about animals')),u7=SCI_U7.map(d=>()=>QD(d,'Unit 7 Things around me'));
+ return takeMix([u4,u5,u7],[3,3,2]).map(f=>f())}
+
+/* ===== Grammar｜依範圍單句型（講義未提供） ===== */
+const G_THINGS=['book','pen','pencil','bag','ruler','ball','car','doll','kite','robot','teddy bear','truck','balloon','hat'];
+const G_ZH={book:'書',pen:'原子筆',pencil:'鉛筆',bag:'書包',ruler:'尺'};
+const zhOf=x=>G_ZH[x]||(IMGW(x)?IMGW(x).zh:x);
+const HE=['father','brother','grandpa'],SHE=['mother','sister','grandma'],ITS=['cat','book','ball','robot','teddy bear'];
+const FEEL=[['happy','開心'],['sad','難過'],['angry','生氣'],['tired','累'],['scared','害怕']];
 const an=w=>/^[aeiou]/i.test(w)?'an':'a';
-function gramQ(){
-  const t=pick(['isit','isit','what','many','many','who','feel','where']);
-  if(t==='isit'){const x=pick(TOYS),yes=Math.random()<.5,y=yes?x:pick(TOYS.filter(z=>z!==x));
-    return mk(`Is it ${an(y)} ${y}?`,`這是 ${y} 嗎？`,picOf(x),yes?O('Yes, it is.','是'):O('No, it isn\u2019t.','不是'),[yes?O('No, it isn\u2019t.','不是'):O('Yes, it is.','是')])}
-  if(t==='what'){const x=pick(TOYS),ws=shuf(TOYS.filter(z=>z!==x)).slice(0,2);
-    return mk('What is it?','這是什麼？',picOf(x),O(`It\u2019s ${an(x)} ${x}.`,IMGW(x)?IMGW(x).zh:''),ws.map(z=>O(`It\u2019s ${an(z)} ${z}.`,IMGW(z)?IMGW(z).zh:'')))}
-  if(t==='many'){const x=pick(['ball','car','kite','robot','balloon','teddy bear']),n=2+(Math.random()*7|0),w=IMGW(x);
-    const pic=`<div class="many">${Array.from({length:n},()=>w?`<img src="${IMG+esc(w.img)}" alt="">`:'●').join('')}</div>`;
-    const pl=x==='teddy bear'?'teddy bears':x+'s';const wr=shuf([n-1,n+1,n+2].filter(v=>v>0&&v<=10&&v!==n)).slice(0,2);
-    return mk(`How many ${pl}?`,'有幾個？',pic,O(NUMW[n],String(n)),wr.map(v=>O(NUMW[v],String(v))))}
-  if(t==='who'){const r=Math.random(),grp=r<.4?HE:r<.8?SHE:TOYS,x=pick(grp),a=grp===HE?'He':grp===SHE?'She':'It';
-    return mk('He, she or it?','要用 He、She 還是 It？',picOf(x),O(a,a==='He'?'他（男生）':a==='She'?'她（女生）':'它（東西）'),['He','She','It'].filter(z=>z!==a).map(z=>O(z,z==='He'?'他（男生）':z==='She'?'她（女生）':'它（東西）')))}
-  if(t==='feel'){const [a,z,e]=pick(FEEL);
-    return mk('How does he feel?','他的心情怎麼樣？',`<div class="emo">${e}</div>`,O(`He is ${a}.`,z),shuf(FEEL.filter(x=>x[0]!==a)).slice(0,2).map(x=>O(`He is ${x[0]}.`,x[1])))}
-  const [a,z]=pick(ROOMS),who=pick(SHE.concat(HE));
-  return mk(`Where\u2019s ${who}? ${HE.includes(who)?'He':'She'} is in the ...`,`${IMGW(who)?IMGW(who).zh:who}在哪裡？`,picOf(a),O(a,z),shuf(ROOMS.filter(x=>x[0]!==a)).slice(0,2).map(x=>O(...x)))
-}
-const STORY=[
- ['pc','Who is Peter\u2019s new baby?','Peter 家裡新來的寶寶是誰？','cradle',O('his sister','他的妹妹'),[O('his brother','他的弟弟'),O('his cousin','他的表兄弟')]],
- ['pc','What color does Dad paint the baby things?','爸爸把寶寶的東西漆成什麼顏色？','crib',O('pink','粉紅色'),[O('blue','藍色'),O('green','綠色')]],
- ['pc','Who runs away with Peter?','誰跟 Peter 一起離家出走？','dog biscuit',O('his dog','他的狗'),[O('his mom','他的媽媽'),O('a crocodile','一隻鱷魚')]],
- ['pc','Why can\u2019t Peter sit in his little chair?','Peter 為什麼不能坐他的小椅子？','fit',O('He is too big.','他長太大了'),[O('The chair is broken.','椅子壞了'),O('The chair is pink.','椅子是粉紅色')]],
- ['pc','What does Peter do at the end?','故事最後 Peter 做了什麼？','picture',O('He paints his chair for his sister.','幫妹妹把椅子漆成粉紅色'),[O('He runs away again.','又跑走了'),O('He goes to sleep.','去睡覺')]],
- ['cc','What do the cows find in the barn?','乳牛在穀倉發現了什麼？','typewriter',O('a typewriter','一台打字機'),[O('a computer','一台電腦'),O('a blanket','一條毯子')]],
- ['cc','What do the cows want?','乳牛想要什麼？','blanket',O('electric blankets','電毯'),[O('more milk','更多牛奶'),O('a diving board','跳水板')]],
- ['cc','Why do the cows want blankets?','乳牛為什麼想要毯子？','barn',O('The barn is cold at night.','穀倉晚上很冷'),[O('They are hungry.','牠們餓了'),O('They want to swim.','牠們想游泳')]],
- ['cc','What do the cows do when Farmer Brown says no?','農夫說不行，乳牛做了什麼？','go on strike',O('They go on strike. No milk!','罷工，不給牛奶'),[O('They run away.','逃走'),O('They go to sleep.','去睡覺')]],
- ['cc','Who brings the notes to the cows?','誰幫忙把紙條送給乳牛？','note',O('Duck','鴨子'),[O('a hen','母雞'),O('a dog','狗')]],
- ['cc','What do the ducks want at the end?','故事最後鴨子想要什麼？','diving board',O('a diving board','跳水板'),[O('a typewriter','打字機'),O('electric blankets','電毯')]],
- ['ci','Who is mean to Cinderella?','誰對灰姑娘很壞？','mean',O('her stepmother and stepsisters','後母和姊姊們'),[O('the prince','王子'),O('the fairy godmother','仙女教母')]],
- ['ci','What turns into a coach?','什麼東西變成了馬車？','pumpkin',O('a pumpkin','南瓜'),[O('a tomato','番茄'),O('a slipper','拖鞋')]],
- ['ci','Where is the ball?','舞會在哪裡舉行？','castle',O('at the castle','在城堡'),[O('in the barn','在穀倉'),O('at the pond','在池塘')]],
- ['ci','What must Cinderella do when the chimes ring?','鐘聲響起時，灰姑娘一定要做什麼？','chime',O('go home','趕快回家'),[O('dance more','繼續跳舞'),O('eat cake','吃蛋糕')]],
- ['ci','What does Cinderella lose?','灰姑娘掉了什麼東西？','slippers',O('a slipper','一隻鞋子'),[O('a hat','帽子'),O('a ring','戒指')]],
- ['ci','How does the prince find Cinderella?','王子怎麼找到灰姑娘？','fit',O('The slipper fits her.','鞋子剛好合她的腳'),[O('She sings a song.','她唱了一首歌'),O('She writes a note.','她寫了紙條')]],
- ['ci','What kind of story is Cinderella?','灰姑娘是哪一種故事？','once upon a time',O('a fairy tale','童話故事'),[O('a science book','自然課本'),O('a song','一首歌')]]];
+const PRZ={He:'他（男生）',She:'她（女生）',It:'它（東西、動物）'};
+function gramQ(t){
+ if(t==='isit'){const x=pick(G_THINGS),yes=Math.random()<.5,y=yes?x:pick(G_THINGS.filter(z=>z!==x));
+  const r=yes?O('Yes, it is.','是的'):O(`No, it isn\u2019t. It\u2019s ${an(x)} ${x}.`,`不是，它是${zhOf(x)}`);
+  const w=yes?[O('No, it isn\u2019t.','不是')]:[O('Yes, it is.','是的'),O(`No, it isn\u2019t. It\u2019s ${an(y)} ${y}.`,`不是，它是${zhOf(y)}`)];
+  return mk(`Is it ${an(y)} ${y}?`,`這是${zhOf(y)}嗎？`,picOf(x),r,w)}
+ if(t==='what'){const x=pick(G_THINGS),ws=shuf(G_THINGS.filter(z=>z!==x)).slice(0,2);
+  return mk('What is it?','這是什麼？',picOf(x),O(`It\u2019s ${an(x)} ${x}.`,zhOf(x)),ws.map(z=>O(`It\u2019s ${an(z)} ${z}.`,zhOf(z))))}
+ if(t==='who'){const r=Math.random(),grp=r<.35?HE:r<.7?SHE:ITS,x=pick(grp),a=grp===HE?'He':grp===SHE?'She':'It';
+  const s=grp===ITS?`___ is ${an(x)} ${x}.`:`___ is my ${x}.`;
+  return mk(s,'空格要填 He、She 還是 It？',picOf(x),O(a,PRZ[a]),['He','She','It'].filter(z=>z!==a).map(z=>O(z,PRZ[z])))}
+ if(t==='story'){const [n,a,rest,pc]=pick([['Peter','He','is too big.','chair'],['Susie','She','is a baby.','cradle'],['Cinderella','She','is sweet and nice.','slippers'],['Farmer Brown','He','is furious.','furious'],['The chair','It','is pink.','chair'],['The typewriter','It','is in the barn.','typewriter'],['The prince','He','has a great ball.','castle'],['Willie','He','is Peter\u2019s dog.','dog biscuit']]);
+  return mk(`${n} ${rest} → ___ ${rest}`,`把「${n}」換成 He、She 或 It`,picOf(pc),O(a,PRZ[a]),['He','She','It'].filter(z=>z!==a).map(z=>O(z,PRZ[z])))}
+ const [a,z]=pick(FEEL),who=pick(['He','She']);
+ return mk(`How does ${who==='He'?'he':'she'} feel?`,`${who==='He'?'他':'她'}的心情怎麼樣？`,`<div class="emo">${EMO[a]}</div>`,O(`${who} is ${a}.`,z),shuf(FEEL.filter(x=>x[0]!==a)).slice(0,2).map(x=>O(`${who} is ${x[0]}.`,x[1])))}
+function gramQs(){return shuf(['isit','isit','what','what','who','who','story','feel','feel']).slice(0,8).map(t=>Object.assign(gramQ(t),{tag:'範圍單句型'}))}
+
+/* ===== Reading｜Reading Street 1.4 + 繪本 ===== */
+const ST_PC=[
+ ['Who is Peter\u2019s new baby sister?','Peter 的新妹妹叫什麼名字？','cradle',['Susie','Susie'],[['Willie','Willie'],['Cindy','Cindy']]],
+ ['Who is Willie?','Willie 是誰？','dog biscuit',['Peter\u2019s dog','Peter 的狗'],[['Peter\u2019s father','Peter 的爸爸'],['Peter\u2019s sister','Peter 的妹妹']]],
+ ['Peter built a tall building. Then what happened?','Peter 蓋了一棟高高的積木，然後怎麼了？','crash',['CRASH! It fell down.','砰！倒下來了'],[['It turned pink.','變成粉紅色'],['It ran away.','跑走了']]],
+ ['Why did Mother say \u201cShhh!\u201d?','媽媽為什麼說「噓！」？','crash',['There is a new baby in the house.','家裡有新寶寶'],[['It is lunch time.','午餐時間到了'],['The dog is sleeping.','狗在睡覺']]],
+ ['What color did they paint Peter\u2019s cradle?','他們把 Peter 的搖籃漆成什麼顏色？','cradle',['pink','粉紅色'],[['blue','藍色'],['green','綠色']]],
+ ['Which thing did they NOT paint yet?','哪一樣東西還沒被漆？','chair',['his old chair','他的舊椅子'],[['his crib','嬰兒床'],['his high chair','高腳椅']]],
+ ['\u201cLet\u2019s run away, Willie.\u201d What did Peter put in the shopping bag?','Peter 在購物袋裡裝了什麼？','dog biscuit',['cookies and dog biscuits','餅乾和狗餅乾'],[['milk and eggs','牛奶和蛋'],['paint and brushes','油漆和刷子']]],
+ ['What did Peter take with him?','Peter 帶走了什麼？','picture',['his chair, his toy crocodile and a picture','椅子、玩具鱷魚和照片'],[['a typewriter','打字機'],['a glass slipper','玻璃鞋']]],
+ ['Where did Peter and Willie go?','Peter 和 Willie 去了哪裡？','in front of',['in front of his house','他家門口'],[['to the castle','城堡'],['to the barn','穀倉']]],
+ ['Why couldn\u2019t Peter fit in the chair?','Peter 為什麼坐不進椅子？','fit',['He was too big.','他長太大了'],[['The chair was pink.','椅子是粉紅色'],['Willie sat on it.','Willie 坐在上面']]],
+ ['Where did Peter hide?','Peter 躲在哪裡？','curtain',['behind the curtain','窗簾後面'],[['under the bed','床底下'],['in the barn','穀倉裡']]],
+ ['What did Peter say to Daddy at the end?','故事最後 Peter 跟爸爸說什麼？','grown-up',['Let\u2019s paint the little chair pink for Susie.','把小椅子漆成粉紅色送給 Susie'],[['Let\u2019s run away.','我們逃走吧'],['I want my chair back.','把椅子還我']]],
+ ['Peter sat in a ___ chair.','Peter 坐在一張___椅子上。','grown-up',['grown-up','大人的'],[['baby','寶寶的'],['pink','粉紅色的']]],
+ ['Not far away ___ his old chair.','不遠處___著他的舊椅子。','chair',['stood','立（stand 的過去式）'],[['standed','（錯的寫法）'],['stands','（現在式）']]],
+ ['\u201cThat\u2019s my cradle,\u201d he ___.','「那是我的搖籃。」他心裡___。','think-thought',['thought','想（think 的過去式）'],[['thinked','（錯的寫法）'],['thinks','（現在式）']]],
+ ['\u201c___, we have a new baby in the house.\u201d','「___，我們家有新寶寶了。」','remember',['Remember','記得'],[['Room','房間'],['Picture','照片']]],
+ ['Peter looked into his sister Susie\u2019s ___.','Peter 往妹妹 Susie 的___裡看。','cradle',['room','房間'],[['barn','穀倉'],['castle','城堡']]],
+ ['\u201c...and the ___ of me when I was a baby.\u201d','「……還有我小時候的___。」','picture',['picture','照片'],[['picnic','野餐'],['pizza','披薩']]],
+ ['What kind of story is Peter\u2019s Chair?','Peter\u2019s Chair 是哪一種故事？','genre',['realistic fiction','寫實故事'],[['fairy tale','童話故事'],['a science book','自然課本']]],
+ ['Realistic fiction has characters who act like ___.','寫實故事裡的角色，做的事就像___。','genre',['real people','真的人'],[['princes and princesses','王子和公主'],['cows that type','會打字的牛']]]];
+const ST_CC=[
+ ['What is Farmer Brown\u2019s problem?','Brown 農夫的煩惱是什麼？','problem',['His cows like to type.','他的乳牛喜歡打字'],[['His cows run away.','乳牛逃走了'],['His barn is on fire.','穀倉著火了']]],
+ ['What sound does the typing make?','打字的聲音是什麼？','typewriter',['Click, clack, moo.','Click, clack, moo'],[['Rap, tap, tap.','Rap, tap, tap'],['CRASH!','CRASH!']]],
+ ['What did the first note say?','第一張紙條寫了什麼？','barn',['The barn is very cold at night.','穀倉晚上很冷'],[['The pond is quite boring.','池塘很無聊'],['We want more food.','我們要更多食物']]],
+ ['What did the cows want?','乳牛想要什麼？','electric',['electric blankets','電毯'],[['a diving board','跳水板'],['a new barn','新的穀倉']]],
+ ['Who was cold too?','還有誰也覺得冷？','note',['the hens','母雞'],[['the ducks','鴨子'],['Farmer Brown','農夫']]],
+ ['Farmer Brown said \u201cNo.\u201d What did the cows do?','農夫說不行，乳牛做了什麼？','go on strike',['They went on strike.','罷工'],[['They went to sleep.','去睡覺'],['They ran away.','逃走']]],
+ ['What did the note on the barn door say?','穀倉門上的紙條寫了什麼？','note',['Sorry. We\u2019re closed. No milk today.','抱歉，休息中，今天沒有牛奶'],[['Dear Cows and Hens','親愛的牛和母雞'],['We\u2019d like a diving board.','我們想要跳水板']]],
+ ['The hens went on strike too. What did Farmer Brown get?','母雞也罷工了，農夫拿不到什麼？','go on strike',['no milk and no eggs','沒有牛奶也沒有蛋'],[['milk and eggs','牛奶和蛋'],['electric blankets','電毯']]],
+ ['How did Farmer Brown feel?','Brown 農夫的心情怎麼樣？','furious',['furious','非常生氣'],[['happy','開心'],['sleepy','想睡']]],
+ ['Who brought the ultimatum to the cows?','誰把最後通牒送去給乳牛？','ultimatum',['Duck','鴨子'],[['a hen','母雞'],['Farmer Brown','農夫']]],
+ ['Why did Duck bring the note?','為什麼是鴨子送紙條？','neutral',['Duck was a neutral party.','鴨子是中立的'],[['Duck was cold.','鴨子很冷'],['Duck was furious.','鴨子很生氣']]],
+ ['The cows will exchange the typewriter for ___.','乳牛要用打字機換___。','exchange',['electric blankets','電毯'],[['milk and eggs','牛奶和蛋'],['a diving board','跳水板']]],
+ ['What did the ducks want at the end?','故事最後鴨子想要什麼？','diving board',['a diving board','跳水板'],[['electric blankets','電毯'],['a typewriter','打字機']]],
+ ['Why did the ducks want a diving board?','鴨子為什麼想要跳水板？','pond',['The pond is quite boring.','池塘很無聊'],[['The barn is cold.','穀倉很冷'],['They are hungry.','牠們餓了']]],
+ ['How do the cows end their notes?','乳牛的紙條最後怎麼署名？','sincerely',['Sincerely, The Cows','Sincerely, The Cows（敬上）'],[['Love, Peter','Love, Peter'],['Bye, Duck','Bye, Duck']]],
+ ['Can real cows type?','真的乳牛會打字嗎？','cows',['No. This story is make-believe.','不會，這是想像的故事'],[['Yes. All cows can type.','會，所有牛都會打字']]]];
+const ST_CI=[
+ ['What is Cinderella\u2019s short name?','灰姑娘的小名叫什麼？','once upon a time',['Cindy','Cindy'],[['Susie','Susie'],['Roz','Roz']]],
+ ['Cindy was sweet and ___.','Cindy 又甜美又___。','once upon a time',['nice','善良'],[['mean','壞心'],['furious','非常生氣']]],
+ ['Who were Cindy\u2019s two sisters?','Cindy 的兩個姊姊叫什麼？','mean',['Roz and Gert','Roz 和 Gert'],[['Peter and Willie','Peter 和 Willie'],['Susie and Duck','Susie 和 Duck']]],
+ ['The sisters were not sweet or nice. They were ___.','姊姊們不甜美也不善良，她們很___。','mean',['mean','壞心'],[['happy','開心'],['wise','有智慧']]],
+ ['What did the sisters make Cindy do all day?','姊姊們整天要 Cindy 做什麼？','sweep',['sweep, mop, scrub and dust','掃地、拖地、刷洗、撢灰塵'],[['paint and draw','畫畫'],['type notes','打字寫紙條']]],
+ ['Where was the prince\u2019s great ball?','王子的盛大舞會在哪裡？','castle',['at his castle','他的城堡'],[['in the barn','穀倉'],['in front of the house','家門口']]],
+ ['\u201cMay I go as well?\u201d asked Cindy. What did the sisters say?','Cindy 問能不能去，姊姊們怎麼說？','filthy',['No! Stay home and clean.','不行！待在家打掃'],[['Yes, you can come.','可以，一起來'],['Ask the prince.','去問王子']]],
+ ['Who came to help Cindy?','誰來幫 Cindy？','wise',['a wise old woman','一位有智慧的老婆婆'],[['the prince','王子'],['Roz','Roz']]],
+ ['What turned into a flashy coach?','什麼變成了漂亮的馬車？','pumpkin',['a pumpkin','南瓜'],[['a mop','拖把'],['a slipper','鞋子']]],
+ ['What did six mice turn into?','六隻老鼠變成了什麼？','mice',['horses','馬'],[['cows','牛'],['ducks','鴨子']]],
+ ['When must Cindy be back?','Cindy 要在幾點前回來？','chime',['by twelve o\u2019clock','十二點前'],[['by one o\u2019clock','一點前'],['in the morning','早上']]],
+ ['When the chimes ring, that will be the ___ that everything will turn back.','鐘聲響起，就是一切會變回原樣的___。','chime',['sign','信號'],[['song','歌'],['note','紙條']]],
+ ['Cinderella and the prince twirled and whirled. Then what happened?','他們跳完舞後，發生了什麼事？','chime',['The chimes started clanging. Cindy ran fast.','鐘聲響了，Cindy 趕快跑走'],[['The sisters came.','姊姊們來了'],['The prince ran away.','王子跑走了']]],
+ ['What did Cindy lose on the top step?','Cindy 在最上面的台階掉了什麼？','slippers',['her glass slipper','她的玻璃鞋'],[['her mop','她的拖把'],['her hat','她的帽子']]],
+ ['Back at home, Cindy used her finger to ___ a sad face in the dust.','回到家，Cindy 用手指在灰塵上___一張難過的臉。','dust',['draw','畫'],[['eat','吃'],['sweep','掃']]],
+ ['After she ___ it, her tears fell into the dust.','她___完之後，眼淚掉進灰塵裡。','tear',['drew','畫了（draw 的過去式）'],[['drawed','（錯的寫法）'],['draws','（現在式）']]],
+ ['The glass slipper did not fit Roz or Gert. Who did it fit?','玻璃鞋 Roz 和 Gert 都穿不下，誰穿得下？','fit',['Cinderella','灰姑娘'],[['the wise old woman','老婆婆'],['Susie','Susie']]],
+ ['How does the story end?','故事怎麼結束？','marry-married',['They married and lived happily ever after.','他們結婚，從此過著幸福快樂的日子'],[['Cindy ran away.','Cindy 逃走了'],['The sisters married the prince.','姊姊嫁給王子']]],
+ ['Roz and Gert tried on dresses. Such nice ___!','姊姊們試穿洋裝，好漂亮的___！','color',['colors','顏色'],[['coaches','馬車'],['notes','紙條']]],
+ ['\u201cJust wait and see. I will ___ you.\u201d','「等著看吧，我___給你看。」','wise',['show','展示'],[['sweep','掃'],['yell','大叫']]],
+ ['Each year the prince had a ___ ball at his castle.','每年王子都在城堡舉辦___的舞會。','castle',['great','盛大的'],[['sad','難過的'],['filthy','很髒的']]],
+ ['What kind of story is Cinderella?','灰姑娘是哪一種故事？','genre',['fairy tale','童話故事'],[['realistic fiction','寫實故事'],['a science book','自然課本']]],
+ ['A fairy tale can have ___.','童話故事裡可以有___。','prince',['princes and princesses','王子和公主'],[['only real people','只有真的人'],['science words','自然單字']]]];
 const STN={pc:'Peter\u2019s Chair',cc:'Click, Clack, Moo',ci:'Cinderella'};
-function storyQs(){return shuf(STORY).slice(0,8).map(([b,q,zh,img,r,w])=>Object.assign(mk(q,zh,picOf(img),r,w),{tag:STN[b]}))}
-const EXAMS={ph:['Phonics 聽音辨字','聽字選開頭字母、開頭聲音一樣嗎、聽音圈出正確的字'],phs:['Phonics 拼字','聽 CVC 短字（bed、bus、fox…），把字母照順序拼出來'],sci:['Science 自然','生物和非生物、動物住哪裡、怎麼移動、東西用什麼做的、形狀和觸感'],gram:['句型 Grammar','Is it…? What is it? How many? He / She / It、心情、在哪個房間'],story:['故事 Reading','Peter\u2019s Chair、Click Clack Moo、Cinderella 的故事內容']};
+function storyQs(){return takeMix([ST_PC.map(d=>()=>QD(d,STN.pc)),ST_CC.map(d=>()=>QD(d,STN.cc)),ST_CI.map(d=>()=>QD(d,STN.ci))],[3,3,2]).map(f=>f())}
+const EXAMS={story:['Reading 閱讀（12/29）','Peter\u2019s Chair、Cinderella、Click Clack Moo：故事內容、Genre、課文標記字'],sci:['Science 自然（12/30）','My Pals 1A Unit 4、5、7：生物與非生物、動物住哪裡和怎麼移動、形狀、觸感、材質'],gram:['Grammar 句型（12/31）','範圍單句型：Is it a pen? What is it? He / She / It、Feelings'],ph:['Phonics 聽音辨字','聽字選開頭字母、開頭聲音一樣嗎、聽音圈出正確的字'],phs:['Phonics 拼字','聽 CVC 短字（bed、bus、fox…），把字母照順序拼出來']};
+
 function startExam(k){
   if(k==='phs')return startPhSpell();
-  cur.special='exam-'+k;const qs=k==='ph'?Array.from({length:8},phQ):k==='sci'?Array.from({length:8},sciQ):k==='gram'?Array.from({length:8},gramQ):storyQs();
+  cur.special='exam-'+k;const qs=k==='ph'?Array.from({length:8},phQ):k==='sci'?sciQs():k==='gram'?gramQs():storyQs();
   G={mode:'mcq',kind:k,q:qs,n:qs.length,miss:0,i:0,res:[],lock:false};$('playName').textContent='期末特訓：'+EXAMS[k][0];go('play');mcq();
 }
 function mcq(){
   prog();const Q=G.q[G.i];G.tries=0;G.lock=false;G.sel=-1;
-  $('stage').innerHTML=buddyBar()+`<div class="pic" style="height:min(28vh,220px)">${Q.pic}</div>${Q.tag?`<p class="hint zh" style="margin:0 0 4px">📖 ${esc(Q.tag)}</p>`:''}${cur.special&&GEN[cur.special.slice(5)]?'<p class="hint zh gen" style="margin:0 0 4px;font-size:13px">一般練習題</p>':''}<div class="ask" style="margin:6px 0 12px"><button class="spk" id="again1" aria-label="再聽一次" style="width:72px;height:72px;flex:none">${SPK}</button><div><div class="mq">${esc(Q.q)}</div><div class="zh mz">${esc(Q.zh)}</div></div></div><div class="opts">${Q.opts.map((o,k)=>`<button class="opt mo" data-m="${k}"><span class="sp">${SPK.replace('<svg','<svg width="22" height="22"')}</span><span><span class="ot">${esc(o.t)}</span><span class="oz zh">${esc(o.z)}</span></span></button>`).join('')}</div><p class="hint zh">${Q.noSayOpt?'點一下選好，再點一次確定':'點一下聽聽看，再點一次就選它'}</p>`;
+  $('stage').innerHTML=buddyBar()+`<div class="pic" style="height:min(28vh,220px)">${Q.pic}</div>${Q.tag?`<p class="hint zh" style="margin:0 0 4px">📖 ${esc(Q.tag)}</p>`:''}<div class="ask" style="margin:6px 0 12px"><button class="spk" id="again1" aria-label="再聽一次" style="width:72px;height:72px;flex:none">${SPK}</button><div><div class="mq">${esc(Q.q)}</div><div class="zh mz">${esc(Q.zh)}</div></div></div><div class="opts">${Q.opts.map((o,k)=>`<button class="opt mo" data-m="${k}"><span class="sp">${SPK.replace('<svg','<svg width="22" height="22"')}</span><span><span class="ot">${esc(o.t)}</span><span class="oz zh">${esc(o.z)}</span></span></button>`).join('')}</div><p class="hint zh">${Q.noSayOpt?'點一下選好，再點一次確定':'點一下聽聽看，再點一次就選它'}</p>`;
   $('again1').onclick=()=>say(Q.say||Q.q);setTimeout(()=>say(Q.say||Q.q),300);
 }
 $('stage').addEventListener('click',e=>{
@@ -504,8 +604,8 @@ $('stage').addEventListener('click',e=>{
   else{G.tries++;G.miss++;b.classList.add('bad');b.disabled=true;beep(false);G.sel=-1;document.querySelectorAll('.mo').forEach(x=>x.classList.remove('sel'));
     if(G.tries>=2||Q.opts.length===2){G.lock=true;G.res[G.i]=0;const r=document.querySelector(`[data-m="${Q.a}"]`);r.classList.add('ok');say(Q.opts[Q.a].t);setTimeout(next,2200)}}
 });
-const GEN={sci:1,gram:1,story:1};
-function examMenu(){go('exam');$('examList').innerHTML=Object.entries(EXAMS).map(([k,[n,d]])=>`<button class="mode" data-x="${k}"><span class="ic" style="background:${({ph:'#ffd23f',phs:'#f9844a',sci:'#3ddc84',gram:'#4cc9f0',story:'#ff7a1a'})[k]}">${({ph:'P',phs:'Ab',sci:'S',gram:'G',story:'R'})[k]}</span><span><b>${n}</b><small class="zh">${d}${GEN[k]?'<br><span class="gen">⚠️ 一般練習題，還沒有學校教材</span>':''}</small></span><span class="st">${starStr(S.bonus[today()+'exam-'+k]||0)}</span></button>`).join('')}
+const GEN={gram:'依範圍單句型出題（沒有講義）'};
+function examMenu(){go('exam');$('examList').innerHTML=Object.entries(EXAMS).map(([k,[n,d]])=>`<button class="mode" data-x="${k}"><span class="ic" style="background:${({ph:'#ffd23f',phs:'#f9844a',sci:'#3ddc84',gram:'#4cc9f0',story:'#ff7a1a'})[k]}">${({ph:'P',phs:'Ab',sci:'S',gram:'G',story:'R'})[k]}</span><span><b>${n}</b><small class="zh">${d}${GEN[k]?'<br><span class="gen">'+GEN[k]+'</span>':''}</small></span><span class="st">${starStr(S.bonus[today()+'exam-'+k]||0)}</span></button>`).join('')}
 $('examList').addEventListener('click',e=>{const b=e.target.closest('[data-x]');if(b)startExam(b.dataset.x)});
 $('goExam').onclick=examMenu;
 
