@@ -269,9 +269,12 @@ const words=wk=>DATA[wk].map(([en,zh,img,d])=>({en,zh,img,d:d||''}));
 const FINAL=WEEKS.filter(w=>w<=16);
 const DAYN=['','一','二','三','四','五'];
 let QDAY=(()=>{const g=new Date().getDay();return g>=1&&g<=5?g:1})();
-const say=t=>{try{const sp=speechSynthesis;sp.cancel();const u=new SpeechSynthesisUtterance(t.replace(/-/g,' , '));u.lang='en-US';u.rate=.8;const v=sp.getVoices().find(v=>/en[-_]US/.test(v.lang)&&/Samantha|Google|Aaron|Nicky/.test(v.name))||sp.getVoices().find(v=>/en[-_]US/.test(v.lang));if(v)u.voice=v;sp.speak(u)}catch(e){}};
+const say=t=>{try{const sp=speechSynthesis;if(sp.speaking||sp.pending)sp.cancel();sp.resume&&sp.resume();const u=new SpeechSynthesisUtterance(t.replace(/-/g,' , '));u.lang='en-US';u.rate=.8;const v=sp.getVoices().find(v=>/en[-_]US/.test(v.lang)&&/Samantha|Google|Aaron|Nicky/.test(v.name))||sp.getVoices().find(v=>/en[-_]US/.test(v.lang));if(v)u.voice=v;sp.speak(u)}catch(e){}};
 let AC=null;
-const beep=(ok)=>{try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();const t=AC.currentTime;(ok?[523,659,784]:[220,180]).forEach((f,i)=>{const o=AC.createOscillator(),g=AC.createGain();o.type=ok?'triangle':'square';o.frequency.value=f;g.gain.setValueAtTime(.0001,t+i*.09);g.gain.exponentialRampToValueAtTime(.18,t+i*.09+.02);g.gain.exponentialRampToValueAtTime(.0001,t+i*.09+.2);o.connect(g).connect(AC.destination);o.start(t+i*.09);o.stop(t+i*.09+.22)})}catch(e){}};
+const beep=(ok)=>{try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();const t=AC.currentTime;(ok?[523,659,784]:[220,180]).forEach((f,i)=>{const o=AC.createOscillator(),g=AC.createGain();o.type=ok?'triangle':'square';o.frequency.value=f;g.gain.setValueAtTime(.0001,t+i*.09);g.gain.exponentialRampToValueAtTime(.18,t+i*.09+.02);g.gain.exponentialRampToValueAtTime(.0001,t+i*.09+.2);o.connect(g).connect(AC.destination);o.start(t+i*.09);o.stop(t+i*.09+.22)})}catch(e){}};
+
+let AUD_OK=false;const unlockAud=()=>{if(AUD_OK)return;AUD_OK=true;try{const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u)}catch(e){}try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();AC.resume()}catch(e){}};
+['pointerdown','touchend','click'].forEach(ev=>document.addEventListener(ev,unlockAud,{capture:true,passive:true}));
 const imgTag=w=>w.img?`<img src="${IMG+esc(w.img)}" alt="" onerror="this.outerHTML='<div class=alt>${esc(w.zh).replace(/'/g,'')}</div>'">`:`<div class="alt">${esc(w.zh)}</div>`;
 const starStr=n=>'★'.repeat(n)+`<span class="off">${'★'.repeat(3-n)}</span>`;
 const total=()=>[...Object.values(S.st),...Object.values(S.bonus)].reduce((a,b)=>a+b,0);
@@ -766,7 +769,7 @@ $('bkIn').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)r
   }catch(err){BK=null;$('bkStat').textContent='這不是阿兩單字火箭的備份檔'}};
 function bkStatus(){$('bkStat').textContent=S.lastBk?`上次匯出：${new Date(S.lastBk).toLocaleDateString('zh-TW')}`:'還沒有匯出過備份'}
 loadLocal().then(n=>{if(n&&$('home').classList.contains('on'))home()});
-try{const ex=new URLSearchParams(location.search).get('exam');if(ex&&EXAMS[ex])setTimeout(()=>startExam(ex),0)}catch(e){}
+try{const ex=new URLSearchParams(location.search).get('exam');if(ex&&EXAMS[ex]){const d=document.createElement('div');d.id='exGo';d.style.cssText='position:fixed;inset:0;z-index:999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:rgba(10,14,50,.94);color:#fff;text-align:center;padding:24px';d.innerHTML=`<div style="font-size:22px;font-weight:800">期末特訓：${esc(EXAMS[ex][0])}</div><button style="font-size:26px;font-weight:800;padding:18px 40px;border-radius:22px;border:0;background:#ffd23f;color:#222">▶ 開始</button><div class="zh" style="font-size:14px;opacity:.8">沒有聲音的話：iPhone 側邊靜音鍵要關掉、音量調大</div>`;d.querySelector('button').onclick=()=>{unlockAud();d.remove();startExam(ex)};document.body.appendChild(d)}}catch(e){}
 if(location.hash==='#test')window.__T={offerEncounter,catchMon,go,importMon,LOCAL,monImg,start,startExam,get G(){return G},get cur(){return cur},get S(){return S}};
 home();
 }

@@ -242,13 +242,16 @@ var Q2 = (function () {
   var AC = null;
   function beep(ok) {
     if (S.cfg.snd === 0) return;
-    try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); var t = AC.currentTime;
+    try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === 'suspended') AC.resume(); var t = AC.currentTime;
       (ok ? [523, 659, 784] : [330, 262]).forEach(function (f, i) { var o = AC.createOscillator(), g = AC.createGain(); o.type = ok ? 'triangle' : 'sine'; o.frequency.value = f; g.gain.setValueAtTime(.0001, t + i * .09); g.gain.exponentialRampToValueAtTime(.18, t + i * .09 + .02); g.gain.exponentialRampToValueAtTime(.0001, t + i * .09 + .22); o.connect(g); g.connect(AC.destination); o.start(t + i * .09); o.stop(t + i * .09 + .25) });
     } catch (e) {}
   }
+  var AUD_OK = false;
+  function unlockAud() { if (AUD_OK) return; AUD_OK = true; try { var u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u) } catch (e) {} try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); AC.resume() } catch (e) {} }
+  ['pointerdown', 'touchend', 'click'].forEach(function (ev) { document.addEventListener(ev, unlockAud, { capture: true, passive: true }) });
   function voices() { try { return speechSynthesis.getVoices().filter(function (v) { return /^en/i.test(v.lang) }) } catch (e) { return [] } }
   function say(t, slow) {
-    try { var sp = speechSynthesis; sp.cancel(); var u = new SpeechSynthesisUtterance(String(t).replace(/-/g, ' , ')); u.lang = 'en-US'; u.rate = slow ? .6 : .8;
+    try { var sp = speechSynthesis; if (sp.speaking || sp.pending) sp.cancel(); if (sp.resume) sp.resume(); var u = new SpeechSynthesisUtterance(String(t).replace(/-/g, ' , ')); u.lang = 'en-US'; u.rate = slow ? .6 : .8;
       var vs = voices(), v = vs.filter(function (v) { return v.name === S.cfg.voice })[0] || vs.filter(function (v) { return /en[-_]US/.test(v.lang) && /Samantha|Google|Aaron|Nicky/.test(v.name) })[0] || vs.filter(function (v) { return /en[-_]US/.test(v.lang) })[0];
       if (v) u.voice = v; sp.speak(u) } catch (e) {}
   }
