@@ -246,9 +246,9 @@ var Q2 = (function () {
       (ok ? [523, 659, 784] : [330, 262]).forEach(function (f, i) { var o = AC.createOscillator(), g = AC.createGain(); o.type = ok ? 'triangle' : 'sine'; o.frequency.value = f; g.gain.setValueAtTime(.0001, t + i * .09); g.gain.exponentialRampToValueAtTime(.18, t + i * .09 + .02); g.gain.exponentialRampToValueAtTime(.0001, t + i * .09 + .22); o.connect(g); g.connect(AC.destination); o.start(t + i * .09); o.stop(t + i * .09 + .25) });
     } catch (e) {}
   }
-  var AUD_OK = false;
-  function unlockAud() { if (AUD_OK) return; AUD_OK = true; try { var u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u) } catch (e) {} try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); AC.resume() } catch (e) {} }
-  ['pointerdown', 'touchend', 'click'].forEach(function (ev) { document.addEventListener(ev, unlockAud, { capture: true, passive: true }) });
+  var AUD_OK = false; try { if (navigator.audioSession) navigator.audioSession.type = 'playback' } catch (e) {}
+  function unlockAud() { try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); if (AC.state !== 'running') AC.resume() } catch (e) {} if (AUD_OK) return; AUD_OK = true; try { var u = new SpeechSynthesisUtterance('a'); u.volume = 0.01; u.lang = 'en-US'; speechSynthesis.speak(u) } catch (e) {} }
+  ['touchend', 'click'].forEach(function (ev) { document.addEventListener(ev, unlockAud, { capture: true, passive: true }) });
   function voices() { try { return speechSynthesis.getVoices().filter(function (v) { return /^en/i.test(v.lang) }) } catch (e) { return [] } }
   function say(t, slow) {
     try { var sp = speechSynthesis; if (sp.speaking || sp.pending) sp.cancel(); if (sp.resume) sp.resume(); var u = new SpeechSynthesisUtterance(String(t).replace(/-/g, ' , ')); u.lang = 'en-US'; u.rate = slow ? .6 : .8;
