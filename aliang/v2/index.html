@@ -89,6 +89,10 @@ var P=Q2.V.pv||(Q2.V.pv={t:'auto',z:'m'});
 var SPOTS=[[50,84],[24,76],[76,76],[37,63],[64,63]],SIZE={s:.19,m:.25,l:.31};
 document.getElementById('stars').textContent=Q2.stars();
 document.getElementById('pts').textContent=Q2.S.pts||0;
+(function(){var n=Q2.S.notice;if(!n||n.seen)return;var d=document.createElement('div');d.style.cssText='position:fixed;inset:0;z-index:900;display:flex;align-items:center;justify-content:center;background:rgba(40,30,20,.55);padding:20px';
+d.innerHTML='<div style="background:#fff8ec;border-radius:24px;padding:24px 22px;max-width:360px;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.25);font-family:inherit"><div style="font-size:44px">🪙</div><p style="font-size:20px;font-weight:900;margin:6px 0 4px;color:#5a3d1e">爸爸媽媽扣了 '+n.a+' 點</p><p style="font-size:17px;margin:0 0 6px;color:#5a3d1e">原因：'+String(n.r).replace(/[<>&"]/g,'')+'</p><p style="font-size:15px;margin:0 0 16px;color:#8a6a45">現在有 '+(Q2.S.pts||0)+' 點。完成任務，就能把點數賺回來！</p><button style="font-size:18px;font-weight:900;padding:12px 30px;border-radius:16px;border:0;background:#f0a93b;color:#fff">我知道了</button></div>';
+d.querySelector('button').onclick=function(){Q2.S.notice.seen=true;Q2.save();d.remove()};document.body.appendChild(d)})();
+
 var T=Q2.S.task&&Q2.S.task.d===Q2.today()?Q2.S.task:null,stp=T?(T.done?5:T.st):0;
 [].forEach.call(document.querySelectorAll('#prog i'),function(x,i){x.style.background=i<stp?'#7cb85a':''});document.querySelector('#prog span').textContent=stp+'/5';
 if(T&&T.done){document.getElementById('goT').textContent='今日任務完成！';document.getElementById('goS').textContent='去探索地圖自由冒險吧';document.getElementById('go').href='map.html';document.getElementById('weakBtn').style.display=Q2.S.pd&&Q2.S.pd.d===Q2.today()&&Q2.S.pd.weak?'none':''}
