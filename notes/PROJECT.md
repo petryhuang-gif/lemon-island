@@ -72,3 +72,4 @@ Cambridge A1 Movers 練習遊戲（iPad Safari／主畫面 App）。考試日 20
 - v1 exam rounds: no repeats within a round; avoid last 40 questions per exam (localStorage aliang-recent).
 - NOTE: game_template.html source was lost with the old container; aliang/index.html is now edited directly and is the source of truth for v1.
 - 2026-12-30: V2 parent 扣點 with reasons (S.pen, S.penR, S.notice); kid sees notice once on V2 home; undo latest same-day.
+- 2026-12-30: 檸檬 island (root index.html): 扣能量 panel in 家長區 (state.pen/penR/notice), kid notice on home, undo; added <meta charset>.

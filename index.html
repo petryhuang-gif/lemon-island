@@ -1,3 +1,4 @@
+<meta charset="utf-8">
 <title>檸檬的英語魔法冒險島</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -1279,6 +1280,7 @@ function renderParent(){setTimeout(fillExport,0);
   app.innerHTML='<div class="topbar"><button class="btn small" data-act="home">← 首頁</button><span class="chip">家長區</span></div>'+
    '<div style="display:grid;gap:16px">'+
    playtimeHTML()+
+   penPanelHTML()+
    storageCheckHTML()+
    '<section class="panel"><h2>魔法能量調整</h2><p class="muted" style="margin:0">紀錄還原後能量不對，可以在這裡改成正確的數字。</p><div class="row"><input id="energyin" type="number" inputmode="numeric" min="0" value="'+(state.energy||0)+'" style="font-size:20px;width:120px;padding:6px;border-radius:12px;border:2px solid var(--line)"><button class="btn small" data-act="setenergy">設定</button><span id="energymsg" class="muted"></span></div></section>'+
    recordsPanelHTML()+
@@ -2058,7 +2060,7 @@ function starImg(lit,cls,col){var id="G"+(++_uid);col=col||"#ffcf3f";
 var SPK_IMG={cloud:"img/cloud.webp",teacher:"img/teacher.webp",star:"img/star.webp"};
 function sideHTML(t){var sp=SPEAKERS[t.speaker];return '<aside class="side"><img class="spk" src="'+SPK_IMG[t.speaker]+'" alt="'+sp.name+'"><div class="bubble"><span class="who">'+sp.name+'</span>'+esc(t.story)+'</div><div class="hintbox" id="hintbox"></div></aside>';}
 function renderHome(){
-  setBg("home");
+  setBg("home");setTimeout(function(){if(penNoticeHTML()&&!document.getElementById("penN"))app.insertAdjacentHTML("beforeend",penNoticeHTML());},0);
   var tot=0,dn=0;CHAPTERS.forEach(function(c){c.tasks.forEach(function(t){tot++;if(state.tasks[t.id]&&state.tasks[t.id].done)dn++;});});
   app.innerHTML='<section class="homeL">'+
    '<div class="titlebar"><h1>檸檬的<span>英語魔法</span>冒險島</h1><p>'+coverLine()+'</p>'+
@@ -2288,6 +2290,19 @@ function rwClick(id){
   if(hasTTS)speak("Wow! Well done, Lemon!");
   renderShop({t:"換到「"+r.name+"」了！拿這張兌換券給爸爸媽媽看吧！"});
 }
+
+var PEN={r:"",c:5},penArm=false;
+function penReasons(){if(!state.penR)state.penR=["調皮搗蛋","不聽勸","頂嘴","說謊","沒禮貌","拖拉不收拾"];return state.penR;}
+function penPanelHTML(){var R=penReasons(),L=(state.pen||[]).slice(0,8),td=new Date().toDateString();
+  return '<section class="panel"><h2>扣能量</h2><p class="muted" style="margin:0">她目前有 ⚡'+(state.energy||0)+'。選原因和數量，按「扣能量」。檸檬下次回到首頁會看到原因。</p>'+
+  '<div class="row">'+R.map(function(r){return '<button class="btn small'+(PEN.r===r?' lav':'')+'" data-act="penr" data-r="'+esc(r)+'">'+esc(r)+'</button>';}).join("")+'</div>'+
+  '<div class="rwrow"><input id="pentxt" placeholder="或自己寫原因" value="'+(R.indexOf(PEN.r)<0?esc(PEN.r):"")+'" style="flex:1;min-width:10em"></div>'+
+  '<div class="row">'+[3,5,10,20].map(function(c){return '<button class="btn small'+(PEN.c===c?' lav':'')+'" data-act="penc" data-c="'+c+'">−'+c+'</button>';}).join("")+
+  '<button class="btn small main" data-act="pengo">'+(penArm?'確定扣 ⚡'+PEN.c+'？再按一次':'扣能量')+'</button><span id="penmsg" class="muted"></span></div>'+
+  (L.length?'<ul class="adjlog">'+L.map(function(x,i){return '<li>'+fmtDay(x.at)+' '+x.at.slice(11,16).replace(/^/,"")+'　'+esc(x.r)+'（−'+x.a+'）'+(x.u?'　已撤銷':(i===0&&new Date(x.at).toDateString()===td?' <button class="btn small" data-act="penundo">撤銷</button>':''))+'</li>';}).join("")+'</ul>':'')+
+  '<p class="muted" style="margin:0;font-size:13px">能量最低扣到 0。按錯可以撤銷今天最近一筆。</p></section>';}
+function penNoticeHTML(){var n=state.notice;if(!n||n.seen)return "";
+  return '<div id="penN" style="position:fixed;inset:0;z-index:900;display:flex;align-items:center;justify-content:center;background:rgba(40,30,60,.55);padding:20px"><div style="background:#fff;border-radius:24px;padding:24px 22px;max-width:360px;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.25)"><div style="font-size:44px">⚡</div><p style="font-size:20px;font-weight:900;margin:6px 0 4px">爸爸媽媽扣了 '+n.a+' 點能量</p><p style="font-size:17px;margin:0 0 6px">原因：'+esc(n.r)+'</p><p class="muted" style="font-size:15px;margin:0 0 16px">現在有 ⚡'+(state.energy||0)+'。完成今天的任務，就能把能量賺回來！</p><button class="btn main" data-act="penok">我知道了</button></div></div>';}
 function shopParentHTML(){
   var big='<h3 style="font-size:18px;margin:4px 0 0">🏆 找回五顆守護星的大獎</h3><p class="muted" style="margin:0">五章全部過關才拿得到。會顯示在首頁的星星下面，讓她每天看到目標。留空就不顯示。</p>'+
    '<div class="rwrow"><input id="bigprize" value="'+esc(state.bigPrize||"")+'" placeholder="例如：去遊樂園玩一天" style="flex:1;min-width:12em"><button class="btn small main" data-act="bigsave">儲存大獎</button></div>';
@@ -2357,6 +2372,15 @@ app.addEventListener("click",function(e){
   if(act==="bigsave"){var bp=document.getElementById("bigprize");state.bigPrize=bp?bp.value.trim():"";save();renderParent();return;}
   if(act==="rwsave"){readRewardRows();save();var m=document.getElementById("rwmsg");if(m)m.textContent="已儲存。";return;}
   if(act==="rwcancel"){var ci=+el.getAttribute("data-i"),rt=redeems()[ci];if(!rt||rt.cancel||rt.done)return;if(cancelArm!==ci){cancelArm=ci;renderParent();return;}cancelArm=null;rt.cancel=true;addEnergy(rt.price);save();renderParent();return;}
+  if(act==="penr"){PEN.r=el.getAttribute("data-r");penArm=false;renderParent();return;}
+  if(act==="penc"){PEN.r=PEN.r||((document.getElementById("pentxt")||{}).value||"").trim();PEN.c=+el.getAttribute("data-c");penArm=false;renderParent();return;}
+  if(act==="pengo"){var pr=((document.getElementById("pentxt")||{}).value||"").trim()||PEN.r;if(!pr){var pm=document.getElementById("penmsg");if(pm)pm.textContent="請先選或寫一個原因。";return;}
+    PEN.r=pr;if(!penArm){penArm=true;renderParent();return;}penArm=false;var pa=Math.min(PEN.c,state.energy||0);state.energy=(state.energy||0)-pa;
+    var at=new Date();var atS=at.getFullYear()+"-"+("0"+(at.getMonth()+1)).slice(-2)+"-"+("0"+at.getDate()).slice(-2)+"T"+("0"+at.getHours()).slice(-2)+":"+("0"+at.getMinutes()).slice(-2);
+    state.pen=[{at:atS,r:pr,c:PEN.c,a:pa}].concat(state.pen||[]).slice(0,60);state.notice={at:atS,r:pr,a:pa,seen:false};
+    state.adjusts=state.adjusts||[];state.adjusts.push({at:nowISO(),n:-pa,why:"扣能量："+pr});if(penReasons().indexOf(pr)<0&&state.penR.length<10)state.penR.push(pr);PEN={r:"",c:5};save();renderParent();return;}
+  if(act==="penundo"){var px=(state.pen||[])[0];if(!px||px.u)return;px.u=1;state.energy=(state.energy||0)+px.a;if(state.notice&&state.notice.at===px.at)state.notice.seen=true;state.adjusts=state.adjusts||[];state.adjusts.push({at:nowISO(),n:px.a,why:"撤銷扣能量："+px.r});save();renderParent();return;}
+  if(act==="penok"){if(state.notice)state.notice.seen=true;save();var nn=document.getElementById("penN");if(nn)nn.remove();return;}
   if(act==="adjust"){var an=parseInt((document.getElementById("adjn")||{}).value,10),aw=((document.getElementById("adjw")||{}).value||"").trim(),am=document.getElementById("adjmsg");if(!an){if(am)am.textContent="請輸入要加或扣的數字。";return;}state.energy=Math.max(0,(state.energy||0)+an);state.adjusts=state.adjusts||[];state.adjusts.push({at:nowISO(),n:an,why:aw});save();renderParent();return;}
   if(act==="rwdone"){var t=redeems()[+el.getAttribute("data-i")];if(t){t.done=!t.done;save();renderParent();}return;}
   if(act==="wardrobe"){stopSpeak();cur=null;spS=null;pendingBuy=null;renderWardrobe();return;}
