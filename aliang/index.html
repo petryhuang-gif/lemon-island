@@ -591,9 +591,17 @@ const STN={pc:'Peter\u2019s Chair',cc:'Click, Clack, Moo',ci:'Cinderella'};
 function storyQs(){return takeMix([ST_PC.map(d=>()=>QD(d,STN.pc)),ST_CC.map(d=>()=>QD(d,STN.cc)),ST_CI.map(d=>()=>QD(d,STN.ci))],[3,3,2]).map(f=>f())}
 const EXAMS={story:['Reading 閱讀（12/29）','Peter\u2019s Chair、Cinderella、Click Clack Moo：故事內容、Genre、課文標記字'],sci:['Science 自然（12/30）','My Pals 1A Unit 4、5、7：生物與非生物、動物住哪裡和怎麼移動、形狀、觸感、材質'],gram:['Grammar 句型（12/31）','範圍單句型：Is it a pen? What is it? He / She / It、Feelings'],ph:['Phonics 聽音辨字','聽字選開頭字母、開頭聲音一樣嗎、聽音圈出正確的字'],phs:['Phonics 拼字','聽 CVC 短字（bed、bus、fox…），把字母照順序拼出來']};
 
+
+function recentGet(k){try{return (JSON.parse(localStorage.getItem('aliang-recent')||'{}')[k])||[]}catch(e){return []}}
+function recentAdd(k,keys){try{const o=JSON.parse(localStorage.getItem('aliang-recent')||'{}');o[k]=(o[k]||[]).concat(keys).slice(-40);localStorage.setItem('aliang-recent',JSON.stringify(o))}catch(e){}}
+function qKey(Q){return (Q.say||Q.q)+'|'+(Q.opts&&Q.opts[Q.a]?Q.opts[Q.a].t:'')}
+function uniqRound(k,gen,n){const rec=new Set(recentGet(k)),seen=new Set(),out=[];let buf=[],tries=0;
+ while(out.length<n&&tries<400){tries++;if(!buf.length)buf=[].concat(gen());const Q=buf.shift(),key=qKey(Q);
+  if(seen.has(key))continue;if(rec.has(key)&&tries<250)continue;seen.add(key);out.push(Q)}
+ recentAdd(k,out.map(qKey));return out}
 function startExam(k){
   if(k==='phs')return startPhSpell();
-  cur.special='exam-'+k;const qs=k==='ph'?Array.from({length:8},phQ):k==='sci'?sciQs():k==='gram'?gramQs():storyQs();
+  cur.special='exam-'+k;const qs=uniqRound(k,k==='ph'?phQ:k==='sci'?sciQs:k==='gram'?gramQs:storyQs,8);
   G={mode:'mcq',kind:k,q:qs,n:qs.length,miss:0,i:0,res:[],lock:false};$('playName').textContent='期末特訓：'+EXAMS[k][0];go('play');mcq();
 }
 function mcq(){
@@ -633,8 +641,8 @@ function phQ(){
   return Object.assign(mk('Listen and circle.','聽聽看，是哪一個字？',emo(e),O(w,''),[...ws].filter(z=>z!==w).map(z=>O(z,''))),{say:w,noSayOpt:true})
 }
 function startPhSpell(){
-  cur.special='exam-phs';const ws=shuf(CVC).slice(0,8).map(([en,e,zh])=>({en,zh:e+' '+zh,img:''}));
-  G={mode:'fill',ws,miss:0,i:0,res:[],lock:false,allHole:true,q:ws,n:ws.length};$('playName').textContent='期末特訓：Phonics 拼字';go('play');fill();
+  cur.special='exam-phs';const rc=new Set(recentGet('phs')),pool=shuf(CVC).sort((a,b)=>rc.has(a[0])-rc.has(b[0])),ws=pool.slice(0,8).map(([en,e,zh])=>({en,zh:e+' '+zh,img:''}));
+  recentAdd('phs',ws.map(w=>w.en));G={mode:'fill',ws,miss:0,i:0,res:[],lock:false,allHole:true,q:ws,n:ws.length};$('playName').textContent='期末特訓：Phonics 拼字';go('play');fill();
 }
 
 
