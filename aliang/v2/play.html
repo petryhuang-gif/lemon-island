@@ -71,6 +71,14 @@ body{background:#f3efe0}
 .ovs .pal{left:50%;top:92%;width:150px;--s:150px}
 .ovb{padding:14px 16px 18px;display:flex;flex-direction:column;gap:10px;text-align:center}
 .ovb b{font-size:20px;font-weight:900}
+.xq{font-size:clamp(19px,5.4vw,24px);font-weight:900;text-align:center;line-height:1.45}
+.xz{font-size:14px;font-weight:800;color:var(--muted);text-align:center;margin-top:-8px}
+.xtag{font-size:13px;font-weight:800;color:#8a6a45;background:#fff6dc;border-radius:999px;padding:3px 12px}
+.xpic{width:min(86vw,420px);min-height:150px;max-height:34vh;border-radius:22px;background:#fff;display:grid;place-items:center;overflow:auto;box-shadow:0 4px 12px rgba(80,70,40,.12);padding:6px}
+.xpic .emo{color:#3b3a30!important}
+.opts.one{grid-template-columns:1fr}
+.opt.zhopt{font-size:clamp(22px,6.4vw,30px)}
+.opt small{display:block;font-size:13px;color:var(--muted);font-weight:800}
 </style>
 </head>
 <body>
@@ -83,10 +91,11 @@ body{background:#f3efe0}
 <div class="ov" id="ov"><div class="ovc" id="ovc"></div></div>
 <script src="words.js?v=4"></script>
 <script src="core.js?v=7"></script>
+<script src="exams.js?v=1"></script>
 <script>
 (function(){
 var S=Q2.S,esc=Q2.esc,shuf=Q2.shuf,$=function(i){return document.getElementById(i)};
-var qs=new URLSearchParams(location.search),KIND=qs.get('task')?'task':qs.get('weak')?'weak':qs.get('mock')?'mock':'free',W=+(qs.get('w')||S.qwk||12),MODE=qs.get('m')||'listen';
+var qs=new URLSearchParams(location.search),KIND=qs.get('exam')?'exam':qs.get('task')?'task':qs.get('weak')?'weak':qs.get('mock')?'mock':'free',W=+(qs.get('w')||S.qwk||12),MODE=qs.get('m')||'listen';
 var STAGES=['冒險準備','暖身訓練','每日挑戰','夥伴特訓','完成任務'];
 var MN={listen:'聽力挑戰',memory:'字義挑戰',fill:'拼字挑戰',spell:'完整拼字',boss:'魔王挑戰'};
 var G=null,BUD='',T=null,TEST=location.hash==='#test';
@@ -285,7 +294,7 @@ function endFree(ok,tot){
   if(can)encounter(false,function(r){show([(r.isNew?'收服新夥伴「':'「')+Q2.shownName(r.id)+(r.isNew?'」':'」再次收服 EXP +25')])});else show();
 }
 function summary(t,ok,tot,st,lines){
-  $('stage').innerHTML=buddyBar()+'<div class="card2 card"><b style="font-size:22px">'+t+'</b>'+(st?'<div class="big-stars">'+'★'.repeat(st)+'☆'.repeat(3-st)+'</div>':'')+'<p class="note">第一次就答對 '+ok+' / '+tot+' 題</p><div class="lines">'+(lines.length?lines.map(function(l){return '<div>'+esc(l)+'</div>'}).join(''):'<div>這次是自由練習，夥伴陪你一起變強！</div>')+'</div><div class="row2"><button class="btn" id="again">再玩一次</button><a class="btn ghost" href="'+(KIND==='free'?'region.html?w='+W:'index.html')+'">回去</a></div></div>';
+  $('stage').innerHTML=buddyBar()+'<div class="card2 card"><b style="font-size:22px">'+t+'</b>'+(st?'<div class="big-stars">'+'★'.repeat(st)+'☆'.repeat(3-st)+'</div>':'')+'<p class="note">第一次就答對 '+ok+' / '+tot+' 題</p><div class="lines">'+(lines.length?lines.map(function(l){return '<div>'+esc(l)+'</div>'}).join(''):'<div>這次是自由練習，夥伴陪你一起變強！</div>')+'</div><div class="row2"><button class="btn" id="again">再玩一次</button><a class="btn ghost" href="'+(KIND==='free'?'region.html?w='+W:KIND==='exam'?'challenge.html':'index.html')+'">回去</a></div></div>';
   Q2.fitFeet($('stage'));$('again').onclick=function(){location.reload()};setTimeout(showEvos,600);
 }
 /* ---------- 翻牌（字義與圖片配對；翻錯位置不算英文答錯） ---------- */
@@ -325,8 +334,50 @@ function mock(){
     $('stage').innerHTML='<div class="card2 card"><b style="font-size:22px">模擬考完成！</b><div class="big-stars" style="font-size:36px">'+ok+' / '+ans.length+'</div><div class="lines" style="text-align:left">'+ans.map(function(a){var w=W_(a.it.e);return '<div>'+(a.ok?'<span style="color:#3f7a2a">✓</span> ':'<span style="color:#b0600f">✗</span> ')+'<b>'+esc(w.en)+'</b>（'+esc(w.zh)+'）・'+{L:'聽',M:'認',S:'拼'}[a.it.t]+(a.ok?'':'<br><small style="color:#6f6a55">你的答案：'+esc(a.got)+'</small>')+'</div>'}).join('')+'</div><p class="note">錯的字已經排進之後的複習。</p><div class="row2"><a class="btn" href="challenge.html">回挑戰</a><button class="btn ghost" id="again">再考一次</button></div></div>';$('again').onclick=function(){location.reload()}}
   nx();
 }
-$('quit').onclick=function(){location.href=KIND==='free'?'region.html?w='+W:KIND==='mock'?'challenge.html':'index.html'};
-Q2.loadLocal(function(){BUD=Q2.buddy();if(KIND==='task')task();else if(KIND==='weak')weak();else if(KIND==='mock')mock();else free()});
+
+/* ---------- 期末特訓（中文）：國語／生活／數學 ---------- */
+function zsay(t){try{var sp=speechSynthesis;if(sp.speaking||sp.pending)sp.cancel();var u=new SpeechSynthesisUtterance(t);u.lang='zh-TW';u.rate=.85;var V=sp.getVoices(),v=V.filter(function(v){return /zh[-_]TW/.test(v.lang)})[0]||V.filter(function(v){return /zh/.test(v.lang)})[0];if(v)u.voice=v;sp.speak(u)}catch(e){}}
+function xRecent(k){try{return (JSON.parse(localStorage.getItem('aliang-recent')||'{}')[k])||[]}catch(e){return []}}
+function xRecAdd(k,keys){try{var o=JSON.parse(localStorage.getItem('aliang-recent')||'{}');o[k]=(o[k]||[]).concat(keys).slice(-40);localStorage.setItem('aliang-recent',JSON.stringify(o))}catch(e){}}
+function xKey(Q){return (Q.say||Q.q)+'|'+(Q.opts[Q.a]?Q.opts[Q.a].t:'')}
+function xRound(k,gen,n){var rec={},seen={},out=[],buf=[],tries=0;xRecent(k).forEach(function(x){rec[x]=1});
+  while(out.length<n&&tries<400){tries++;if(!buf.length)buf=gen();var Q=buf.shift(),key=xKey(Q);if(seen[key])continue;if(rec[key]&&tries<250)continue;seen[key]=1;out.push(Q)}
+  xRecAdd(k,out.map(xKey));return out}
+var XK=qs.get('exam');
+function exam(){
+  var M=(window.EXZ&&EXZ.META[XK]);if(!M){location.href='challenge.html';return}
+  $('ttl').textContent='期末特訓：'+M[0];$('sub').textContent=M[1]+' 考試';steps(-1);
+  var items=xRound(XK,EXZ[XK+'Qs'],8);G={items:items,i:0,res:[],wrong:{}};
+  (function next(){setBar();if(G.i>=G.items.length){$('bar').style.width='100%';return endExam()}
+    if(Q2.restOnce())return rest(next);
+    xq(G.items[G.i],function(ok,delay){G.res.push(ok);if(ok)hit(false);Q2.save();setTimeout(function(){G.i++;next()},delay||900)})})();
+}
+function xq(Q,done){
+  var long=Q.opts.some(function(o){return (o.t+(o.z||'')).length>7}),tries=0,lock=false,left=Q.opts.length;
+  var h=buddyBar()+'<div class="xpic">'+Q.pic+'</div>'+(Q.tag?'<span class="xtag">'+esc(Q.tag)+'</span>':'')+'<div class="xq">'+esc(Q.q)+'</div>'+(Q.zh?'<div class="xz">'+esc(Q.zh)+'</div>':'')+
+    '<button class="say" id="sayb"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9Z" fill="#3b3a30"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" stroke="#3b3a30" stroke-width="2" fill="none" stroke-linecap="round"/></svg>唸題目</button>'+
+    '<div class="opts'+(long?' one':'')+'">'+Q.opts.map(function(o,i){return '<button class="opt zhopt" data-k="'+i+'">'+esc(o.t)+(o.z&&o.z!==o.t?'<small>'+esc(o.z)+'</small>':'')+'</button>'}).join('')+'</div><div class="msg" id="msg"></div>';
+  $('stage').innerHTML=h;Q2.fitFeet($('stage'));if(TEST)$('stage').querySelector('[data-k="'+Q.a+'"]').dataset.t='1';
+  $('sayb').onclick=function(){zsay(Q.say||Q.q)};setTimeout(function(){zsay(Q.say||Q.q)},250);
+  $('stage').querySelector('.opts').onclick=function(e){var b=e.target.closest('.opt');if(!b||lock||b.disabled)return;var k=+b.dataset.k;
+    if(k===Q.a){lock=true;b.classList.add('ok');Q2.beep(true);$('msg').className='msg good';$('msg').textContent=tries?'答對了！':'太棒了！';done(tries?0:1);return}
+    tries++;left--;Q2.beep(false);b.classList.add('no');b.disabled=true;
+    if(tries===1&&left>1){$('msg').className='msg try';$('msg').textContent='再想一想，再選一次！';return}
+    lock=true;var r=$('stage').querySelector('[data-k="'+Q.a+'"]');r.classList.add('show');$('msg').className='msg try';$('msg').textContent='答案是「'+Q.opts[Q.a].t+'」，記起來喔';G.wrong[Q.q]=1;done(0,2000)};
+}
+function endExam(){
+  var ok=G.res.filter(Boolean).length,tot=G.res.length,st=tot?(ok/tot>=.9?3:ok/tot>=.6?2:1):1,d=Q2.today(),key='exam-'+XK,lines=[],M=EXZ.META[XK];
+  if(st>(S.bonus[d+key]||0))S.bonus[d+key]=st;
+  if(st===3&&!S.f3[key]){S.f3[key]=d;S.pts+=2;lines.push('第一次拿到 3 顆星 +2 點')}
+  Q2.hist('期末特訓：'+M[0],st,lines.length,ok,tot);Q2.save();
+  var fe=d+'|'+key,cap=S.gc[d]?5:4,seen=!!S.fe[fe],full=Q2.catchesToday()>=cap,can=st>=2&&!seen&&!full&&Math.random()<(st===3?1:.6);
+  for(var k in S.fe)if(k.split('|')[0]!==d)delete S.fe[k];S.fe[fe]=1;Q2.save();
+  var show=function(extra){summary(st===3?'全部答對，太厲害了！':'練習完成！',ok,tot,st,lines.concat(extra||[]))};
+  if(can)encounter(false,function(r){show([(r.isNew?'收服新夥伴「':'「')+Q2.shownName(r.id)+(r.isNew?'」':'」再次收服 EXP +25')])});
+  else show(st<2?['拿到 2 顆星以上，就會遇到野生夥伴喔！']:seen?['這一科今天已經遇過夥伴了，明天再來！']:full?['今天收服的次數用完了，明天再來！']:['夥伴跑掉了！下次拿 3 顆星，一定抓得到。']);
+}
+$('quit').onclick=function(){location.href=KIND==='free'?'region.html?w='+W:KIND==='mock'||KIND==='exam'?'challenge.html':'index.html'};
+Q2.loadLocal(function(){BUD=Q2.buddy();if(KIND==='exam')exam();else if(KIND==='task')task();else if(KIND==='weak')weak();else if(KIND==='mock')mock();else free()});
 window.__P={get G(){return G},get T(){return T}};
 })();
 </script>
