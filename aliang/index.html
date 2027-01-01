@@ -619,12 +619,13 @@ const TONE=['','ˊ','ˇ','ˋ','˙'];
 const zBase=p=>p.replace(/[ˊˇˋ˙]/g,'');
 function zAlt(p){const b=zBase(p),o=TONE.map(t=>t==='˙'?'˙'+b:b+t).concat(TONE.map(t=>t==='˙'?'˙'+b:b+t));return shuf([...new Set(o)].filter(x=>x!==zFmt(p)))}
 const zFmt=p=>p.includes('˙')?'˙'+zBase(p):p;
+const zUniq=(a,n,r)=>a.filter((x,i)=>x!==r&&a.indexOf(x)===i).slice(0,n);
 const zPick=(n,ex)=>shuf(ZC.filter(o=>!ex.includes(o.c))).slice(0,n);
 const ZO=(t,z)=>({t,z:z||''});
 const zBig=c=>`<div class="emo" style="color:#1d2a5c;font-size:min(20vh,150px);font-family:'BpmfIansui','Kaiti TC','DFKai-SB','標楷體',serif;line-height:1">${esc(c)}</div>`;
 function zQ(t){const o=pick(ZC),les='第'+o.l+'課 '+ZL[o.l];const tag=o.l?les:'數字';
- if(t==='py'){const w=[...zAlt(o.p).slice(0,1),zFmt(pick(zPick(1,[o.c])).p)];return Object.assign(mk(`「${o.c}」的注音是哪一個？`,'圈出正確的注音',zBig(o.c),ZO(zFmt(o.p)),w.map(x=>ZO(x))),{tag,say:'選出正確的注音'})}
- if(t==='zi'){const same=ZC.filter(x=>x.c!==o.c&&zBase(x.p)===zBase(o.p));const w=shuf(same.concat(zPick(3,[o.c]))).slice(0,2);
+ if(t==='py'){const w=zUniq([zAlt(o.p)[0],...zPick(4,[o.c]).map(x=>zFmt(x.p)),...zAlt(o.p)],2,zFmt(o.p));return Object.assign(mk(`「${o.c}」的注音是哪一個？`,'圈出正確的注音',zBig(o.c),ZO(zFmt(o.p)),w.map(x=>ZO(x))),{tag,say:'選出正確的注音'})}
+ if(t==='zi'){const same=ZC.filter(x=>x.c!==o.c&&zBase(x.p)===zBase(o.p));const w=shuf(same).concat(zPick(4,[o.c])).filter((x,i,a)=>a.findIndex(y=>y.c===x.c)===i).slice(0,2);
   return Object.assign(mk(`注音「${zFmt(o.p)}」是哪個字？`,'看注音選國字',`<div class="emo" style="color:#1d2a5c;font-size:54px">${esc(zFmt(o.p))}</div>`,ZO(o.c),w.map(x=>ZO(x.c))),{tag,say:`${(ZW[o.c]||[o.c])[0]}的${o.c}`})}
  if(t==='rad'){const c=pick(Object.keys(ZRBY)),r=ZRBY[c],w=shuf([...new Set(ZRAD.map(x=>x[1]))].filter(x=>x!==r)).slice(0,2),ob=ZBY[c];
   return Object.assign(mk(`「${c}」的部首是哪一個？`,'先圈出字的部首',zBig(c),ZO(r),w.map(x=>ZO(x))),{tag:'第'+ob.l+'課 '+ZL[ob.l],say:`${c}的部首是哪一個`})}
@@ -634,10 +635,35 @@ function zQ(t){const o=pick(ZC),les='第'+o.l+'課 '+ZL[o.l];const tag=o.l?les:'
   return Object.assign(mk(s,'填入正確的字，完成通順的句子','<div class="emo" style="color:#1d2a5c;font-size:60px">✏️</div>',ZO(a),w.map(x=>ZO(x))),{tag:'句子',say:s.replace('（ ）','什麼')})}
  if(t==='punc'){const [s,a]=pick(ZPUNC);return Object.assign(mk(s+'（ ）','填入句號或問號','<div class="emo" style="color:#1d2a5c;font-size:60px">？。</div>',ZO(a,a==='？'?'問號':'句號'),[ZO(a==='？'?'。':'？',a==='？'?'句號':'問號')]),{tag:'標點符號',say:s})}
  const rs=ZREAD.split(' '),x=pick(rs),c=x[0],p=x.slice(1,-1),l=+x.slice(-1),wd={過:'過山洞',做:'做什麼',陽:'太陽',珠:'水珠',哪:'哪裡',滑:'滑梯',梯:'滑梯',糖:'棉花糖',低:'高低',找:'找一找'}[c];
- return Object.assign(mk(`「${wd}」的「${c}」注音是？`,'認讀字：會唸就好',zBig(c),ZO(zFmt(p)),zAlt(p).slice(0,1).concat(zFmt(pick(ZC).p)).map(x=>ZO(x))),{tag:'第'+l+'課 認讀字',say:'選出正確的注音'})}
-function zhQs(){if(!document.getElementById('zhcss')){const st=document.createElement('style');st.id='zhcss';st.textContent='.zhq .ot{font-size:30px!important}';document.head.appendChild(st)}return shuf(['py','py','zi','zi','rad','rad','ci','ci','fill','fill','punc','rd']).map(t=>Object.assign(zQ(t),{lang:'zh',noSayOpt:true}))}
+ return Object.assign(mk(`「${wd}」的「${c}」注音是？`,'認讀字：會唸就好',zBig(c),ZO(zFmt(p)),zUniq([zAlt(p)[0],...shuf(ZC).slice(0,4).map(x=>zFmt(x.p)),...zAlt(p)],2,zFmt(p)).map(x=>ZO(x))),{tag:'第'+l+'課 認讀字',say:'選出正確的注音'})}
 
-const EXAMS={zh:['國語（1/12）','翰林 1上第一冊 92 個生字：注音、部首、造詞、填字、標點'],story:['Reading 閱讀（12/29）','Peter\u2019s Chair、Cinderella、Click Clack Moo：故事內容、Genre、課文標記字'],sci:['Science 自然（12/30）','My Pals 1A Unit 4、5、7：生物與非生物、動物住哪裡和怎麼移動、形狀、觸感、材質'],gram:['Grammar 句型（12/31）','範圍單句型：Is it a pen? What is it? He / She / It、Feelings'],ph:['Phonics 聽音辨字','聽字選開頭字母、開頭聲音一樣嗎、聽音圈出正確的字'],phs:['Phonics 拼字','聽 CVC 短字（bed、bus、fox…），把字母照順序拼出來']};
+const ZTXT={1:['一二一，你在左。','一二一，我在右。','一二一二，一起走。','你和我，一起向前走。'],
+2:['大風吹，大風吹，','我們來玩大風吹。','我們不停的跑，','大風不停的吹。'],
+3:['來來來，一起玩，','你一個，我一個，','一個又一個，做出小火車，','一個又一個，堆出大山洞。','火車過山洞，','開開心心一起玩。'],
+4:['小草，小草，請問你，','天有多大？','山有多高？','星星有多少？','太陽出來了，','小水珠跑哪去？'],
+5:['七彩的滑梯，','高高在天上。','好想爬上去，看一看，','有沒有棉花糖？','好想滑下去，看一看，','有沒有泡泡池？'],
+6:['秋千一下子高，','和天空說早。','秋千一下子低，','向小草問好。','秋千去花田問一問，','去天上找一找。','是誰陪他上上下下？'],
+7:['爬上高山，來到山谷。','我大叫：「你好！」','有人回：「你好！」','我問：「你開心嗎？」','他也問：「你開心嗎？」','我笑，他也笑，','我們一起哈哈大笑。']};
+const ZRC={1:[['「你在左」，那「我」在哪裡？','右',['左','前']],['你和我，一起向哪裡走？','前',['後','上']]],
+2:[['我們在玩什麼遊戲？','大風吹',['火車過山洞','盪秋千']],['「我們不停的跑」，那什麼不停的吹？','大風',['火車','小水珠']]],
+3:[['一個又一個，做出什麼？','小火車',['大山洞','七彩的滑梯']],['一個又一個，堆出什麼？','大山洞',['小火車','花田']],['火車過山洞，大家覺得怎麼樣？','開開心心',['很害怕','很想睡覺']]],
+4:[['小朋友在問誰問題？','小草',['太陽','星星']],['太陽出來了，他想知道誰跑去哪裡？','小水珠',['小草','星星']],['哪一個「不是」課文裡問的問題？','火車有多長？',['天有多大？','山有多高？']]],
+5:[['七彩的滑梯在哪裡？','高高在天上',['在水池裡','在山洞裡']],['爬上去，想看看有沒有什麼？','棉花糖',['泡泡池','小火車']],['滑下去，想看看有沒有什麼？','泡泡池',['棉花糖','星星']]],
+6:[['秋千高的時候，和誰說早？','天空',['小草','花田']],['秋千低的時候，向誰問好？','小草',['天空','太陽']],['「一下子高，一下子低」說的是什麼？','秋千',['滑梯','火車']]],
+7:[['他們爬上高山，來到哪裡？','山谷',['花田','教室']],['「有人回：你好！」回話的其實是什麼？','回音',['小草','老師']],['最後大家怎麼了？','哈哈大笑',['大哭','睡著了']]]};
+const ZPAT=[['「一個又一個」','照樣寫：一（ ）又一（ ）','朵，朵',['朵，個','個，朵']],['「開開心心」','照樣寫：高高（ ）（ ）','興，興',['高，興','興，高']],['「上上下下」','照樣寫：左左（ ）（ ）','右，右',['左，右','前，前']],['「天有多大？」','照樣寫：山有多（ ）？','高',['山','天']],['「一下子高，一下子低」','照樣寫：一下子（ ），一下子（ ）','大，小',['大，大','高，高']]];
+const ZP2=[['天有多大','？'],['星星有多少','？'],['小水珠跑哪去','？'],['有沒有棉花糖','？'],['是誰陪他上上下下','？'],['你開心嗎','？'],['一起向前走','。'],['堆出大山洞','。'],['和天空說早','。'],['向小草問好','。'],['我們一起哈哈大笑','。'],['大風吹（ ）大風吹','，'],['小草（ ）小草，請問你','，'],['弟弟長大了（ ）會自己穿衣服','，'],['我喜歡吃香蕉和李子','。']];
+function zCloze(){const l=1+(Math.random()*7|0),line=pick(ZTXT[l]),cs=[...line].map((c,i)=>[c,i]).filter(([c])=>ZBY[c]);const [c,i]=pick(cs);
+ const s=line.slice(0,i)+'（ ）'+line.slice(i+1);const w=zPick(2,[...line]).map(x=>x.c);
+ return Object.assign(mk(s,'課文填空：選出正確的字','<div class="emo" style="color:#1d2a5c;font-size:60px">📖</div>',ZO(c),w.map(x=>ZO(x))),{tag:'第'+l+'課 '+ZL[l],say:s.replace('（ ）','什麼')})}
+function zRead(){const l=1+(Math.random()*7|0),[q,a,w]=pick(ZRC[l]);
+ return Object.assign(mk(q,'閱讀測驗',`<div style="color:#1d2a5c;font-size:clamp(15px,4.2vw,20px);line-height:1.6;text-align:left;padding:10px 14px;overflow:auto;max-height:100%">${ZTXT[l].map(esc).join('')}</div>`,ZO(a),w.map(x=>ZO(x))),{tag:'第'+l+'課 '+ZL[l],say:q})}
+function zPat(){const [ex,q,a,w]=pick(ZPAT);return Object.assign(mk(q,'照樣寫一寫，例：'+ex,'<div class="emo" style="color:#1d2a5c;font-size:60px">✏️</div>',ZO(a),w.map(x=>ZO(x))),{tag:'照樣寫一寫',say:q.replace(/（ ）/g,'什麼')})}
+function zPunc(){const [s,a]=pick(ZP2),t=s.includes('（ ）')?s:s+'（ ）',nm={'？':'問號','。':'句號','，':'逗號'};
+ return Object.assign(mk(t,'填入逗號、句號或問號','<div class="emo" style="color:#1d2a5c;font-size:60px">，。？</div>',ZO(a,nm[a]),['？','。','，'].filter(x=>x!==a).map(x=>ZO(x,nm[x]))),{tag:'標點符號',say:s.replace('（ ）','，')})}
+function zhQs(){if(!document.getElementById('zhcss')){const st=document.createElement('style');st.id='zhcss';st.textContent='.zhq .ot{font-size:30px!important}';document.head.appendChild(st)}const F={cloze:zCloze,read:zRead,pat:zPat,punc:zPunc};return shuf(['py','py','zi','zi','rad','ci','ci','cloze','cloze','read','read','read','punc','pat','rd']).map(t=>Object.assign(F[t]?F[t]():zQ(t),{lang:'zh',noSayOpt:true}))}
+
+const EXAMS={zh:['國語（1/12）','翰林 1上第一冊：生字注音、部首、造詞、課文填空、閱讀測驗、標點、照樣寫'],story:['Reading 閱讀（12/29）','Peter\u2019s Chair、Cinderella、Click Clack Moo：故事內容、Genre、課文標記字'],sci:['Science 自然（12/30）','My Pals 1A Unit 4、5、7：生物與非生物、動物住哪裡和怎麼移動、形狀、觸感、材質'],gram:['Grammar 句型（12/31）','範圍單句型：Is it a pen? What is it? He / She / It、Feelings'],ph:['Phonics 聽音辨字','聽字選開頭字母、開頭聲音一樣嗎、聽音圈出正確的字'],phs:['Phonics 拼字','聽 CVC 短字（bed、bus、fox…），把字母照順序拼出來']};
 
 
 function recentGet(k){try{return (JSON.parse(localStorage.getItem('aliang-recent')||'{}')[k])||[]}catch(e){return []}}
