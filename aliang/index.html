@@ -269,7 +269,7 @@ const words=wk=>DATA[wk].map(([en,zh,img,d])=>({en,zh,img,d:d||''}));
 const FINAL=WEEKS.filter(w=>w<=16);
 const DAYN=['','一','二','三','四','五'];
 let QDAY=(()=>{const g=new Date().getDay();return g>=1&&g<=5?g:1})();
-const say=t=>{try{const sp=speechSynthesis;if(sp.speaking||sp.pending)sp.cancel();sp.resume&&sp.resume();const u=new SpeechSynthesisUtterance(t.replace(/-/g,' , '));u.lang='en-US';u.rate=.8;const v=sp.getVoices().find(v=>/en[-_]US/.test(v.lang)&&/Samantha|Google|Aaron|Nicky/.test(v.name))||sp.getVoices().find(v=>/en[-_]US/.test(v.lang));if(v)u.voice=v;sp.speak(u)}catch(e){}};
+const say=(t,lg)=>{try{const sp=speechSynthesis;if(sp.speaking||sp.pending)sp.cancel();sp.resume&&sp.resume();const zh=lg==='zh';const u=new SpeechSynthesisUtterance(zh?t:t.replace(/-/g,' , '));u.lang=zh?'zh-TW':'en-US';u.rate=zh?.85:.8;const V=sp.getVoices();const v=zh?(V.find(v=>/zh[-_]TW/.test(v.lang))||V.find(v=>/zh/.test(v.lang))):(V.find(v=>/en[-_]US/.test(v.lang)&&/Samantha|Google|Aaron|Nicky/.test(v.name))||V.find(v=>/en[-_]US/.test(v.lang)));if(v)u.voice=v;sp.speak(u)}catch(e){}};
 let AC=null;
 const beep=(ok)=>{try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();const t=AC.currentTime;(ok?[523,659,784]:[220,180]).forEach((f,i)=>{const o=AC.createOscillator(),g=AC.createGain();o.type=ok?'triangle':'square';o.frequency.value=f;g.gain.setValueAtTime(.0001,t+i*.09);g.gain.exponentialRampToValueAtTime(.18,t+i*.09+.02);g.gain.exponentialRampToValueAtTime(.0001,t+i*.09+.2);o.connect(g).connect(AC.destination);o.start(t+i*.09);o.stop(t+i*.09+.22)})}catch(e){}};
 
@@ -589,7 +589,55 @@ const ST_CI=[
  ['A fairy tale can have ___.','童話故事裡可以有___。','prince',['princes and princesses','王子和公主'],[['only real people','只有真的人'],['science words','自然單字']]]];
 const STN={pc:'Peter\u2019s Chair',cc:'Click, Clack, Moo',ci:'Cinderella'};
 function storyQs(){return takeMix([ST_PC.map(d=>()=>QD(d,STN.pc)),ST_CC.map(d=>()=>QD(d,STN.cc)),ST_CI.map(d=>()=>QD(d,STN.ci))],[3,3,2]).map(f=>f())}
-const EXAMS={story:['Reading 閱讀（12/29）','Peter\u2019s Chair、Cinderella、Click Clack Moo：故事內容、Genre、課文標記字'],sci:['Science 自然（12/30）','My Pals 1A Unit 4、5、7：生物與非生物、動物住哪裡和怎麼移動、形狀、觸感、材質'],gram:['Grammar 句型（12/31）','範圍單句型：Is it a pen? What is it? He / She / It、Feelings'],ph:['Phonics 聽音辨字','聽字選開頭字母、開頭聲音一樣嗎、聽音圈出正確的字'],phs:['Phonics 拼字','聽 CVC 短字（bed、bus、fox…），把字母照順序拼出來']};
+
+
+/* ===== 國語 1上第一冊（翰林）P.72–75 本冊生字 ===== */
+const ZL=['數字','一起走','大風吹','火車過山洞','請問','七彩的滑梯','秋千','回音'];
+const ZRAW={0:'一ㄧ 二ㄦˋ 三ㄙㄢ 四ㄙˋ 五ㄨˇ 六ㄌㄧㄡˋ 七ㄑㄧ 八ㄅㄚ 九ㄐㄧㄡˇ 十ㄕˊ',
+1:'起ㄑㄧˇ 走ㄗㄡˇ 你ㄋㄧˇ 在ㄗㄞˋ 左ㄗㄨㄛˇ 我ㄨㄛˇ 右ㄧㄡˋ 和ㄏㄢˋ 向ㄒㄧㄤˋ 前ㄑㄧㄢˊ',
+2:'大ㄉㄚˋ 風ㄈㄥ 吹ㄔㄨㄟ 們ㄇㄣ˙ 來ㄌㄞˊ 玩ㄨㄢˊ 不ㄅㄨˋ 停ㄊㄧㄥˊ 的ㄉㄜ˙ 跑ㄆㄠˇ',
+3:'火ㄏㄨㄛˇ 車ㄔㄜ 山ㄕㄢ 洞ㄉㄨㄥˋ 個ㄍㄜˋ 又ㄧㄡˋ 出ㄔㄨ 小ㄒㄧㄠˇ 堆ㄉㄨㄟ 開ㄎㄞ 心ㄒㄧㄣ',
+4:'請ㄑㄧㄥˇ 問ㄨㄣˋ 草ㄘㄠˇ 天ㄊㄧㄢ 有ㄧㄡˇ 多ㄉㄨㄛ 高ㄍㄠ 星ㄒㄧㄥ 少ㄕㄠˇ 太ㄊㄞˋ 了ㄌㄜ˙ 水ㄕㄨㄟˇ 去ㄑㄩˋ',
+5:'彩ㄘㄞˇ 上ㄕㄤˋ 好ㄏㄠˇ 想ㄒㄧㄤˇ 爬ㄆㄚˊ 看ㄎㄢˋ 沒ㄇㄟˊ 棉ㄇㄧㄢˊ 花ㄏㄨㄚ 下ㄒㄧㄚˋ 泡ㄆㄠˋ 池ㄔˊ',
+6:'秋ㄑㄧㄡ 千ㄑㄧㄢ 子ㄗˇ 空ㄎㄨㄥ 說ㄕㄨㄛ 早ㄗㄠˇ 田ㄊㄧㄢˊ 是ㄕˋ 誰ㄕㄟˊ 陪ㄆㄟˊ 他ㄊㄚ',
+7:'回ㄏㄨㄟˊ 音ㄧㄣ 到ㄉㄠˋ 谷ㄍㄨˇ 叫ㄐㄧㄠˋ 人ㄖㄣˊ 嗎ㄇㄚ˙ 也ㄧㄝˇ 笑ㄒㄧㄠˋ 哈ㄏㄚ'};
+const ZREAD='過ㄍㄨㄛˋ3 做ㄗㄨㄛˋ3 陽ㄧㄤˊ4 珠ㄓㄨ4 哪ㄋㄚˇ4 滑ㄏㄨㄚˊ5 梯ㄊㄧ5 糖ㄊㄤˊ5 低ㄉㄧ6 找ㄓㄠˇ6';
+const ZC=[];for(const l in ZRAW)ZRAW[l].split(' ').forEach(x=>ZC.push({c:x[0],p:x.slice(1),l:+l}));
+const ZBY={};ZC.forEach(o=>ZBY[o.c]=o);
+const ZW={起:['一起','起來'],走:['走路','走開'],你:['你們','你好'],在:['在家','現在'],左:['左手','左邊'],我:['我們'],右:['右手','右邊'],和:['你和我'],向:['向前','向上'],前:['前面','向前'],
+大:['大風','大人'],風:['大風','風車'],吹:['吹風'],們:['我們','你們'],來:['過來','來玩'],玩:['好玩','玩具'],不:['不要','不是'],停:['不停','停下來'],的:['我的','你的'],跑:['跑步'],
+火:['火車'],車:['火車','車子'],山:['山洞','爬山'],洞:['山洞'],個:['一個'],又:['又來了'],出:['出去','出來'],小:['小心','大小'],堆:['一堆'],開:['開心','開門'],心:['開心','小心'],
+請:['請問'],問:['請問','問問題'],草:['小草','草地'],天:['天空','天上'],有:['沒有'],多:['多少','好多'],高:['好高','高山'],星:['星星'],少:['多少','好少'],太:['太陽'],了:['好了'],水:['水池','水花'],去:['出去','去玩'],
+彩:['七彩'],上:['上面','天上'],好:['好玩','你好'],想:['想要','想一想'],爬:['爬山','爬上'],看:['好看','看見'],沒:['沒有'],棉:['棉花'],花:['棉花','花草'],下:['下面','下來'],泡:['泡泡'],池:['水池'],
+秋:['秋千','秋天'],千:['秋千'],子:['車子','孩子'],空:['天空'],說:['說話'],早:['早上'],田:['田地'],是:['不是','是誰'],誰:['是誰'],陪:['陪你'],他:['他們'],
+回:['回音','回家'],音:['回音','聲音'],到:['到了','聽到'],谷:['山谷'],叫:['大叫'],人:['大人','人們'],嗎:['好嗎'],也:['也是','我也'],笑:['大笑','笑一笑'],哈:['哈哈']};
+const ZRAD=[['你們停個他','亻'],['洞沒泡池','氵'],['吹叫嗎哈問和右','口'],['請說誰','言'],['草花','艹'],['在堆','土'],['想心','心'],['早星是','日'],['好','女'],['看','目'],['棉','木'],['秋','禾'],['空','穴'],['陪','阝'],['開','門'],['跑','足'],['起走','走'],['車','車'],['田','田'],['山','山'],['火','火'],['水','水']];
+const ZRBY={};ZRAD.forEach(([cs,r])=>[...cs].forEach(c=>ZRBY[c]=r));
+const ZSENT=[['大風（ ）來了。','吹'],['我們一起（ ）火車。','玩'],['火車（ ）過山洞。','開'],['天上有好多（ ）星。','星'],['（ ）問你要去哪裡？','請'],['我想（ ）上七彩的滑梯。','爬'],['我想吃棉花（ ）。','糖'],['秋千飛到（ ）空。','天'],['是（ ）在山谷大叫？','誰'],['哈哈，山谷也（ ）了。','笑'],['小朋友在草地上（ ）步。','跑'],['我們手拉手，一起向（ ）走。','前'],['水池裡有好多（ ）泡。','泡'],['你（ ）我一起去玩。','和'],['弟弟（ ）心的跑來跑去。','開']];
+const ZPUNC=[['你要去哪裡','？'],['誰在山谷叫我','？'],['你好嗎','？'],['這是誰的車子','？'],['天上有多少星星','？'],['我們一起玩','。'],['大風吹來了','。'],['火車開過山洞','。'],['我想爬上滑梯','。'],['哈哈，山谷也笑了','。']];
+const TONE=['','ˊ','ˇ','ˋ','˙'];
+const zBase=p=>p.replace(/[ˊˇˋ˙]/g,'');
+function zAlt(p){const b=zBase(p),o=TONE.map(t=>t==='˙'?'˙'+b:b+t).concat(TONE.map(t=>t==='˙'?'˙'+b:b+t));return shuf([...new Set(o)].filter(x=>x!==zFmt(p)))}
+const zFmt=p=>p.includes('˙')?'˙'+zBase(p):p;
+const zPick=(n,ex)=>shuf(ZC.filter(o=>!ex.includes(o.c))).slice(0,n);
+const ZO=(t,z)=>({t,z:z||''});
+const zBig=c=>`<div class="emo" style="color:#1d2a5c;font-size:min(20vh,150px);font-family:'BpmfIansui','Kaiti TC','DFKai-SB','標楷體',serif;line-height:1">${esc(c)}</div>`;
+function zQ(t){const o=pick(ZC),les='第'+o.l+'課 '+ZL[o.l];const tag=o.l?les:'數字';
+ if(t==='py'){const w=[...zAlt(o.p).slice(0,1),zFmt(pick(zPick(1,[o.c])).p)];return Object.assign(mk(`「${o.c}」的注音是哪一個？`,'圈出正確的注音',zBig(o.c),ZO(zFmt(o.p)),w.map(x=>ZO(x))),{tag,say:'選出正確的注音'})}
+ if(t==='zi'){const same=ZC.filter(x=>x.c!==o.c&&zBase(x.p)===zBase(o.p));const w=shuf(same.concat(zPick(3,[o.c]))).slice(0,2);
+  return Object.assign(mk(`注音「${zFmt(o.p)}」是哪個字？`,'看注音選國字',`<div class="emo" style="color:#1d2a5c;font-size:54px">${esc(zFmt(o.p))}</div>`,ZO(o.c),w.map(x=>ZO(x.c))),{tag,say:`${(ZW[o.c]||[o.c])[0]}的${o.c}`})}
+ if(t==='rad'){const c=pick(Object.keys(ZRBY)),r=ZRBY[c],w=shuf([...new Set(ZRAD.map(x=>x[1]))].filter(x=>x!==r)).slice(0,2),ob=ZBY[c];
+  return Object.assign(mk(`「${c}」的部首是哪一個？`,'先圈出字的部首',zBig(c),ZO(r),w.map(x=>ZO(x))),{tag:'第'+ob.l+'課 '+ZL[ob.l],say:`${c}的部首是哪一個`})}
+ if(t==='ci'){const c=pick(Object.keys(ZW).filter(k=>ZBY[k])),r=pick(ZW[c]),w=shuf(Object.keys(ZW).filter(k=>k!==c)).map(k=>pick(ZW[k])).filter(x=>!x.includes(c)&&x!==r).filter((x,i,a)=>a.indexOf(x)===i).slice(0,2),ob=ZBY[c];
+  return Object.assign(mk(`用「${c}」造詞，哪一個對？`,'再造詞',zBig(c),ZO(r),w.map(x=>ZO(x))),{tag:'第'+ob.l+'課 '+ZL[ob.l],say:`用${c}造詞`})}
+ if(t==='fill'){const [s,a]=pick(ZSENT),w=zPick(2,[a]).map(x=>x.c);
+  return Object.assign(mk(s,'填入正確的字，完成通順的句子','<div class="emo" style="color:#1d2a5c;font-size:60px">✏️</div>',ZO(a),w.map(x=>ZO(x))),{tag:'句子',say:s.replace('（ ）','什麼')})}
+ if(t==='punc'){const [s,a]=pick(ZPUNC);return Object.assign(mk(s+'（ ）','填入句號或問號','<div class="emo" style="color:#1d2a5c;font-size:60px">？。</div>',ZO(a,a==='？'?'問號':'句號'),[ZO(a==='？'?'。':'？',a==='？'?'句號':'問號')]),{tag:'標點符號',say:s})}
+ const rs=ZREAD.split(' '),x=pick(rs),c=x[0],p=x.slice(1,-1),l=+x.slice(-1),wd={過:'過山洞',做:'做什麼',陽:'太陽',珠:'水珠',哪:'哪裡',滑:'滑梯',梯:'滑梯',糖:'棉花糖',低:'高低',找:'找一找'}[c];
+ return Object.assign(mk(`「${wd}」的「${c}」注音是？`,'認讀字：會唸就好',zBig(c),ZO(zFmt(p)),zAlt(p).slice(0,1).concat(zFmt(pick(ZC).p)).map(x=>ZO(x))),{tag:'第'+l+'課 認讀字',say:'選出正確的注音'})}
+function zhQs(){if(!document.getElementById('zhcss')){const st=document.createElement('style');st.id='zhcss';st.textContent='.zhq .ot{font-size:30px!important}';document.head.appendChild(st)}return shuf(['py','py','zi','zi','rad','rad','ci','ci','fill','fill','punc','rd']).map(t=>Object.assign(zQ(t),{lang:'zh',noSayOpt:true}))}
+
+const EXAMS={zh:['國語（1/12）','翰林 1上第一冊 92 個生字：注音、部首、造詞、填字、標點'],story:['Reading 閱讀（12/29）','Peter\u2019s Chair、Cinderella、Click Clack Moo：故事內容、Genre、課文標記字'],sci:['Science 自然（12/30）','My Pals 1A Unit 4、5、7：生物與非生物、動物住哪裡和怎麼移動、形狀、觸感、材質'],gram:['Grammar 句型（12/31）','範圍單句型：Is it a pen? What is it? He / She / It、Feelings'],ph:['Phonics 聽音辨字','聽字選開頭字母、開頭聲音一樣嗎、聽音圈出正確的字'],phs:['Phonics 拼字','聽 CVC 短字（bed、bus、fox…），把字母照順序拼出來']};
 
 
 function recentGet(k){try{return (JSON.parse(localStorage.getItem('aliang-recent')||'{}')[k])||[]}catch(e){return []}}
@@ -601,13 +649,13 @@ function uniqRound(k,gen,n){const rec=new Set(recentGet(k)),seen=new Set(),out=[
  recentAdd(k,out.map(qKey));return out}
 function startExam(k){
   if(k==='phs')return startPhSpell();
-  cur.special='exam-'+k;const qs=uniqRound(k,k==='ph'?phQ:k==='sci'?sciQs:k==='gram'?gramQs:storyQs,8);
+  cur.special='exam-'+k;const qs=uniqRound(k,k==='zh'?zhQs:k==='ph'?phQ:k==='sci'?sciQs:k==='gram'?gramQs:storyQs,8);
   G={mode:'mcq',kind:k,q:qs,n:qs.length,miss:0,i:0,res:[],lock:false};$('playName').textContent='期末特訓：'+EXAMS[k][0];go('play');mcq();
 }
 function mcq(){
-  prog();const Q=G.q[G.i];G.tries=0;G.lock=false;G.sel=-1;
+  prog();const Q=G.q[G.i];document.body.classList.toggle('zhq',Q.lang==='zh');G.tries=0;G.lock=false;G.sel=-1;
   $('stage').innerHTML=buddyBar()+`<div class="pic" style="height:min(28vh,220px)">${Q.pic}</div>${Q.tag?`<p class="hint zh" style="margin:0 0 4px">📖 ${esc(Q.tag)}</p>`:''}<div class="ask" style="margin:6px 0 12px"><button class="spk" id="again1" aria-label="再聽一次" style="width:72px;height:72px;flex:none">${SPK}</button><div><div class="mq">${esc(Q.q)}</div><div class="zh mz">${esc(Q.zh)}</div></div></div><div class="opts">${Q.opts.map((o,k)=>`<button class="opt mo" data-m="${k}"><span class="sp">${SPK.replace('<svg','<svg width="22" height="22"')}</span><span><span class="ot">${esc(o.t)}</span><span class="oz zh">${esc(o.z)}</span></span></button>`).join('')}</div><p class="hint zh">${Q.noSayOpt?'點一下選好，再點一次確定':'點一下聽聽看，再點一次就選它'}</p>`;
-  $('again1').onclick=()=>say(Q.say||Q.q);setTimeout(()=>say(Q.say||Q.q),300);
+  $('again1').onclick=()=>say(Q.say||Q.q,Q.lang);setTimeout(()=>say(Q.say||Q.q,Q.lang),300);
 }
 $('stage').addEventListener('click',e=>{
   if(!G||G.mode!=='mcq'||G.lock)return;const b=e.target.closest('[data-m]');if(!b)return;const k=+b.dataset.m,Q=G.q[G.i];
@@ -617,7 +665,7 @@ $('stage').addEventListener('click',e=>{
     if(G.tries>=2||Q.opts.length===2){G.lock=true;G.res[G.i]=0;const r=document.querySelector(`[data-m="${Q.a}"]`);r.classList.add('ok');say(Q.opts[Q.a].t);setTimeout(next,2200)}}
 });
 const GEN={gram:'依範圍單句型出題（沒有講義）'};
-function examMenu(){go('exam');$('examList').innerHTML=Object.entries(EXAMS).map(([k,[n,d]])=>`<button class="mode" data-x="${k}"><span class="ic" style="background:${({ph:'#ffd23f',phs:'#f9844a',sci:'#3ddc84',gram:'#4cc9f0',story:'#ff7a1a'})[k]}">${({ph:'P',phs:'Ab',sci:'S',gram:'G',story:'R'})[k]}</span><span><b>${n}</b><small class="zh">${d}${GEN[k]?'<br><span class="gen">'+GEN[k]+'</span>':''}</small></span><span class="st">${starStr(S.bonus[today()+'exam-'+k]||0)}</span></button>`).join('')}
+function examMenu(){go('exam');$('examList').innerHTML=Object.entries(EXAMS).map(([k,[n,d]])=>`<button class="mode" data-x="${k}"><span class="ic" style="background:${({zh:'#e63946',ph:'#ffd23f',phs:'#f9844a',sci:'#3ddc84',gram:'#4cc9f0',story:'#ff7a1a'})[k]}">${({zh:'國',ph:'P',phs:'Ab',sci:'S',gram:'G',story:'R'})[k]}</span><span><b>${n}</b><small class="zh">${d}${GEN[k]?'<br><span class="gen">'+GEN[k]+'</span>':''}</small></span><span class="st">${starStr(S.bonus[today()+'exam-'+k]||0)}</span></button>`).join('')}
 $('examList').addEventListener('click',e=>{const b=e.target.closest('[data-x]');if(b)startExam(b.dataset.x)});
 $('goExam').onclick=examMenu;
 

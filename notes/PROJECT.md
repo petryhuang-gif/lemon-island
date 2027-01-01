@@ -73,3 +73,4 @@ Cambridge A1 Movers 練習遊戲（iPad Safari／主畫面 App）。考試日 20
 - NOTE: game_template.html source was lost with the old container; aliang/index.html is now edited directly and is the source of truth for v1.
 - 2026-12-30: V2 parent 扣點 with reasons (S.pen, S.penR, S.notice); kid sees notice once on V2 home; undo latest same-day.
 - 2026-12-30: 檸檬 island (root index.html): 扣能量 panel in 家長區 (state.pen/penR/notice), kid notice on home, undo; added <meta charset>.
+- 2027-01-01: 國語 exam (?exam=zh) in v1: 82 習寫字+10 認讀字 from 翰林1上第一冊 P.72-75; types 注音/看注音選字/部首/造詞/填字/標點/認讀; zh-TW TTS via say(t,"zh"). V2 challenge card added; removed 一般練習題 flags on sci/gram/story cards.
