@@ -37,9 +37,9 @@ h2{margin:6px 2px 0;font-size:17px;font-weight:900}
 <script>
 (function(){
 var S=Q2.S,esc=Q2.esc;
-var EX=[['zh','國語（1/12）','注音、部首、造詞、填字、標點','../?exam=zh',0],['vocab','單字模擬考','W9–W16 混合聽、認、拼，考完才看答案','play.html?mock=1',0],['ph','Phonics 聽音辨字','Phonics 1 Unit 1–10','../?exam=ph',0],['phs','Phonics 拼字','聽 CVC 短字，照順序拼','../?exam=phs',0],['sci','Science','生物、動物、材質','../?exam=sci',0],['gram','Grammar','句型練習','../?exam=gram',0],['story','Reading','故事理解','../?exam=story',0]];
+var EX=[['zh','國語（1/12）','注音、部首、造詞、填字、標點','../?exam=zh',0],['life','生活（1/12）','交通、校園、風、聲音、過年','../?exam=life',1],['math','數學（1/13）','數數、加減、時鐘、形狀、應用題','../?exam=math',0],['vocab','單字模擬考','W9–W16 混合聽、認、拼，考完才看答案','play.html?mock=1',0],['ph','Phonics 聽音辨字','Phonics 1 Unit 1–10','../?exam=ph',0],['phs','Phonics 拼字','聽 CVC 短字，照順序拼','../?exam=phs',0],['sci','Science','生物、動物、材質','../?exam=sci',0],['gram','Grammar','句型練習','../?exam=gram',0],['story','Reading','故事理解','../?exam=story',0]];
 function cd(k){var e=S.exam[k];if(!e||!e.date)return '';var d=Math.ceil((Date.parse(e.date+'T23:59:59')-Date.now())/864e5);return d<0?'':'<span class="cd">'+(d===0?'今天考試！':'還有 '+d+' 天考試')+(e.scope?'・'+esc(e.scope):'')+'</span>'}
-document.getElementById('exam').innerHTML=EX.map(function(x){var k=x[0]==='ph'||x[0]==='phs'?'phonics':x[0]==='story'?'reading':x[0]==='sci'?'science':x[0]==='gram'?'grammar':x[0]==='zh'?'zh':'vocab';return '<a class="it card" href="'+x[3]+'"><b>'+x[1]+'</b><span>'+x[2]+'</span>'+cd(k)+(x[4]?'<span class="gen">一般練習題，還沒有學校教材</span>':'')+'</a>'}).join('');
+document.getElementById('exam').innerHTML=EX.map(function(x){var k=x[0]==='ph'||x[0]==='phs'?'phonics':x[0]==='story'?'reading':x[0]==='sci'?'science':x[0]==='gram'?'grammar':x[0]==='zh'||x[0]==='math'||x[0]==='life'?x[0]:'vocab';return '<a class="it card" href="'+x[3]+'"><b>'+x[1]+'</b><span>'+x[2]+'</span>'+cd(k)+(x[4]?'<span class="gen">常識題，沒有課本內容</span>':'')+'</a>'}).join('');
 function regs(m){return Q2.REGIONS.map(function(r){return '<a href="play.html?w='+r.w+'&m='+m+'"><img src="../art/region_w'+r.w+'.jpg" alt=""><span>W'+r.w+' '+r.n+(m==='boss'&&S.xd['boss'+r.w]?' ✓':'')+'</span></a>'}).join('')}
 document.getElementById('boss').innerHTML=regs('boss');document.getElementById('spell').innerHTML=regs('spell');
 })();
