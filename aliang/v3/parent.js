@@ -44,8 +44,8 @@ function pPts() {
   document.querySelectorAll('[data-ap]').forEach(function (b) { b.onclick = function () { approve(b.dataset.ap) } });
   document.querySelectorAll('[data-rj]').forEach(function (b) { b.onclick = function () { var r = byId(S.red, b.dataset.rj); r.st = 'rejected'; r.done = Date.now(); ST.emit('redeem', { id: r.id, st: 'rejected' }); ST.save(); draw() } });
   document.querySelectorAll('[data-dl]').forEach(function (b) { b.onclick = function () { var r = byId(S.red, b.dataset.dl); r.st = 'delivered'; r.done = Date.now(); ST.emit('redeem', { id: r.id, st: 'delivered' }); ST.save(); draw() } });
-  $('sadd').onclick = function () { readShop(); S.shop.push({ id: 'r' + ST.uid(), n: '新獎品', c: 30, on: true, qty: null }); ST.save(); draw() };
-  $('ssave').onclick = function () { readShop(); ST.save(); $('smsg').textContent = '已儲存' };
+  $('sadd').onclick = function () { readShop(); S.shop.push({ id: 'r' + ST.uid(), n: '新獎品', c: 30, on: true, qty: null }); ST.touch(); ST.save(); draw() };
+  $('ssave').onclick = function () { readShop(); ST.touch(); ST.save(); $('smsg').textContent = '已儲存' };
 }
 function byId(a, id) { return a.filter(function (x) { return x.id === id })[0] }
 function readShop() { document.querySelectorAll('#shopl [data-f]').forEach(function (el) { var r = S.shop[+el.dataset.i], f = el.dataset.f; if (f === 'on') r.on = el.checked; else if (f === 'n') r.n = el.value.trim() || r.n; else if (f === 'c') r.c = Math.max(1, parseInt(el.value, 10) || r.c); else r.qty = el.value === '' ? null : Math.max(0, parseInt(el.value, 10) || 0) }) }
@@ -54,7 +54,7 @@ function confirmPost(amt, reason, cat) {
   var sh = sheet('<b style="font-size:19px">' + (amt < 0 ? '扣點' : '加點') + '：' + esc(reason) + '</b><p>' + (amt < 0 ? '預計扣 ' + (-amt) + '，目前 ' + bal + ' 點，實際扣 ' + (-real) + '，扣完剩 ' + (bal + real) : '加 ' + amt + ' 點，加完 ' + (bal + amt)) + '</p>' +
     '<label class="small"><input type="checkbox" id="nt" checked> 讓阿兩下次打開時看到通知</label><div class="row"><button class="pbtn" id="cy">確定</button><button class="pbtn ghost" id="cn">取消</button></div>');
   $('cn').onclick = function () { sh.remove() };
-  $('cy').onclick = function () { var t = ST.post({ src: 'behavior', cat: cat, reason: reason, req: amt, actor: 'parent' }); if ($('nt').checked) S.notice = { tx: t.id, amt: t.amt, reason: reason, seen: false }; ST.save(); sh.remove(); draw() };
+  $('cy').onclick = function () { var t = ST.post({ src: 'behavior', cat: cat, reason: reason, req: amt, actor: 'parent' }); if ($('nt').checked) S.notice = { tx: t.id, amt: t.amt, reason: reason, seen: false, at: Date.now() }; ST.save(); sh.remove(); draw() };
 }
 function approve(id) {
   var r = byId(S.red, id), it = byId(S.shop, r.rid);
@@ -89,7 +89,7 @@ function pSet() {
     document.querySelectorAll('[data-w]').forEach(function (s) { S.set.plan[s.dataset.w][+s.dataset.k] = s.value });
     S.set.perTask = Math.min(15, Math.max(3, +$('perTask').value || 6)); S.set.spellMax = Math.min(10, Math.max(0, +$('spellMax').value)); S.set.min = Math.max(0, +$('min').value || 0); S.set.allowMore = $('allowMore').checked;
     document.querySelectorAll('[data-ex]').forEach(function (el) { S.exams[+el.dataset.ex].date = el.value }); document.querySelectorAll('[data-exon]').forEach(function (el) { S.exams[+el.dataset.exon].on = el.checked });
-    ST.emit('settings', {}); ST.save(); $('setmsg').textContent = '已儲存（已經開始的今日任務不會改，明天生效）';
+    ST.emit('settings', {}); ST.touch(); ST.save(); $('setmsg').textContent = '已儲存（已經開始的今日任務不會改，明天生效）';
   };
 }
 
@@ -98,10 +98,10 @@ function pPack() {
   var SN = { active: '使用中', draft: '草稿', archived: '封存' };
   $('pm').innerHTML = box('教材包', '<ul class="plist">' + CURR.allPacks().map(function (p) { var st = CURR.pstatus(p); return '<li class="packli"><span><b>' + esc(p.name) + '</b><br><small>' + SUBN(p.subj) + ' · ' + esc(p.term) + ' · ' + esc(p.publisher) + ' · ' + p.units.length + ' 單元' + (p.general ? ' · 一般練習' : '') + (p.version ? ' · v' + p.version : '') + '</small></span><select data-pk="' + esc(p.id) + '">' + ['active', 'draft', 'archived'].map(function (s) { return '<option value="' + s + '"' + (s === st ? ' selected' : '') + '>' + SN[s] + '</option>' }).join('') + '</select><button class="lnk" data-pv="' + esc(p.id) + '">試看</button></li>' }).join('') + '</ul><p class="small">教材和孩子的存檔分開；封存教材不會刪掉學習紀錄。</p>') +
     box('匯入教材（JSON）', '<p class="small">格式依架構書 8.2，第一版支援單選題。匯入後是「草稿」，試看沒問題再改成「使用中」。</p><input type="file" id="jf" accept=".json,application/json"><textarea id="jt" rows="5" placeholder="或把 JSON 貼在這裡"></textarea><button class="pbtn" id="jgo">檢查並匯入</button><div id="jrep"></div>');
-  document.querySelectorAll('[data-pk]').forEach(function (s) { s.onchange = function () { S.packs[s.dataset.pk] = s.value; ST.emit('pack', { id: s.dataset.pk, st: s.value }); ST.save() } });
+  document.querySelectorAll('[data-pk]').forEach(function (s) { s.onchange = function () { ST.touch(); S.packs[s.dataset.pk] = s.value; ST.emit('pack', { id: s.dataset.pk, st: s.value }); ST.save() } });
   document.querySelectorAll('[data-pv]').forEach(function (b) { b.onclick = function () { var p = CURR.allPacks().filter(function (x) { return x.id === b.dataset.pv })[0], old = S.packs[p.id]; S.packs[p.id] = 'active'; var qs = CURR.questions(p.subj, { n: 5, units: p.units.map(function (u) { return p.id + '/' + u.id }), spellMax: 1 }); if (old === undefined) delete S.packs[p.id]; else S.packs[p.id] = old; sheet('<b>' + esc(p.name) + ' 試看 5 題</b><ol class="pv">' + qs.map(function (q) { return '<li>' + esc(q.q) + (q.zh ? '（' + esc(q.zh) + '）' : '') + '<br><small>答案：' + esc(q.type === 'spell' ? q.word : (q.opts[q.a].t || q.opts[q.a].z)) + '</small></li>' }).join('') + '</ol>') } });
   $('jf').onchange = function () { var f = $('jf').files[0]; if (!f) return; var r = new FileReader(); r.onload = function () { $('jt').value = r.result }; r.readAsText(f) };
-  $('jgo').onclick = function () { var v = CURR.validate($('jt').value); if (v.ok && v.mode !== 'same') CURR.importPack(v.j);
+  $('jgo').onclick = function () { var v = CURR.validate($('jt').value); if (v.ok && v.mode !== 'same') { ST.touch(); CURR.importPack(v.j) }
     $('jrep').innerHTML = '<div class="rep ' + (v.ok ? 'ok' : 'bad') + '">' + (v.ok ? (v.mode === 'same' ? '內容和現有版本一樣，沒有變動。' : '匯入成功（草稿）：' + v.nU + ' 個單元、' + v.nQ + ' 題' + (v.mode === 'upgrade' ? '，已升級版本' : '')) : '沒有匯入，請修正：') + '<ul>' + (v.err || []).concat((v.warn || []).map(function (w) { return '提醒：' + w })).map(function (e) { return '<li>' + esc(e) + '</li>' }).join('') + '</ul></div>'; if (v.ok) setTimeout(pPack, 1500) };
 }
 
@@ -130,19 +130,34 @@ function pSys() {
   var P = migPlan(), M = S.migrated;
   $('pm').innerHTML = box('從 V2 轉移紀錄', M ? '<p>已在 ' + fmtTs(M.at) + ' 轉移：' + M.pts + ' 點、' + M.pals + ' 隻夥伴、' + M.concepts + ' 個單字熟練度。V2 資料沒有被改動。</p>' : P ? '<p>這台裝置的 V2 紀錄：</p><ul class="plist"><li>點數 ' + P.pts + '（轉成一筆「V2 初始移轉餘額」）</li><li>夥伴 ' + P.ids.length + ' 隻（其中 ' + Object.keys(P.lock).length + ' 隻已進化，保持進化）</li><li>單字熟練度 ' + Object.keys(P.m).length + ' 筆</li><li>兌換紀錄 ' + P.log.length + ' 筆、練習紀錄 ' + P.hist.length + ' 筆</li></ul><p class="small">只讀取 V2，不會改動或刪除 V2 資料；同一份資料重按不會重複加點。</p><button class="pbtn" id="mig">確認轉移</button>' : '<p class="small">這台裝置沒有 V2 紀錄。</p>') +
     box('備份與還原', '<div class="row"><button class="pbtn" id="bkf">下載備份檔</button><button class="pbtn ghost" id="bkc">複製備份碼</button></div><p class="small">上次備份：' + (S.lastBk ? fmtTs(S.lastBk) : '還沒有') + '</p><textarea id="rst" rows="3" placeholder="貼上備份碼（AL3: 開頭）"></textarea><input type="file" id="rsf" accept=".json"><button class="pbtn ghost" id="rsgo">還原</button><p class="small" id="bkm"></p>') +
-    box('雲端同步', '<p>目前：僅存在這台裝置（Supabase 待設定）。待上傳事件 ' + S.outbox.length + ' 筆。</p><p class="small">設定好之後，iPad、手機都能看到同一份紀錄。</p>') +
+    box('雲端同步', cloudHtml()) +
     box('聲音與密碼', '<label><input type="checkbox" id="snd"' + (S.set.snd ? ' checked' : '') + '> 答題音效</label><div class="row"><input id="np1" type="password" inputmode="numeric" autocomplete="new-password" placeholder="新密碼（4–8 位數字）"><input id="np2" type="password" inputmode="numeric" autocomplete="new-password" placeholder="再輸入一次"></div><button class="pbtn ghost" id="pinsave">更改家長密碼</button><p class="small" id="pinm"></p>') +
     box('今天重來', '<p class="small">只清掉今天的任務進度（點數、夥伴不動），用在任務出錯時。</p><button class="pbtn ghost" id="rtoday">重設今天的任務</button>');
-  if ($('mig')) $('mig').onclick = function () { if (!confirm('把 V2 紀錄轉到 V3？')) return; doMigrate(P); draw() };
-  $('snd').onchange = function () { S.set.snd = $('snd').checked ? 1 : 0; ST.save() };
-  $('pinsave').onclick = function () { var a = $('np1').value, b = $('np2').value; $('np1').value = $('np2').value = ''; if (!/^\d{4,8}$/.test(a)) { $('pinm').textContent = '請輸入 4–8 位數字'; return } if (a !== b) { $('pinm').textContent = '兩次不一樣'; return } ST.setPin(a); $('pinm').textContent = '已更改' };
-  $('rtoday').onclick = function () { if (!confirm('重設今天的任務進度？')) return; delete S.tasks[ST.today()]; ST.save(); alert('已重設') };
+  bindCloud();
+  if ($('mig')) $('mig').onclick = function () { if (!confirm('把 V2 紀錄轉到 V3？')) return; doMigrate(P); ST.touch(); ST.save(); draw() };
+  $('snd').onchange = function () { S.set.snd = $('snd').checked ? 1 : 0; ST.touch(); ST.save() };
+  $('pinsave').onclick = function () { var a = $('np1').value, b = $('np2').value; $('np1').value = $('np2').value = ''; if (!/^\d{4,8}$/.test(a)) { $('pinm').textContent = '請輸入 4–8 位數字'; return } if (a !== b) { $('pinm').textContent = '兩次不一樣'; return } ST.touch(); ST.setPin(a); $('pinm').textContent = '已更改' };
+  $('rtoday').onclick = function () { if (!confirm('重設今天的任務進度？')) return; var o = S.tasks[ST.today()]; S.tasks[ST.today()] = { reset: true, gen: ((o && o.gen) || 0) + 1, items: [] }; ST.save(); alert('已重設') };
   var dump = function () { var o = JSON.parse(JSON.stringify(S)); o.outbox = []; return JSON.stringify({ app: 'aliang-v3', at: Date.now(), S: o }) };
   $('bkf').onclick = function () { var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([dump()], { type: 'application/json' })); a.download = 'aliang-v3-' + ST.today() + '.json'; a.click(); S.lastBk = Date.now(); ST.save(); $('bkm').textContent = '已下載' };
   $('bkc').onclick = function () { packCode(dump()).then(function (c) { return navigator.clipboard.writeText(c) }).then(function () { S.lastBk = Date.now(); ST.save(); $('bkm').textContent = '已複製，貼到備忘錄保存' }).catch(function () { $('bkm').textContent = '複製失敗，請用下載備份檔' }) };
   $('rsf').onchange = function () { var f = $('rsf').files[0]; if (!f) return; var r = new FileReader(); r.onload = function () { $('rst').value = r.result }; r.readAsText(f) };
   $('rsgo').onclick = function () { var t = $('rst').value.trim(); (t.indexOf('AL3:') === 0 ? unpackCode(t) : Promise.resolve(t)).then(function (j) { var o = JSON.parse(j); if (o.app !== 'aliang-v3' || !o.S) throw 0; if (!confirm('用這份備份蓋掉目前的 V3 紀錄？')) return; localStorage.setItem(ST.KEY, JSON.stringify(o.S)); location.reload() }).catch(function () { $('bkm').textContent = '備份內容看不懂，請確認是 V3 的備份' }) };
 }
+function cloudHtml() {
+  var a = SY.auth(), st = SY.state, SN = { off: '未登入', run: '同步中…', ok: '已同步', err: '同步失敗', wait: '等待網路' };
+  if (!a) return '<p>目前只存在這台裝置。用家長帳號登入後，iPad、手機會看到同一份紀錄。</p><input id="cem" type="email" autocomplete="username" placeholder="家長 Email"><input id="cpw" type="password" autocomplete="current-password" placeholder="密碼（至少 6 碼）"><div class="row"><button class="pbtn" id="clogin">登入</button><button class="pbtn ghost" id="csign">第一次使用：建立帳號</button></div><p class="small" id="cmsg"></p>';
+  return '<p>帳號：' + esc(a.email || '') + '<br>狀態：<b>' + SN[st.st] + '</b>' + (st.msg ? '　' + esc(st.msg) : '') + '<br><small class="small">上次同步：' + (S.syncAt ? fmtTs(S.syncAt) : '還沒有') + '</small></p><div class="row"><button class="pbtn" id="cnow">立即同步</button><button class="pbtn ghost" id="cout">登出這台裝置</button></div><p class="small">登出只是這台裝置不再同步，雲端和這台的紀錄都不會刪。</p>';
+}
+function bindCloud() {
+  var msg = function (t) { if ($('cmsg')) $('cmsg').textContent = t };
+  var go = function (fn) { var e = $('cem').value.trim(), p = $('cpw').value; $('cpw').value = ''; if (!/\S+@\S+/.test(e) || p.length < 6) { msg('請輸入 Email 和至少 6 碼密碼'); return } msg('處理中…');
+    fn(e, p).then(function (r) { if (r === 'confirm') msg('帳號已建立，請到信箱點確認信，再回來按「登入」'); else draw() }, function (er) { msg(/Invalid login/.test(er.message) ? 'Email 或密碼不對' : /not confirmed/i.test(er.message) ? '還沒點確認信，請先到信箱確認' : /already registered/.test(er.message) ? '這個 Email 已經有帳號，請直接登入' : '失敗：' + er.message) }) };
+  if ($('clogin')) { $('clogin').onclick = function () { go(SY.login) }; $('csign').onclick = function () { go(SY.signup) } }
+  if ($('cnow')) { $('cnow').onclick = function () { SY.sync(true).then(draw) }; $('cout').onclick = function () { if (confirm('這台裝置登出雲端同步？')) { SY.logout(); draw() } } }
+}
+SY.on(function () { if (TAB === 'sys' && !$('cem')) draw() });
+window.onSynced = function () { if (TAB !== 'sys') draw() };
 function packCode(s) { if (!window.CompressionStream) return Promise.resolve('AL3:' + btoa(unescape(encodeURIComponent(s)))); return new Response(new Blob([s]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer().then(function (b) { var u = new Uint8Array(b), t = ''; for (var i = 0; i < u.length; i++) t += String.fromCharCode(u[i]); return 'AL3:z' + btoa(t) }) }
 function unpackCode(c) { c = c.slice(4); if (c[0] !== 'z') return Promise.resolve(decodeURIComponent(escape(atob(c)))); var t = atob(c.slice(1)), u = new Uint8Array(t.length); for (var i = 0; i < t.length; i++) u[i] = t.charCodeAt(i); return new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'))).text() }
 

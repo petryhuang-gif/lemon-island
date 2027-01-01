@@ -4,12 +4,12 @@ var SUBN = function (id) { var s = CURR.subj(id); return s ? s.n : id };
 
 /* ---------- 今日任務（建立時存下範圍快照，之後改教材不影響進行中的任務） ---------- */
 function todayTasks() {
-  var d = ST.today(), T = S.tasks[d]; if (T) return T;
+  var d = ST.today(), T = S.tasks[d]; if (T && !T.reset) return T; var gen = T ? (T.gen || 0) : 0;
   var wd = new Date(d + 'T12:00:00').getDay(), plan = (S.set.plan[wd] || ['en', 'review']).slice(), soon = ST.examsSoon().map(function (e) { return e.subj });
   // 考前 7 天：把第二項換成最近要考、還沒排進來的科目
   if (soon.length) { var ex = soon.filter(function (s) { return plan.indexOf(s) < 0 })[0]; if (ex) plan[plan.length - 1] = ex }
   var used = []; plan = plan.map(function (s) { if (s === 'review') s = CURR.weakestSubj(used.concat(plan.filter(function (x) { return x !== 'review' }))); if (!CURR.packs(s).length) s = CURR.weakestSubj(used); used.push(s); return s });
-  T = S.tasks[d] = { items: plan.map(function (s, i) { return { slot: i, subj: s, state: 'new', qs: null, i: 0, first: [], wrong: [] } }), allDone: false };
+  T = S.tasks[d] = { items: plan.map(function (s, i) { return { slot: i, subj: s, state: 'new', qs: null, i: 0, first: [], wrong: [] } }), allDone: false, gen: gen };
   ST.save(); return T;
 }
 function taskQs(it) { if (!it.qs) { it.qs = CURR.questions(it.subj, { n: +S.set.perTask || 6, prefer: 'weak', spellMax: +S.set.spellMax }); ST.save() } return it.qs }
@@ -80,7 +80,7 @@ function pals() {
     '<p class="note center">' + (ST.pityLeft() ? '再完成 ' + ST.pityLeft() + ' 天每日任務，一定遇到傳說夥伴。' : '') + '</p>' +
     '<h2 class="sec">營地裝飾</h2><div class="decos">' + DECOR.map(function (d) { var o = owned(d), on = (S.comp.decor || []).indexOf(d.id) >= 0; return '<button class="deco card' + (o ? '' : ' no') + (on && o ? ' on' : '') + '" data-d="' + d.id + '"><img src="../art/' + d.f + '.webp" alt=""><b>' + d.n + '</b><small>' + (o ? (on ? '擺放中' : '點一下擺放') : d.how.replace('單字', '項')) + '</small></button>' }).join('') + '</div>';
   document.querySelectorAll('[data-id]').forEach(function (el) { el.onclick = function () { palSheet(el.dataset.id) } });
-  document.querySelectorAll('[data-d]').forEach(function (el) { el.onclick = function () { var d = DECOR.filter(function (x) { return x.id === el.dataset.d })[0]; if (!owned(d)) return; var a = S.comp.decor, k = a.indexOf(d.id); if (k >= 0) a.splice(k, 1); else a.push(d.id); ST.save(); pals() } });
+  document.querySelectorAll('[data-d]').forEach(function (el) { el.onclick = function () { var d = DECOR.filter(function (x) { return x.id === el.dataset.d })[0]; if (!owned(d)) return; var a = S.comp.decor, k = a.indexOf(d.id); if (k >= 0) a.splice(k, 1); else a.push(d.id); ST.touch(); ST.save(); pals() } });
 }
 function palSheet(id) {
   if (!ST.caught(id)) { sheet('<div style="text-align:center"><div class="bigpal">' + monPic(id, { sil: true }) + '</div><b>還沒遇到的夥伴</b><p class="note">' + ST.info(id).rare + '夥伴。完成任務、拿 3 顆星，就有機會遇到！</p></div>'); return }
@@ -89,8 +89,8 @@ function palSheet(id) {
     '<p>Lv.' + lv + (lv < 10 ? '　<span class="xpbar"><i style="width:' + e / ST.PER * 100 + '%"></i></span> ' + e + '/' + ST.PER : '　最高等級！') + '</p>' + (!ST.isEvo(id) ? '<p class="note">升到 Lv.5 就會進化成「' + esc(i.e) + '」</p>' : '') + (i.d ? '<p>' + esc(i.d) + '</p>' : '') +
     '<div class="row2"><button class="btn" id="setb"' + (ST.buddy() === id ? ' disabled' : '') + '>' + (ST.buddy() === id ? '正在陪你' : '請牠陪我') + '</button><button class="btn ghost" id="setc">' + (camp.indexOf(id) >= 0 ? '離開營地' : '放到營地') + '</button></div></div>');
   $('bp').onclick = function () { playFx($('bp'), fxOf(id), 160, 1000) };
-  $('setb').onclick = function () { S.comp.buddy = id; ST.save(); sh.remove(); pals() };
-  $('setc').onclick = function () { var k = camp.indexOf(id); if (k >= 0) camp.splice(k, 1); else { if (camp.length >= 5) { alert('營地最多放 5 隻夥伴'); return } camp.push(id) } S.comp.camp = camp; ST.save(); sh.remove(); pals() };
+  $('setb').onclick = function () { ST.touch(); S.comp.buddy = id; ST.save(); sh.remove(); pals() };
+  $('setc').onclick = function () { var k = camp.indexOf(id); if (k >= 0) camp.splice(k, 1); else { if (camp.length >= 5) { alert('營地最多放 5 隻夥伴'); return } camp.push(id) } S.comp.camp = camp; ST.touch(); ST.save(); sh.remove(); pals() };
 }
 
 /* ---------- 商店（孩子申請，家長核准才扣點） ---------- */
@@ -115,9 +115,9 @@ var P = null;
 function play(cfg) {
   if (!cfg.qs || !cfg.qs.length) { sheet('<b>這一區還沒有題目</b><p class="note">請爸爸媽媽在家長區確認教材有啟用。</p>'); return }
   P = cfg; var t = cfg.task; P.i = t ? t.i : 0; P.first = t ? t.first : []; P.wrong = t ? t.wrong : []; P.fix = false; P.rest = false;
-  document.body.classList.add('playing'); $('play').hidden = false; $('pttl').textContent = cfg.title; nextQ();
+  window.PLAYING = 1; document.body.classList.add('playing'); $('play').hidden = false; $('pttl').textContent = cfg.title; nextQ();
 }
-function quit() { speechSynthesis.cancel && speechSynthesis.cancel(); document.body.classList.remove('playing'); $('play').hidden = true; P = null; render() }
+function quit() { speechSynthesis.cancel && speechSynthesis.cancel(); document.body.classList.remove('playing'); $('play').hidden = true; P = null; window.PLAYING = 0; render(); if (window.SY) SY.sync() }
 function bar() { var n = P.fix ? P.wrong.length : P.qs.length; $('pcnt').textContent = (P.fix ? '訂正 ' : '') + Math.min(P.i + 1, n) + ' / ' + n; $('pbar').style.width = Math.round(P.i / n * 100) + '%' }
 function nextQ() {
   var list = P.fix ? P.wrong.map(function (k) { return P.qs[k] }) : P.qs;
@@ -208,4 +208,5 @@ function encounter(guaranteed, ek, cb) {
 document.querySelectorAll('.tabbar button').forEach(function (b) { b.onclick = function () { nav(b.dataset.v) } });
 $('ptsb').onclick = ledger; $('pquit').onclick = function () { if (P && P.task && !confirm('先離開嗎？做到一半的任務會保留，下次可以繼續。')) return; quit() };
 if (!S.migrated && localStorage.getItem('aliang-rocket-v1') && !S.tx.length) $('mig').hidden = false;
+window.onSynced = function () { if (!P) render() };
 loadLocal(function () { render() });

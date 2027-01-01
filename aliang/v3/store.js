@@ -116,5 +116,5 @@ var ST = (function () {
     balance: balance, post: post, reverse: reverse, once: once, seen: seen,
     recs: recs, status: status, dueIn: dueIn, isDue: isDue, weak: weak, rec: rec, masteredCount: masteredCount,
     caught: caught, exp: exp, level: level, isEvo: isEvo, info: info, shownName: shownName, caughtIds: caughtIds, buddy: buddy, giveExp: giveExp, rollMon: rollMon, pityLeft: pityLeft, taskDays: taskDays, catchesToday: catchesToday, extraLeft: extraLeft, doCatch: doCatch, CAP: CAP, PER: PER,
-    hist: hist, minutes: minutes, overTime: overTime, examsSoon: examsSoon, pinOk: pinOk, setPin: setPin, KEY: KEY };
+    touch: function () { S.cfgAt = Date.now() }, hist: hist, minutes: minutes, overTime: overTime, examsSoon: examsSoon, pinOk: pinOk, setPin: setPin, KEY: KEY };
 })();
