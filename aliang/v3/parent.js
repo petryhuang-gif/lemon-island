@@ -16,7 +16,7 @@ function gate() {
   $('pin').onkeydown = function (e) { if (e.key === 'Enter') $('pgo').click() };
 }
 function tabs() { document.querySelectorAll('.ptabs button').forEach(function (b) { b.classList.toggle('on', b.dataset.t === TAB); b.onclick = function () { TAB = b.dataset.t; draw(); window.scrollTo(0, 0) } }) }
-function draw() { tabs(); var pend = S.red.filter(function (r) { return r.st === 'pending' }).length; $('pbadge').textContent = pend ? pend : ''; ({ today: pToday, pts: pPts, learn: pLearn, set: pSet, pack: pPack, sys: pSys })[TAB]() }
+function draw() { tabs(); var pend = S.red.filter(function (r) { return r.st === 'pending' }).length; $('pbadge').textContent = pend ? pend : ''; ({ today: pToday, pals: pPals, pts: pPts, learn: pLearn, set: pSet, pack: pPack, sys: pSys })[TAB]() }
 function box(t, h) { return '<section class="card pbox"><h3>' + t + '</h3>' + h + '</section>' }
 
 /* ---------- 今日概況 ---------- */
@@ -76,6 +76,36 @@ function approve(id) {
   if (!confirm('核准用 ' + r.c + ' 點換「' + r.n + '」？')) return;
   ST.post({ ek: 'redeem:' + r.id, src: 'shop', cat: 'shop', reason: '兌換：' + r.n, req: -r.c, actor: 'parent' });
   r.st = 'approved'; r.done = Date.now(); ST.emit('redeem', { id: r.id, st: 'approved' }); ST.save(); draw();
+}
+
+/* ---------- 夥伴管理：換圖、改名、新增（圖片只存這台裝置） ---------- */
+function pPals() {
+  var L = ST.allMons(true), RN = ['', '常見', '稀有', '傳說'];
+  var row = function (m) { var id = m[0], i = ST.info(id), cu = (S.mons || []).filter(function (x) { return x.id === id })[0];
+    return '<li class="mli"><span class="mpic"><span>' + monPic(id, { evo: false }) + '</span><span>' + monPic(id, { evo: true }) + '</span></span><span class="mt"><b>' + esc(i.n) + ' → ' + esc(i.e) + '</b><small>' + RN[m[6]] + (ST.caught(id) ? '・已收服 Lv.' + ST.level(id) : '・還沒收服') + (cu ? (cu.on ? '・開放中' : '・<b class="neg">先不開放</b>') : '') + '</small></span><button class="lnk" data-me="' + id + '">編輯</button></li>' };
+  $('pm').innerHTML = box('夥伴（' + L.length + ' 隻）', '<p class="small">圖片只存在<b>這台裝置</b>，不會上傳雲端或網站；別台裝置會顯示替代圖示。名字會同步。</p><ul class="plist">' + L.map(row).join('') + '</ul><button class="pbtn" id="madd">＋ 新增夥伴</button>');
+  document.querySelectorAll('[data-me]').forEach(function (b) { b.onclick = function () { editMon(b.dataset.me) } });
+  $('madd').onclick = function () { editMon(null) };
+}
+function editMon(id) {
+  var isNew = !id, cu = id ? (S.mons || []).filter(function (x) { return x.id === id })[0] : null, i = id ? ST.info(id) : { n: '', e: '', d: '' }, r = cu ? cu.r : id ? ST.allMons(true).filter(function (m) { return m[0] === id })[0][6] : 1;
+  var sh = sheet('<div class="mform"><b style="font-size:19px">' + (isNew ? '新增夥伴' : '編輯：' + esc(i.n)) + '</b>' +
+    '<label>名字</label><input id="mn" value="' + esc(i.n) + '" maxlength="12">' +
+    '<label>進化後的名字</label><input id="me" value="' + esc(i.e === i.n && isNew ? '' : i.e) + '" maxlength="12" placeholder="沒有就留空＝同名字">' +
+    '<label>一句介紹（收服時顯示，可留空）</label><input id="md" value="' + esc(i.d || '') + '" maxlength="40">' +
+    (isNew || cu ? '<label>稀有度</label><select id="mr"><option value="1"' + (r === 1 ? ' selected' : '') + '>常見</option><option value="2"' + (r === 2 ? ' selected' : '') + '>稀有</option><option value="3"' + (r === 3 ? ' selected' : '') + '>傳說</option></select><label><input type="checkbox" id="mon"' + (!cu || cu.on ? ' checked' : '') + ' style="width:auto"> 開放（孩子可以遇到）</label>' : '') +
+    '<label>一般型態圖片</label><input type="file" id="mf1" accept="image/*"><label>進化型態圖片（可留空）</label><input type="file" id="mf2" accept="image/*">' +
+    '<div class="row"><button class="pbtn" id="msave">儲存</button><button class="pbtn ghost" id="mcan">取消</button></div><p class="small" id="mmsg"></p></div>');
+  $('mcan').onclick = function () { sh.remove() };
+  $('msave').onclick = function () {
+    var n = $('mn').value.trim(), e = $('me').value.trim(), d = $('md').value.trim(); if (!n) { $('mmsg').textContent = '請輸入名字'; return }
+    if (isNew) { var k = 1; while (ST.allMons(true).some(function (m) { return m[0] === 'n' + ('0' + k).slice(-2) })) k++; id = 'n' + ('0' + k).slice(-2); S.mons = (S.mons || []).concat([{ id: id, n: n, e: e || n, r: +$('mr').value, on: $('mon').checked, emoji: '⭐', color: ['#f4a261', '#90be6d', '#4cc9f0', '#c77dff', '#ff8fab'][k % 5], at: Date.now() }]) }
+    else if (cu) { cu.n = n; cu.e = e || n; cu.r = +$('mr').value; cu.on = $('mon').checked }
+    S.comp.names[id] = Object.assign({}, S.comp.names[id] || {}, { n: n, e: e || n, d: d, t: i.t || '' });
+    ST.touch(); ST.save(); ST.emit('mon', { id: id });
+    var f1 = $('mf1').files[0], f2 = $('mf2').files[0], jobs = []; if (f1) jobs.push(putLocal(id, f1)); if (f2) jobs.push(putLocal(id + 'e', f2));
+    $('mmsg').textContent = jobs.length ? '存圖片中…' : ''; Promise.all(jobs).then(function () { sh.remove(); draw() }, function (er) { $('mmsg').textContent = er.message });
+  };
 }
 
 /* ---------- 學習與成長 ---------- */
@@ -180,5 +210,5 @@ window.onSynced = function () { if (TAB !== 'sys') draw() };
 function packCode(s) { if (!window.CompressionStream) return Promise.resolve('AL3:' + btoa(unescape(encodeURIComponent(s)))); return new Response(new Blob([s]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer().then(function (b) { var u = new Uint8Array(b), t = ''; for (var i = 0; i < u.length; i++) t += String.fromCharCode(u[i]); return 'AL3:z' + btoa(t) }) }
 function unpackCode(c) { c = c.slice(4); if (c[0] !== 'z') return Promise.resolve(decodeURIComponent(escape(atob(c)))); var t = atob(c.slice(1)), u = new Uint8Array(t.length); for (var i = 0; i < t.length; i++) u[i] = t.charCodeAt(i); return new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'))).text() }
 
-if (sessionStorage.getItem('al3p')) { $('gate').hidden = true; $('app').hidden = false; draw() } else gate();
+loadLocal(function () { if (sessionStorage.getItem('al3p')) { $('gate').hidden = true; $('app').hidden = false; draw() } else gate() });
 $('lock').onclick = function () { sessionStorage.removeItem('al3p'); gate() };

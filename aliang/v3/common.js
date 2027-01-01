@@ -21,6 +21,12 @@ function loadLocal(cb) {
     c.onsuccess = function () { var cur = c.result; if (cur) { LOCAL[cur.key] = URL.createObjectURL(cur.value); cur.continue() } };
     tx.oncomplete = function () { db.close(); cb() }; tx.onerror = function () { db.close(); cb() } } catch (e) { db.close(); cb() } };
 }
+// 家長在 V3 換圖、新增夥伴：存在這台裝置（IndexedDB），先縮到最長 512px，不上傳
+function putLocal(key, file) {
+  return new Promise(function (ok, no) { var url = URL.createObjectURL(file), im = new Image(); im.onload = function () { var k = Math.min(1, 512 / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(url); c.toBlob(function (b) { if (!b) return no(new Error('圖片轉換失敗')); ok(b) }, 'image/png') }; im.onerror = function () { no(new Error('讀不到這張圖片')) }; im.src = url })
+  .then(function (blob) { return new Promise(function (ok, no) { if (!window.indexedDB) return no(new Error('這個瀏覽器不能存圖片（私密瀏覽請改用一般分頁）')); var r = indexedDB.open('aliang-mon', 1); r.onupgradeneeded = function () { r.result.createObjectStore('img') }; r.onerror = function () { no(new Error('無法開啟圖片資料庫')) };
+    r.onsuccess = function () { var db = r.result, tx = db.transaction('img', 'readwrite'); tx.objectStore('img').put(blob, key); tx.oncomplete = function () { db.close(); if (LOCAL[key]) URL.revokeObjectURL(LOCAL[key]); LOCAL[key] = URL.createObjectURL(blob); ok() }; tx.onerror = function () { db.close(); no(new Error('存圖片失敗')) } } }) });
+}
 function monPic(id, o) {
   o = o || {}; var i = ST.info(id), evo = o.evo === undefined ? ST.isEvo(id) : o.evo, src = (evo ? LOCAL[id + 'e'] : '') || LOCAL[id] || '', sil = o.sil ? ' sil' : '';
   return src ? '<img class="mon-img' + sil + '" src="' + src + '" alt="">' : '<span class="mon-fb' + sil + '" style="background:' + i.color + '">' + (o.sil ? '' : i.emoji) + '</span>';

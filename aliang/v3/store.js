@@ -101,7 +101,9 @@ var ST = (function () {
 
   /* ---------- 夥伴 ---------- */
   var PER = 25;
-  function mon(id) { for (var i = 0; i < MONS.length; i++) if (MONS[i][0] === id) return MONS[i] }
+  // 夥伴清單＝內建 12 隻＋家長新增的（S.mons）；新增的可以「先不開放」，開放後才會遇到
+  function allMons(all) { return MONS.concat((S.mons || []).filter(function (m) { return all || m.on || caught(m.id) }).map(function (m) { return [m.id, m.n, m.e || m.n, m.t || '', m.color || '#9aa7b8', m.emoji || '⭐', m.r || 1] })) }
+  function mon(id) { var L = allMons(true); for (var i = 0; i < L.length; i++) if (L[i][0] === id) return L[i]; return [id, '夥伴', '夥伴', '', '#9aa7b8', '⭐', 1] }
   function caught(id) { return S.comp.dex[id] || 0 }
   function exp(id) { var n = caught(id); return n ? (n - 1) * PER + (S.comp.mx[id] || 0) : 0 }
   var MAXLV = 20; // 滿級＝養成（Lv.5 進化，Lv.20 養成）
@@ -119,7 +121,7 @@ var ST = (function () {
   function rollMon(guaranteed) {
     if (guaranteed && !caught(legendId()) && taskDays() >= 20) return legendId();
     var boost = 1 + Math.floor(masteredCount() / 25), bag = [];
-    MONS.forEach(function (m) { var w = m[6] === 1 ? 10 : m[6] === 2 ? 4 : boost; for (var i = 0; i < w; i++) bag.push(m[0]) });
+    MONS.concat((S.mons || []).filter(function (m) { return m.on }).map(function (m) { return [m.id, m.n, m.e, m.t, m.color, m.emoji, m.r || 1] })).forEach(function (m) { var w = m[6] === 1 ? 10 : m[6] === 2 ? 4 : boost; for (var i = 0; i < w; i++) bag.push(m[0]) });
     return bag[Math.floor(Math.random() * bag.length)];
   }
   var CAP = 3;
@@ -175,7 +177,7 @@ var ST = (function () {
     O.red = byId(L.red, R.red, function (r) { return r.id }, function (a, b) { return (RR[b.st] || 0) > (RR[a.st] || 0) ? b : a }).sort(function (a, b) { return a.at - b.at });
     O.notices = trimN(byId(L.notices, R.notices, function (n) { return n.tx }, function (a, b) { return b.seen ? b : a }).sort(function (a, b) { return (a.at || 0) - (b.at || 0) }));
     O.hist = byId(L.hist, R.hist, function (h) { return h.d + h.h + h.n + (h.ok || '') }, function (a) { return a }).sort(function (a, b) { return (b.d + b.h) < (a.d + a.h) ? -1 : 1 }).slice(0, 5000);
-    if (cfgR) ['shop', 'tpl', 'exams', 'set', 'packs', 'custom', 'cfgAt'].forEach(function (k) { if (R[k] !== undefined) O[k] = R[k] });
+    if (cfgR) ['shop', 'tpl', 'exams', 'set', 'packs', 'custom', 'mons', 'cfgAt'].forEach(function (k) { if (R[k] !== undefined) O[k] = R[k] });
     O.migrated = L.migrated || R.migrated; O.lastBk = Math.max(L.lastBk || 0, R.lastBk || 0); O.syncAt = Math.max(L.syncAt || 0, R.syncAt || 0);
     return O;
   }
@@ -187,6 +189,6 @@ var ST = (function () {
   return { S: S, save: save, merge: merge, apply: apply, recalc: recalc, stockLeft: stockLeft, setStock: setStock, usedOf: usedOf, trimN: trimN, onChange: function (f) { listeners.push(f) }, today: today, dnum: dnum, dayOfTs: dayOfTs, uid: uid, h32: h32, emit: emit,
     balance: balance, post: post, reverse: reverse, once: once, seen: seen,
     recs: recs, status: status, dueIn: dueIn, isDue: isDue, weak: weak, rec: rec, masteredCount: masteredCount,
-    caught: caught, exp: exp, level: level, isEvo: isEvo, info: info, shownName: shownName, caughtIds: caughtIds, buddy: buddy, giveExp: giveExp, rollMon: rollMon, pityLeft: pityLeft, taskDays: taskDays, catchesToday: catchesToday, extraLeft: extraLeft, doCatch: doCatch, CAP: CAP, PER: PER, MAXLV: MAXLV, maxed: maxed,
+    caught: caught, exp: exp, level: level, isEvo: isEvo, info: info, shownName: shownName, caughtIds: caughtIds, buddy: buddy, giveExp: giveExp, rollMon: rollMon, pityLeft: pityLeft, taskDays: taskDays, catchesToday: catchesToday, extraLeft: extraLeft, doCatch: doCatch, CAP: CAP, PER: PER, allMons: allMons, MAXLV: MAXLV, maxed: maxed,
     touch: function () { S.cfgAt = Date.now() }, hist: hist, minutes: minutes, overTime: overTime, examsSoon: examsSoon, pinOk: pinOk, setPin: setPin, KEY: KEY };
 })();

@@ -82,7 +82,7 @@ function advSubj(sid) {
 
 /* ---------- 夥伴 ---------- */
 function pals() {
-  var ids = MONS.map(function (m) { return m[0] }), got = ST.caughtIds().length, done = ids.filter(function (id) { return ST.caught(id) && ST.maxed(id) }).length, b = ST.buddy();
+  var ids = ST.allMons().map(function (m) { return m[0] }), got = ST.caughtIds().length, done = ids.filter(function (id) { return ST.caught(id) && ST.maxed(id) }).length, b = ST.buddy();
   $('main').innerHTML = (b && ST.maxed(b) ? '<div class="card maxtip">🏆 <b>' + esc(ST.shownName(b)) + '</b> 已經養成了！<br>點一隻還沒養成的夥伴，按「請牠陪我」，牠就會跟著你長大。</div>' : '') +
     '<h2 class="sec">夥伴圖鑑 <small>收服 ' + got + ' / ' + ids.length + '　養成 ' + done + ' / ' + ids.length + '</small><button class="helpl" id="help2">❓ 怎麼玩</button></h2><div class="dex">' + ids.map(function (id) { var c = ST.caught(id), i = ST.info(id), lv = ST.level(id), e = ST.exp(id) % ST.PER, mx = c && ST.maxed(id);
     return '<button class="dx card' + (c ? '' : ' no') + (b === id ? ' bud' : '') + (mx ? ' maxed' : '') + '" data-id="' + id + '">' + (b === id ? '<span class="budtag">🤝 陪我中</span>' : '') + ((S.comp.camp || []).indexOf(id) >= 0 ? '<span class="camptag" title="在營地">🏕️</span>' : '') + '<span class="dp">' + monPic(id, { sil: !c }) + '</span><b>' + (c ? esc(ST.shownName(id)) : '？？？') + '</b>' +
