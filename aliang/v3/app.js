@@ -12,7 +12,9 @@ function todayTasks() {
   T = S.tasks[d] = { items: plan.map(function (s, i) { return { slot: i, subj: s, state: 'new', qs: null, i: 0, first: [], wrong: [] } }), allDone: false, gen: gen };
   ST.save(); return T;
 }
-function taskQs(it) { if (!it.qs) { it.qs = CURR.questions(it.subj, { n: +S.set.perTask || 6, prefer: 'weak', spellMax: +S.set.spellMax }); ST.save() } return it.qs }
+function examOf(sid) { return S.exams.filter(function (e) { return e.on && e.subj === sid && e.date && ST.dnum(e.date) >= ST.dnum(ST.today()) }).sort(function (a, b) { return a.date < b.date ? -1 : 1 })[0] }
+function examUnits(sid, near) { var e = examOf(sid); if (!e || !e.units || !e.units.length) return null; if (near && ST.dnum(e.date) - ST.dnum(ST.today()) > 7) return null; return e.units }
+function taskQs(it) { if (!it.qs) { it.qs = CURR.questions(it.subj, { n: +S.set.perTask || 6, prefer: 'weak', spellMax: +S.set.spellMax, units: examUnits(it.subj, true) }); ST.save() } return it.qs }
 
 /* ---------- 導航 ---------- */
 var VIEW = 'home', SUBV = '';
@@ -39,14 +41,17 @@ function home() {
   if (T.allDone) {
     h += '<div class="card done-box">' + (ST.seen('catch:gc:' + ST.today()) ? '<b>今天的任務都完成了！</b><p class="note">想多練一點，可以做加練' + (ST.seen('extra:' + ST.today()) ? '（今天的加練點數已經領過）' : '（第一次 +2 點）') + '，或到「冒險」自己選。</p>' : '<b>任務全部完成！有夥伴來找你了！</b><button class="btn" id="gc">去看看</button>') + '<button class="btn ghost" id="extra">加練一下</button></div>';
   }
+  h += growthCard();
   $('main').innerHTML = h;
+  if ($('gall')) $('gall').onclick = function () { ledger('all') };
   document.querySelectorAll('[data-task]').forEach(function (el) { el.onclick = function () { startTask(+el.dataset.task) } });
   document.querySelectorAll('[data-pal]').forEach(function (el) { el.onclick = function () { var id = el.dataset.pal, p = el; p.classList.remove('bob', 'hop'); void p.offsetWidth; p.classList.add('hop'); playFx(p.querySelector('.pic'), fxOf(id), 120, 900); setTimeout(function () { p.classList.add('bob') }, 600) } });
   if ($('gc')) $('gc').onclick = function () { encounter(true, 'gc:' + ST.today(), function () { ST.giveExp(ST.buddy(), 20, 'tday:' + ST.today()); render() }) };
   if ($('extra')) $('extra').onclick = function () { var sid = CURR.weakestSubj(); play({ kind: 'extra', sid: sid, title: '加練：' + SUBN(sid), qs: CURR.questions(sid, { n: 6, prefer: 'weak', spellMax: 2 }), key: 'extra' }) };
-  var N = S.notice; if (N && !N.seen) { var sh = sheet('<div style="text-align:center"><div style="font-size:42px">🪙</div><b style="font-size:20px">爸爸媽媽' + (N.amt < 0 ? '扣了 ' + (-N.amt) : '加了 ' + N.amt) + ' 點</b><p>原因：' + esc(N.reason) + '</p><p class="note">現在有 ' + ST.balance() + ' 點。' + (N.amt < 0 ? '好好改進，完成任務就能再賺回來。' : '') + '</p><button class="btn" id="nok">我知道了</button></div>', function () { N.seen = true; ST.save() }); $('nok').onclick = function () { N.seen = true; ST.save(); sh.remove() } }
+  var NS = (S.notices || []).filter(function (n) { return !n.seen }); if (NS.length && !document.querySelector('.sheet-bg')) { var neg = NS.some(function (n) { return n.amt < 0 }), ok = function () { NS.forEach(function (n) { n.seen = true }); ST.save() };
+    var sh = sheet('<div style="text-align:center"><div style="font-size:42px">🪙</div><b style="font-size:20px">爸爸媽媽的點數通知</b><ul class="list ntc">' + NS.map(function (n) { return '<li><b class="' + (n.amt < 0 ? 'neg' : 'posi') + '">' + (n.amt > 0 ? '+' : '') + n.amt + '</b>' + esc(n.reason) + '</li>' }).join('') + '</ul><p class="note">現在有 ' + ST.balance() + ' 點。' + (neg ? '好好改進，完成任務就能再賺回來。' : '') + '</p><button class="btn" id="nok">我知道了</button></div>', ok); $('nok').onclick = function () { ok(); sh.remove() } }
 }
-function owned(d) { if (d.mw) return ST.masteredCount() >= d.mw; if (d.task) return ST.taskDays() >= d.task; if (d.mock) return S.hist.some(function (h) { return /考前挑戰/.test(h.n) }); if (d.evo) return ST.caughtIds().some(ST.isEvo); if (d.clear) return Object.keys(S.stars).some(function (k) { return S.stars[k] >= 3 }); return true }
+function owned(d) { if (d.mw) return ST.masteredCount() >= d.mw; if (d.task) return ST.taskDays() >= d.task; if (d.mock) return S.hist.some(function (h) { return /模擬考/.test(h.n) }); if (d.evo) return ST.caughtIds().some(ST.isEvo); if (d.clear) return Object.keys(S.stars).some(function (k) { return S.stars[k] >= 3 }); return true }
 function startTask(slot) {
   var T = todayTasks(), it = T.items[slot]; if (it.state === 'done') { sheet('<b>這項任務今天已經完成了！</b><p class="note">想再練，可以到「冒險」選這一科。</p>'); return }
   it.state = 'doing'; ST.save(); play({ kind: 'task', sid: it.subj, slot: slot, title: '今日任務：' + SUBN(it.subj), qs: taskQs(it), task: it, key: 'task' });
@@ -61,14 +66,15 @@ function adv() {
   document.querySelectorAll('[data-s]').forEach(function (el) { el.onclick = function () { nav('adv', el.dataset.s) } });
 }
 function advSubj(sid) {
-  var s = CURR.subj(sid), us = CURR.units(sid), ex = S.exams.filter(function (e) { return e.on && e.subj === sid && ST.dnum(e.date) >= ST.dnum(ST.today()) })[0], gen = CURR.packs(sid).some(function (p) { return p.general });
+  var s = CURR.subj(sid), us = CURR.units(sid), ex = examOf(sid), exu = examUnits(sid), gen = CURR.packs(sid).some(function (p) { return p.general });
   $('main').innerHTML = '<div class="subhd"><button class="back" id="bk" aria-label="回冒險地圖">‹</button><h2>' + s.icon + ' ' + s.area + '</h2></div>' + (gen ? '<p class="note center">這一科目前是一般練習題，沒有用到課本內容。</p>' : '') +
-    '<div class="row2"><button class="btn" id="weak">弱點特訓</button>' + (ex ? '<button class="btn warm" id="exam">考前挑戰（' + ex.date.slice(5).replace('-', '/') + '）</button>' : '') + '</div>' +
+    '<div class="row2"><button class="btn" id="weak">弱點特訓</button>' + '</div>' + (ex ? '<div class="card exbox"><b>📅 ' + ex.date.slice(5).replace('-', '/') + ' 考試</b><small>範圍：' + esc(exu ? us.filter(function (u) { return exu.indexOf(u.key) >= 0 }).map(function (u) { return u.t }).join('、') : (ex.scope || '全部')) + '</small><div class="row2"><button class="btn warm" id="exam">考前挑戰</button><button class="btn ghost" id="mock">模擬考</button></div><small>考前挑戰：每題馬上知道對錯。模擬考：全部寫完才公布答案。</small></div>' : '') +
     '<h2 class="sec">自由練習</h2><div class="units">' + us.map(function (u) { var st = S.stars['u:' + u.key] || 0; return '<button class="unit card" data-u="' + esc(u.key) + '"><b>' + esc(u.t) + '</b><span class="st">' + '★'.repeat(st) + '<i>' + '☆'.repeat(3 - st) + '</i></span></button>' }).join('') + '</div>' +
     (sid === 'en' ? '<p class="note center">英文 Reading、Science、Grammar、Phonics 題庫下一階段移進來；目前在舊版「期末特訓」。</p>' : '');
   $('bk').onclick = function () { nav('adv') };
   $('weak').onclick = function () { play({ kind: 'weak', sid: sid, title: s.n + '弱點特訓', qs: CURR.questions(sid, { n: 8, prefer: 'weak', spellMax: 3 }), key: 'weak:' + sid }) };
-  if ($('exam')) $('exam').onclick = function () { play({ kind: 'exam', sid: sid, title: s.n + '考前挑戰', qs: CURR.questions(sid, { n: 10, prefer: 'weak', spellMax: 3 }), key: 'exam:' + sid }) };
+  if ($('exam')) $('exam').onclick = function () { play({ kind: 'exam', sid: sid, title: s.n + '考前挑戰', qs: CURR.questions(sid, { n: 10, prefer: 'weak', spellMax: 3, units: exu }), key: 'exam:' + sid }) };
+  if ($('mock')) $('mock').onclick = function () { play({ kind: 'exam', mock: true, sid: sid, title: s.n + '模擬考', qs: CURR.questions(sid, { n: 12, spellMax: 0, units: exu }), key: 'mock:' + sid }) };
   document.querySelectorAll('[data-u]').forEach(function (el) { el.onclick = function () { var u = us.filter(function (x) { return x.key === el.dataset.u })[0]; play({ kind: 'free', sid: sid, title: s.n + '：' + u.t, qs: CURR.questions(sid, { n: 8, units: [u.key], spellMax: 3 }), key: 'u:' + u.key }) } });
 }
 
@@ -78,7 +84,7 @@ function pals() {
   $('main').innerHTML = '<h2 class="sec">夥伴圖鑑 <small>' + got + ' / ' + ids.length + '</small></h2><div class="dex">' + ids.map(function (id) { var c = ST.caught(id), i = ST.info(id);
     return '<button class="dx card' + (c ? '' : ' no') + (ST.buddy() === id ? ' bud' : '') + '" data-id="' + id + '"><span class="dp">' + monPic(id, { sil: !c }) + '</span><b>' + (c ? esc(ST.shownName(id)) : '？？？') + '</b><small>' + (c ? 'Lv.' + ST.level(id) + ((S.comp.camp || []).indexOf(id) >= 0 ? ' · 營地' : '') : i.rare) + '</small></button>' }).join('') + '</div>' +
     '<p class="note center">' + (ST.pityLeft() ? '再完成 ' + ST.pityLeft() + ' 天每日任務，一定遇到傳說夥伴。' : '') + '</p>' +
-    '<h2 class="sec">營地裝飾</h2><div class="decos">' + DECOR.map(function (d) { var o = owned(d), on = (S.comp.decor || []).indexOf(d.id) >= 0; return '<button class="deco card' + (o ? '' : ' no') + (on && o ? ' on' : '') + '" data-d="' + d.id + '"><img src="../art/' + d.f + '.webp" alt=""><b>' + d.n + '</b><small>' + (o ? (on ? '擺放中' : '點一下擺放') : d.how.replace('單字', '項')) + '</small></button>' }).join('') + '</div>';
+    '<h2 class="sec">營地裝飾</h2><div class="decos">' + DECOR.map(function (d) { var o = owned(d), on = (S.comp.decor || []).indexOf(d.id) >= 0; return '<button class="deco card' + (o ? '' : ' no') + (on && o ? ' on' : '') + '" data-d="' + d.id + '"><img src="../art/' + d.f + '.webp" alt=""><b>' + d.n + '</b><small>' + (o ? (on ? '擺放中' : '點一下擺放') : d.how) + '</small></button>' }).join('') + '</div>';
   document.querySelectorAll('[data-id]').forEach(function (el) { el.onclick = function () { palSheet(el.dataset.id) } });
   document.querySelectorAll('[data-d]').forEach(function (el) { el.onclick = function () { var d = DECOR.filter(function (x) { return x.id === el.dataset.d })[0]; if (!owned(d)) return; var a = S.comp.decor, k = a.indexOf(d.id); if (k >= 0) a.splice(k, 1); else a.push(d.id); ST.touch(); ST.save(); pals() } });
 }
@@ -96,7 +102,7 @@ function palSheet(id) {
 /* ---------- 商店（孩子申請，家長核准才扣點） ---------- */
 function shop() {
   var bal = ST.balance(), items = S.shop.filter(function (r) { return r.on && (r.qty == null || r.qty > 0) }), mine = S.red.slice(-8).reverse();
-  var STN = { pending: '等爸媽確認', approved: '已換到，等爸媽給你', delivered: '已拿到', rejected: '這次沒有換', failed: '點數不夠，沒有換' };
+  var STN = { pending: '等爸媽確認', approved: '已換到，等爸媽給你', delivered: '已拿到', rejected: '這次沒有換', failed: '點數不夠，沒有換', refunded: '已退回點數' };
   $('main').innerHTML = '<h2 class="sec">獎勵商店 <small>🪙 ' + bal + '</small></h2><div class="shop">' + items.map(function (r) { var ok = bal >= r.c; return '<div class="item card' + (ok ? '' : ' no') + '"><b>' + esc(r.n) + '</b><span class="pr">🪙 ' + r.c + (r.qty != null ? '　剩 ' + r.qty : '') + '</span><button class="btn sm" data-r="' + r.id + '"' + (ok ? '' : ' disabled') + '>' + (ok ? '我想換' : '還差 ' + (r.c - bal)) + '</button></div>' }).join('') + '</div>' +
     '<h2 class="sec">我的兌換</h2><ul class="list">' + (mine.map(function (x) { return '<li>' + fmtTs(x.at) + '　' + esc(x.n) + '（' + x.c + ' 點）<b>' + STN[x.st] + '</b></li>' }).join('') || '<li>還沒有換過</li>') + '</ul>';
   document.querySelectorAll('[data-r]').forEach(function (el) { el.onclick = function () { var r = S.shop.filter(function (x) { return x.id === el.dataset.r })[0];
@@ -104,8 +110,19 @@ function shop() {
     $('rn').onclick = function () { sh.remove() }; $('ry').onclick = function () { S.red.push({ id: ST.uid(), rid: r.id, n: r.n, c: r.c, st: 'pending', at: Date.now() }); ST.emit('redeem', { rid: r.id }); ST.save(); sh.remove(); shop() } } });
 }
 
-/* ---------- 點數明細 ---------- */
-function ledger() {
+/* ---------- 我的成長紀錄 ---------- */
+var KN = { learn: '學習獎勵', life: '生活加減點', shop: '獎品兌換', other: '其他' };
+function txKind(t) { if (t.src === 'reversal') { var o = S.tx.filter(function (x) { return x.id === t.rev })[0]; return o ? txKind(o) : 'other' } return t.src === 'learn' ? 'learn' : t.src === 'behavior' ? 'life' : t.src === 'shop' ? 'shop' : 'other' }
+function whenOf(ts) { var d = ST.dayOfTs(ts), t = new Date(ts), hm = String(t.getHours()).padStart(2, '0') + ':' + String(t.getMinutes()).padStart(2, '0'), diff = ST.dnum(ST.today()) - ST.dnum(d); return (diff === 0 ? '今天 ' : diff === 1 ? '昨天 ' : (t.getMonth() + 1) + '/' + t.getDate() + ' ') + hm }
+function txRow(t) { var k = txKind(t), sub = k === 'life' ? (CATN[t.cat] || '生活') : KN[k]; return '<li class="gr"><span class="gt"><b>' + esc(t.reason.replace(/^完成每日任務：/, '完成') + (t.reason.indexOf('完成每日任務') === 0 ? '任務' : '')) + '</b><small>' + esc(sub) + '・' + whenOf(t.at) + (t.revBy ? '・已撤銷' : '') + (t.req !== t.amt ? '・點數不夠，只扣 ' + (-t.amt) : '') + '</small></span><b class="ga ' + (t.amt < 0 ? 'neg' : 'posi') + '">' + (t.amt > 0 ? '+' : t.amt < 0 ? '−' : '') + Math.abs(t.amt) + '</b></li>' }
+function growthCard() { var L = S.tx.slice().reverse().slice(0, 3); return '<section class="card grow"><div class="ghd"><b>我的成長紀錄</b><span>🪙 ' + ST.balance() + ' 點</span></div><ul class="list gl">' + (L.map(txRow).join('') || '<li class="note">完成任務、好的表現，都會記在這裡</li>') + '</ul>' + (S.tx.length ? '<button class="btn ghost" id="gall">查看全部紀錄</button>' : '') + '</section>' }
+function ledger(f) {
+  f = f || 'all'; var L = S.tx.slice().reverse().filter(function (t) { return f === 'all' || txKind(t) === f });
+  var old = document.querySelector('.sheet-bg.led'); if (old) old.remove();
+  var sh = sheet('<b style="font-size:20px">我的成長紀錄　🪙 ' + ST.balance() + ' 點</b><div class="ftabs">' + [['all', '全部紀錄'], ['learn', '學習獎勵'], ['life', '生活加減點'], ['shop', '獎品兌換']].map(function (x) { return '<button data-f="' + x[0] + '"' + (x[0] === f ? ' class="on"' : '') + '>' + x[1] + '</button>' }).join('') + '</div><ul class="list gl">' + (L.slice(0, 200).map(txRow).join('') || '<li class="note">這一類還沒有紀錄</li>') + '</ul>');
+  sh.classList.add('led'); sh.querySelectorAll('[data-f]').forEach(function (b) { b.onclick = function () { ledger(b.dataset.f) } });
+}
+function ledgerOld() {
   var L = S.tx.slice().reverse().slice(0, 60);
   sheet('<b style="font-size:20px">我的點數：🪙 ' + ST.balance() + '</b><ul class="list ledger">' + (L.map(function (t) { return '<li><span>' + fmtTs(t.at) + '<br><small>' + esc(CATN[t.cat] || t.cat) + '</small></span><span class="rs">' + esc(t.reason) + (t.revBy ? '（已撤銷）' : '') + '</span><b class="' + (t.amt < 0 ? 'neg' : 'posi') + '">' + (t.amt > 0 ? '+' : '') + t.amt + '</b></li>' }).join('') || '<li>還沒有點數紀錄</li>') + '</ul>');
 }
@@ -114,21 +131,21 @@ function ledger() {
 var P = null;
 function play(cfg) {
   if (!cfg.qs || !cfg.qs.length) { sheet('<b>這一區還沒有題目</b><p class="note">請爸爸媽媽在家長區確認教材有啟用。</p>'); return }
-  P = cfg; var t = cfg.task; P.i = t ? t.i : 0; P.first = t ? t.first : []; P.wrong = t ? t.wrong : []; P.fix = false; P.rest = false;
+  P = cfg; var t = cfg.task; P.i = t ? t.i : 0; P.first = t ? t.first : []; P.wrong = t ? t.wrong : []; P.fix = false; P.rest = false; P.picks = [];
   window.PLAYING = 1; document.body.classList.add('playing'); $('play').hidden = false; $('pttl').textContent = cfg.title; nextQ();
 }
 function quit() { speechSynthesis.cancel && speechSynthesis.cancel(); document.body.classList.remove('playing'); $('play').hidden = true; P = null; window.PLAYING = 0; render(); if (window.SY) SY.sync() }
 function bar() { var n = P.fix ? P.wrong.length : P.qs.length; $('pcnt').textContent = (P.fix ? '訂正 ' : '') + Math.min(P.i + 1, n) + ' / ' + n; $('pbar').style.width = Math.round(P.i / n * 100) + '%' }
 function nextQ() {
   var list = P.fix ? P.wrong.map(function (k) { return P.qs[k] }) : P.qs;
-  if (P.i >= list.length) { if (!P.fix && P.wrong.length) { P.fix = true; P.i = 0; $('stage').innerHTML = '<div class="card center"><b>來訂正答錯的題目！</b><p class="note">訂正不影響星星，只是再練一次。</p><button class="btn" id="go">好</button></div>'; $('go').onclick = nextQ; return } return finish() }
+  if (P.i >= list.length) { if (!P.fix && P.wrong.length && !P.mock) { P.fix = true; P.i = 0; $('stage').innerHTML = '<div class="card center"><b>來訂正答錯的題目！</b><p class="note">訂正不影響星星，只是再練一次。</p><button class="btn" id="go">好</button></div>'; $('go').onclick = nextQ; return } return finish() }
   if (!P.rest && ST.overTime()) { P.rest = true; $('stage').innerHTML = '<div class="card center"><b>今天已經練習 ' + ST.minutes() + ' 分鐘囉！</b><p class="note">休息一下，眼睛看看遠方。</p><div class="row2"><button class="btn" id="stop">先休息</button>' + (S.set.allowMore ? '<button class="btn ghost" id="more">把這輪做完</button>' : '') + '</div></div>'; $('stop').onclick = quit; if ($('more')) $('more').onclick = nextQ; return }
   bar(); var q = list[P.i], b = ST.buddy();
   $('pbud').innerHTML = b ? '<span class="pal mini"><span class="pic">' + monPic(b) + '</span></span><span>' + esc(ST.shownName(b)) + ' 陪你一起加油！</span>' : '';
-  (q.type === 'spell' ? askSpell : askChoice)(q, function (r) {
+  (q.type === 'spell' ? askSpell : P.mock ? askMock : askChoice)(q, function (r) {
     if (!P.fix) { P.first[P.i] = r; if (r !== 'i') P.wrong.push(P.i); var m = ST.rec(q.concept, r, q.id, q.subj); if (m === 'mastered') (P.newM = P.newM || []).push(q.concept) }
     P.i++; if (P.task) { P.task.i = P.fix ? P.task.i : P.i; P.task.first = P.first; P.task.wrong = P.wrong; ST.save() }
-    setTimeout(nextQ, r === 'x' ? 1900 : 900);
+    setTimeout(nextQ, P.mock ? 350 : r === 'x' ? 1900 : 900);
   });
 }
 function hop() { var p = document.querySelector('#pbud .pal'); if (!p) return; p.classList.remove('hop'); void p.offsetWidth; p.classList.add('hop') }
@@ -147,6 +164,15 @@ function askChoice(q, done) {
     if (tries === 1 && left > 1) { $('msg').className = 'msg try'; $('msg').textContent = q.subj === 'en' ? (q.pics ? '再聽一次，仔細聽喔' : '提示：意思是「' + q.wzh + '」') : '再想一想，再選一次！'; if (q.pics) setTimeout(function () { say(q.say, 'en', true) }, 300); return }
     lock = true; $('stage').querySelector('[data-k="' + q.a + '"]').classList.add('show'); $('msg').className = 'msg try'; $('msg').textContent = '答案是「' + (q.opts[q.a].t || q.opts[q.a].z) + '」，記起來喔'; if (q.lang === 'en') say(q.word, 'en'); done('x');
   };
+}
+function askMock(q, done) {
+  var long = q.opts.some(function (o) { return (o.t + (o.z || '')).length > 7 }), lock = false;
+  $('stage').innerHTML = (q.pic ? '<div class="qpic">' + q.pic + '</div>' : '') + (q.tag ? '<span class="qtag">' + esc(q.tag) + '</span>' : '') + '<div class="qq">' + esc(q.q) + '</div>' + (q.zh ? '<div class="qz">' + esc(q.zh) + '</div>' : '') +
+    (q.say ? '<button class="say" id="sayb">🔊 ' + (q.lang === 'en' ? '再聽一次' : '唸題目') + '</button>' : '') +
+    '<div class="opts' + (q.pics ? ' pics' : long ? ' one' : '') + '">' + q.opts.map(function (o, i) { return '<button class="opt' + (q.lang === 'zh' ? ' zhopt' : '') + '" data-k="' + i + '">' + (o.img || '') + (o.t ? esc(o.t) : '') + (o.z && o.z !== o.t && !o.img ? '<small>' + esc(o.z) + '</small>' : '') + '</button>' }).join('') + '</div><div class="msg note">模擬考：寫完全部才公布答案</div>';
+  if (TEST) $('stage').querySelector('[data-k="' + q.a + '"]').dataset.t = '1';
+  if (q.say) { $('sayb').onclick = function () { say(q.say, q.lang) }; setTimeout(function () { say(q.say, q.lang) }, 250) }
+  $('stage').querySelector('.opts').onclick = function (e) { var b = e.target.closest('.opt'); if (!b || lock) return; lock = true; var k = +b.dataset.k; b.classList.add('pick'); P.picks[P.i] = k; done(k === q.a ? 'i' : 'x') };
 }
 function askSpell(q, done) {
   var en = q.word, letters = []; for (var i = 0; i < en.length; i++) if (/[a-z]/i.test(en[i])) letters.push(i);
@@ -181,7 +207,7 @@ function finish() {
   } else {
     var key = P.key; if (st > (S.stars[key] || 0)) S.stars[key] = st; ST.save();
     var ek = d + '|' + key, can = st >= 2 && !S.enc[ek] && ST.extraLeft() > 0 && Math.random() < (st === 3 ? 1 : .6), why = st < 2 ? '拿到 2 顆星以上，就可能遇到野生夥伴！' : S.enc[ek] ? '這一關今天已經遇過夥伴了' : ST.extraLeft() <= 0 ? '今天遇到夥伴的次數用完了，明天再來！' : '夥伴跑掉了！拿 3 顆星一定抓得到';
-    Object.keys(S.enc).forEach(function (k) { if (k.split('|')[0] !== d) delete S.enc[k] }); S.enc[ek] = 1; ST.save();
+    Object.keys(S.enc).forEach(function (k) { if (k.split('|')[0] !== d) delete S.enc[k] }); if (st >= 2) S.enc[ek] = 1; ST.save();
     if (can) then = function () { encounter(false, 'enc:' + ek, function (r) { lines.push((r.isNew ? '收服新夥伴「' : '「') + ST.shownName(r.id) + (r.isNew ? '」' : '」又來了 EXP +25')); summary(st, ok, tot, lines) }) }; else lines.push(why);
   }
   then();
@@ -189,10 +215,11 @@ function finish() {
 function summary(st, ok, tot, lines) {
   var wrongT = P.wrong.map(function (k) { var q = P.qs[k]; return q.word || (q.opts && q.opts[q.a] ? q.opts[q.a].t : '') }).filter(Boolean);
   $('pbar').style.width = '100%';
+  var rev = P.mock && P.wrong.length ? '<div class="mockrev"><b>看看寫錯的題目</b>' + P.wrong.map(function (k) { var q = P.qs[k], pk = q.opts[P.picks[k]], ans = q.opts[q.a]; return '<div class="mr"><span>' + esc(q.q) + '</span><small>你選：' + esc(pk ? (pk.t || pk.z) : '—') + '　正確：<b>' + esc(ans.t || ans.z) + '</b></small></div>' }).join('') + '</div>' : '';
   $('stage').innerHTML = '<div class="card center sum"><b style="font-size:22px">' + (st === 3 ? '太厲害了！' : '完成了！') + '</b><div class="big-stars">' + '★'.repeat(st) + '<i>' + '☆'.repeat(3 - st) + '</i></div><p>第一次就答對 ' + ok + ' / ' + tot + ' 題</p>' +
-    (wrongT.length ? '<p class="note">可以再複習：' + wrongT.map(esc).join('、') + '</p>' : '') + '<div class="lines">' + (lines.length ? lines.map(function (l) { return '<div>' + esc(l) + '</div>' }).join('') : '<div>這次是練習，夥伴陪你一起變強！</div>') + '</div>' +
+    (P.mock ? rev : wrongT.length ? '<p class="note">可以再複習：' + wrongT.map(esc).join('、') + '</p>' : '') + '<div class="lines">' + (lines.length ? lines.map(function (l) { return '<div>' + esc(l) + '</div>' }).join('') : '<div>這次是練習，夥伴陪你一起變強！</div>') + '</div>' +
     '<div class="row2">' + (P.kind === 'task' ? '' : '<button class="btn" id="again">再練一輪</button>') + '<button class="btn ghost" id="back">回去</button></div></div>';
-  $('back').onclick = quit; if ($('again')) $('again').onclick = function () { var c = P; play(Object.assign({}, c, { qs: CURR.questions(c.sid, { n: c.qs.length, units: c.kind === 'free' ? [c.key.slice(2)] : null, prefer: c.kind === 'free' ? '' : 'weak', spellMax: 3 }), task: null })) };
+  $('back').onclick = quit; if ($('again')) $('again').onclick = function () { var c = P; play(Object.assign({}, c, { qs: CURR.questions(c.sid, { n: c.qs.length, units: c.kind === 'free' ? [c.key.slice(2)] : c.kind === 'exam' ? examUnits(c.sid) : null, prefer: c.kind === 'free' || c.mock ? '' : 'weak', spellMax: c.mock ? 0 : 3 }), task: null })) };
 }
 function encounter(guaranteed, ek, cb) {
   var id = ST.rollMon(guaranteed), ov = sheet('<div class="enc"><div class="encs" style="background-image:url(../art/camp_' + timeSlot() + '.jpg)"><span class="pal bob" style="--s:150px;width:150px"><span class="pic" id="ep"><span class="shadow"></span>' + monPic(id, { sil: true }) + '</span></span></div><b id="eb">' + (guaranteed ? '完成任務的獎勵：有夥伴來找你了！' : '野生夥伴出現了！') + '</b><button class="btn" id="cb">收服！</button></div>');
@@ -206,7 +233,7 @@ function encounter(guaranteed, ek, cb) {
 
 /* ---------- 啟動 ---------- */
 document.querySelectorAll('.tabbar button').forEach(function (b) { b.onclick = function () { nav(b.dataset.v) } });
-$('ptsb').onclick = ledger; $('pquit').onclick = function () { if (P && P.task && !confirm('先離開嗎？做到一半的任務會保留，下次可以繼續。')) return; quit() };
+$('ptsb').onclick = function () { ledger('all') }; $('pquit').onclick = function () { if (P && P.task && !confirm('先離開嗎？做到一半的任務會保留，下次可以繼續。')) return; quit() };
 if (!S.migrated && localStorage.getItem('aliang-rocket-v1') && !S.tx.length) $('mig').hidden = false;
 window.onSynced = function () { if (!P) render() };
 loadLocal(function () { render() });

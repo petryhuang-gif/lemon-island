@@ -85,3 +85,4 @@ Cambridge A1 Movers 練習遊戲（iPad Safari／主畫面 App）。考試日 20
 - 每日 2 項任務（+5/項）、全部完成保底遇夥伴＋EXP20、加練 +2/天；遇夥伴每天上限 3 次（含保底）。
 - 待辦：Supabase 同步（等 Project URL＋anon key）、英文 Reading/Science/Grammar/Phonics 題庫移進 V3。
 - 雲端同步（2027-01-01）：aliang/v3/sync.js，Supabase 專案 qzwoqzhddxgwdbovdprv（新加坡），只用 publishable key；家長 Email 帳號登入 + saves 表 RLS（notes/supabase.sql）。整份存檔一列、rev 樂觀鎖、合併：交易/兌換/紀錄/熟練度依 ID 聯集、ek 去重，設定類依 cfgAt 取新。答題中不同步。
+- 2027-01-01 依 GPT 審查修正：英文改從所有「使用中」單字包出題（JSON 可含 words）、國語概念改「能力＋單字」、精熟項目照間隔回來複習、同裝置兩分頁寫入前先合併（merge 移到 store.js）、匯入驗證加強、考試可設範圍、模擬考（寫完才公布）、加扣點項目可管理、撤銷兌換退回數量、一星不消耗相遇、多筆通知一起顯示、首頁「我的成長紀錄」＋四分類。

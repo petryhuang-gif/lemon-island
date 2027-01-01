@@ -5,9 +5,9 @@ var DECOR=[
     { id: 'tent', n: '小帳篷', f: 'decor_tent', need: 0, how: '一開始就有' },
     { id: 'tree', n: '果樹', f: 'decor_tree', need: 0, how: '一開始就有' },
     { id: 'bench', n: '木長椅', f: 'decor_bench', need: 0, how: '一開始就有' },
-    { id: 'flowers', n: '小花圃', f: 'decor_flowers', mw: 10, how: '熟練 10 個單字' },
+    { id: 'flowers', n: '小花圃', f: 'decor_flowers', mw: 10, how: '熟練 10 個學習項目' },
     { id: 'lamp', n: '星星燈', f: 'decor_lamp', task: 5, how: '完成 5 天每日任務', lamp: true },
-    { id: 'picnic', n: '野餐墊', f: 'decor_picnic', mock: 1, how: '完成第一次單字模擬考' },
+    { id: 'picnic', n: '野餐墊', f: 'decor_picnic', mock: 1, how: '完成第一次模擬考' },
     { id: 'house', n: '夥伴小屋', f: 'decor_house', evo: 1, how: '第一隻夥伴進化' },
     { id: 'pond', n: '小水池', f: 'decor_pond', clear: 1, how: '第一個區域完整通關（12 顆星）' },
     { id: 'statue', n: '冒險家石像', f: 'decor_statue', mw: 50, how: '熟練 50 個單字' }];

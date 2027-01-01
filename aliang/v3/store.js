@@ -16,7 +16,7 @@ var ST = (function () {
       tx: [], ek: {}, mastery: {}, att: [], tasks: {}, stars: {}, catches: {}, enc: {},
       comp: { dex: {}, mx: {}, evoLock: {}, names: {}, buddy: '', camp: [], decor: ['tree', 'bench'] },
       shop: null, red: [], tpl: null, exams: null, set: {}, packs: {}, custom: [], auto: {},
-      notice: null, hist: [], tm: {}, migrated: null, outbox: [], lastBk: 0 };
+      notice: null, notices: [], hist: [], tm: {}, migrated: null, outbox: [], lastBk: 0 };
   }
   var S = ld(KEY) || fresh();
   var F = fresh(); Object.keys(F).forEach(function (k) { if (S[k] === undefined) S[k] = F[k] });
@@ -27,8 +27,13 @@ var ST = (function () {
   var SET0 = { plan: { 1: ['en', 'zh'], 2: ['en', 'math'], 3: ['en', 'zh'], 4: ['en', 'life'], 5: ['en', 'review'], 6: ['en', 'review'], 0: ['en', 'review'] }, perTask: 6, spellMax: 3, min: 15, allowMore: true, snd: 1, voice: '', pinH: '' };
   Object.keys(SET0).forEach(function (k) { if (S.set[k] === undefined) S.set[k] = SET0[k] });
 
-  var listeners = [];
-  function save() { try { localStorage.setItem(KEY, JSON.stringify(S)) } catch (e) {} listeners.forEach(function (f) { try { f() } catch (e) {} }) }
+  if (S.notice && !S.notices.length) { S.notices.push(S.notice) } S.notice = null;
+  var listeners = [], lastW = S._w || '';
+  function notify() { listeners.forEach(function (f) { try { f() } catch (e) {} }) }
+  // 同一台裝置同時開孩子端和家長端：寫入前先看另一個分頁有沒有先寫，有就先合併再寫，不會互相蓋掉
+  function absorb() { var cur = ld(KEY); if (cur && cur._w && cur._w !== lastW) { apply(merge(S, cur)); } }
+  function save() { try { absorb(); S._w = uid(); lastW = S._w; localStorage.setItem(KEY, JSON.stringify(S)) } catch (e) {} notify() }
+  window.addEventListener('storage', function (e) { if (e.key !== KEY || !e.newValue) return; try { var cur = JSON.parse(e.newValue); if (cur._w === lastW) return; apply(merge(S, cur)); lastW = cur._w; if (window.onSynced) window.onSynced() } catch (x) {} });
   function emit(type, data) { S.outbox.push({ id: uid(), type: type, data: data, at: Date.now() }); if (S.outbox.length > 500) S.outbox.splice(0, S.outbox.length - 500) }
 
   /* ---------- 點數交易帳 ---------- */
@@ -43,7 +48,7 @@ var ST = (function () {
   function reverse(id, actor) {
     var t = S.tx.filter(function (x) { return x.id === id })[0]; if (!t || t.revBy || t.src === 'reversal') return null;
     var r = post({ ek: 'rev:' + id, src: 'reversal', cat: t.cat, reason: '撤銷：' + t.reason, req: -t.amt, actor: actor || 'parent', rev: id });
-    if (r) { t.revBy = r.id; if (S.notice && S.notice.tx === id) S.notice.seen = true; save() } return r;
+    if (r) { t.revBy = r.id; S.notices.forEach(function (n) { if (n.tx === id) n.seen = true }); save() } return r;
   }
   function once(ek) { if (S.ek[ek]) return false; S.ek[ek] = 'x'; save(); return true }
   function seen(ek) { return !!S.ek[ek] }
@@ -56,8 +61,9 @@ var ST = (function () {
   function streak(c) { var r = recs(c), n = 0, days = {}; for (var i = r.length - 1; i >= 0; i--) { if (r[i][1] !== 'i') break; n++; days[dayOfTs(r[i][0])] = 1 } return { n: n, d: Object.keys(days).length } }
   function status(c) { var r = recs(c); if (!r.length) return 'new'; if (r[r.length - 1][1] !== 'i') return 'review'; var s = streak(c); return s.n >= 3 && s.d >= 2 ? 'mastered' : 'practice' }
   function dueIn(c) { var r = recs(c); if (!r.length) return null; var last = r[r.length - 1]; if (last[1] !== 'i') return 0; var k = Math.min(streak(c).d, 5); return dnum(dayOfTs(last[0])) + GAP[k] - dnum(today()) }
-  function isDue(c) { var s = status(c), d = dueIn(c); return s === 'review' || (s === 'practice' && d !== null && d <= 0) }
-  function weak(c) { var s = status(c); return s === 'review' ? 3 : s === 'new' ? 1.5 : isDue(c) ? 2 : s === 'practice' ? 1 : 0 }
+  // 精熟的也要照間隔（7、14、30 天）回來複習，只是權重比較低
+  function isDue(c) { var s = status(c), d = dueIn(c); return s === 'review' || ((s === 'practice' || s === 'mastered') && d !== null && d <= 0) }
+  function weak(c) { var s = status(c); return s === 'review' ? 3 : s === 'new' ? 1.5 : isDue(c) ? (s === 'mastered' ? 1.2 : 2) : s === 'practice' ? 1 : 0 }
   function rec(c, r, qid, subj) {
     if (!c) return; var a = S.mastery[c] = S.mastery[c] || []; var st0 = status(c); a.push([Date.now(), r]); if (a.length > 20) a.splice(0, a.length - 20);
     S.att.push({ q: qid || '', c: c, s: subj || '', r: r, at: Date.now() }); if (S.att.length > 3000) S.att.splice(0, S.att.length - 3000);
@@ -99,7 +105,7 @@ var ST = (function () {
   }
 
   /* ---------- 紀錄、時間 ---------- */
-  function hist(n, subj, st, ok, tot) { var tm = new Date(); S.hist.unshift({ d: today(), h: String(tm.getHours()).padStart(2, '0') + ':' + String(tm.getMinutes()).padStart(2, '0'), n: n, s: subj, st: st, ok: ok, tot: tot }); if (S.hist.length > 600) S.hist.length = 600; save() }
+  function hist(n, subj, st, ok, tot) { var tm = new Date(); S.hist.unshift({ d: today(), h: String(tm.getHours()).padStart(2, '0') + ':' + String(tm.getMinutes()).padStart(2, '0'), n: n, s: subj, st: st, ok: ok, tot: tot }); if (S.hist.length > 5000) S.hist.length = 5000; save() }
   var lastAct = Date.now();['pointerdown', 'keydown'].forEach(function (e) { document.addEventListener(e, function () { lastAct = Date.now() }, true) });
   setInterval(function () { if (document.hidden || Date.now() - lastAct > 60000) return; var d = today(); S.tm[d] = (S.tm[d] || 0) + 5; var ks = Object.keys(S.tm); if (ks.length > 60) delete S.tm[ks.sort()[0]]; if (S.tm[d] % 30 === 0) save() }, 5000);
   function minutes(d) { return Math.round((S.tm[d || today()] || 0) / 60) }
@@ -112,7 +118,33 @@ var ST = (function () {
   function pinOk(p) { if (!S.set.pinH) return p === '0000'; return h32('aliang-pin:' + p) === S.set.pinH }
   function setPin(p) { S.set.pinH = h32('aliang-pin:' + p); save() }
 
-  return { S: S, save: save, onChange: function (f) { listeners.push(f) }, today: today, dnum: dnum, dayOfTs: dayOfTs, uid: uid, h32: h32, emit: emit,
+  /* ---------- 合併兩份存檔（分頁之間、雲端同步共用） ---------- */
+  function byId(a, b, key, pick) { var m = {}, order = []; (a || []).concat(b || []).forEach(function (x) { var k = key(x), o = m[k]; if (!o) order.push(k); m[k] = o ? pick(o, x) : x }); return order.map(function (k) { return m[k] }) }
+  var RR = { pending: 0, approved: 1, rejected: 2, failed: 2, delivered: 3, refunded: 4 };
+  function tprog(t) { if (!t || !t.items) return -1; var n = 0; t.items.forEach(function (x) { n += x.state === 'done' ? 1000 : (x.i || 0) }); return n }
+  function merge(L, R) {
+    if (!R) return L; var O = Object.assign({}, L), cfgR = (R.cfgAt || 0) > (L.cfgAt || 0);
+    O.tx = byId(L.tx, R.tx, function (t) { return t.id }, function (a, b) { return a.revBy ? a : b.revBy ? b : a }).sort(function (a, b) { return a.at - b.at });
+    var seenEk = {}; O.tx = O.tx.filter(function (t) { if (!t.ek) return true; if (seenEk[t.ek]) return false; seenEk[t.ek] = 1; return true });
+    O.ek = Object.assign({}, R.ek, L.ek);
+    O.mastery = {}; Object.keys(Object.assign({}, L.mastery, R.mastery)).forEach(function (c) { O.mastery[c] = byId(L.mastery[c], R.mastery[c], function (r) { return r[0] + r[1] }, function (a) { return a }).sort(function (a, b) { return a[0] - b[0] }).slice(-20) });
+    // 今日任務保留原本物件（孩子正在答題時不會斷掉）；重設過的（gen 較大）優先，否則進度多的優先
+    O.tasks = {}; Object.keys(Object.assign({}, L.tasks, R.tasks)).forEach(function (d) { var a = L.tasks[d], b = R.tasks[d]; if (!a || !b) { O.tasks[d] = a || b; return } var ga = a.gen || 0, gb = b.gen || 0; O.tasks[d] = ga !== gb ? (ga > gb ? a : b) : (tprog(b) > tprog(a) ? b : a) });
+    ['stars', 'catches', 'tm'].forEach(function (k) { O[k] = Object.assign({}, R[k], L[k]); Object.keys(R[k] || {}).forEach(function (x) { O[k][x] = Math.max((L[k] || {})[x] || 0, R[k][x]) }) });
+    O.enc = Object.assign({}, R.enc, L.enc);
+    var LC = L.comp, RC = R.comp || {}, C = O.comp = Object.assign({}, LC, { dex: Object.assign({}, LC.dex), mx: Object.assign({}, LC.mx) });
+    ['dex', 'mx'].forEach(function (k) { Object.keys(RC[k] || {}).forEach(function (x) { C[k][x] = Math.max(LC[k][x] || 0, RC[k][x]) }) }); C.evoLock = Object.assign({}, RC.evoLock, LC.evoLock);
+    if (cfgR) { C.names = RC.names || {}; C.buddy = RC.buddy; C.camp = RC.camp; C.decor = RC.decor }
+    O.red = byId(L.red, R.red, function (r) { return r.id }, function (a, b) { return (RR[b.st] || 0) > (RR[a.st] || 0) ? b : a }).sort(function (a, b) { return a.at - b.at });
+    O.notices = byId(L.notices, R.notices, function (n) { return n.tx }, function (a, b) { return b.seen ? b : a }).sort(function (a, b) { return (a.at || 0) - (b.at || 0) }).slice(-30);
+    O.hist = byId(L.hist, R.hist, function (h) { return h.d + h.h + h.n + (h.ok || '') }, function (a) { return a }).sort(function (a, b) { return (b.d + b.h) < (a.d + a.h) ? -1 : 1 }).slice(0, 5000);
+    if (cfgR) ['shop', 'tpl', 'exams', 'set', 'packs', 'custom', 'cfgAt'].forEach(function (k) { if (R[k] !== undefined) O[k] = R[k] });
+    O.migrated = L.migrated || R.migrated; O.lastBk = Math.max(L.lastBk || 0, R.lastBk || 0); O.syncAt = Math.max(L.syncAt || 0, R.syncAt || 0);
+    return O;
+  }
+  function apply(O) { Object.keys(O).forEach(function (k) { S[k] = O[k] }) }
+
+  return { S: S, save: save, merge: merge, apply: apply, onChange: function (f) { listeners.push(f) }, today: today, dnum: dnum, dayOfTs: dayOfTs, uid: uid, h32: h32, emit: emit,
     balance: balance, post: post, reverse: reverse, once: once, seen: seen,
     recs: recs, status: status, dueIn: dueIn, isDue: isDue, weak: weak, rec: rec, masteredCount: masteredCount,
     caught: caught, exp: exp, level: level, isEvo: isEvo, info: info, shownName: shownName, caughtIds: caughtIds, buddy: buddy, giveExp: giveExp, rollMon: rollMon, pityLeft: pityLeft, taskDays: taskDays, catchesToday: catchesToday, extraLeft: extraLeft, doCatch: doCatch, CAP: CAP, PER: PER,

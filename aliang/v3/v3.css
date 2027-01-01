@@ -78,3 +78,11 @@ body.playing .top,body.playing main,body.playing .tabbar{display:none}
 .sum{padding:20px;display:flex;flex-direction:column;gap:8px;width:100%}.big-stars{font-size:44px;color:#f0a93b;letter-spacing:4px}
 .lines{display:flex;flex-direction:column;gap:6px}.lines div{background:var(--cream);border-radius:12px;padding:8px 12px;font-weight:800}
 .mig{margin:10px 0;background:#eef7e6;border-radius:18px;padding:12px 14px;font-weight:800}
+.exbox{padding:12px 14px;display:flex;flex-direction:column;gap:4px;margin:6px 0}.exbox small{color:var(--muted);font-weight:700}
+.opt.pick{border-color:#4a90c2;background:#eaf3fb}
+.mockrev{text-align:left;display:flex;flex-direction:column;gap:6px}.mr{background:var(--cream);border-radius:12px;padding:8px 12px;display:flex;flex-direction:column;font-weight:800}.mr small{color:var(--muted)}
+.ntc li{display:flex;gap:10px;text-align:left}.ntc b{float:none;min-width:36px}
+.grow{padding:14px 16px;margin-top:14px;display:flex;flex-direction:column;gap:8px}.ghd{display:flex;justify-content:space-between;align-items:center}.ghd b{font-size:18px}.ghd span{font-weight:900;color:#b07a10;font-size:17px}
+.gl .gr{display:flex;align-items:center;gap:10px;background:var(--cream)}.gt{flex:1;display:flex;flex-direction:column}.gt b{float:none;color:var(--ink);font-size:15.5px}.gt small{color:var(--muted);font-size:12.5px}.ga{float:none!important;font-size:19px}
+.ftabs{display:flex;gap:6px;overflow-x:auto;margin:10px 0}.ftabs button{border:0;background:#fff;border-radius:999px;padding:8px 12px;font-weight:900;white-space:nowrap}.ftabs button.on{background:#7cb85a;color:#fff}
+.list.gl .gt b{color:var(--ink)}

@@ -14,14 +14,15 @@ var CURR = (function () {
 
   /* ---------- 英文單字（老師 Quizlet） ---------- */
   var IMG = 'https://o.quizlet.com/', WL = [], BYEN = {};
-  Object.keys(window.WORDS || {}).forEach(function (wk) { WORDS[wk].forEach(function (r) { var w = { en: r[0], zh: r[1], img: r[2] ? IMG + r[2] : '', days: r[3] || '', wk: +wk }; WL.push(w); if (!BYEN[w.en]) BYEN[w.en] = w }) });
+  Object.keys(window.WORDS || {}).forEach(function (wk) { WORDS[wk].forEach(function (r) { var w = { en: r[0], zh: r[1], img: r[2] ? IMG + r[2] : '', days: r[3] || '', wk: +wk, grp: '115-1-en-vocab/w' + wk, tag: 'W' + wk }; WL.push(w); if (!BYEN[w.en]) BYEN[w.en] = w }) });
   var WEEKS = Object.keys(window.WORDS || {}).map(Number).sort(function (a, b) { return a - b });
   function picOf(w) { return w.img ? '<img src="' + esc(w.img) + '" alt="" onerror="this.outerHTML=\'<span class=zhpic>' + esc(w.zh) + '</span>\'">' : '<span class="zhpic">' + esc(w.zh) + '</span>' }
   function cEn(w, t) { return 'en:' + w.en.toLowerCase() + ':' + t }
+  var POOL = WL;
   function enQ(w, t) {
-    var base = { id: 'en:' + w.en + ':' + t, subj: 'en', concept: cEn(w, t), lang: 'en', tag: 'W' + w.wk, word: w.en, wzh: w.zh };
+    var base = { id: 'en:' + w.en + ':' + t, subj: 'en', concept: cEn(w, t), lang: 'en', tag: w.tag || ('W' + w.wk), word: w.en, wzh: w.zh };
     if (t === 'S') return Object.assign(base, { type: 'spell', q: '把缺的字母補上', zh: w.zh, pic: picOf(w) });
-    var same = WL.filter(function (x) { return x.wk === w.wk && x.en !== w.en && x.zh !== w.zh }), more = WL.filter(function (x) { return x.en !== w.en && x.zh !== w.zh });
+    var same = POOL.filter(function (x) { return x.grp === w.grp && x.en !== w.en && x.zh !== w.zh }), more = POOL.filter(function (x) { return x.en !== w.en && x.zh !== w.zh });
     var seen = {}, opts = [w]; seen[w.en] = 1; shuf(same).concat(shuf(more)).forEach(function (x) { if (opts.length < 4 && !seen[x.en]) { seen[x.en] = 1; opts.push(x) } });
     opts = shuf(opts);
     if (t === 'L') return Object.assign(base, { type: 'choice', q: '聽一聽，是哪一張圖？', zh: '', pic: '', say: w.en, opts: opts.map(function (o) { return { t: '', z: o.zh, img: picOf(o) } }), a: opts.indexOf(w), pics: true });
@@ -37,7 +38,7 @@ var CURR = (function () {
 
   /* ---------- 教材包登錄 ---------- */
   var PACKS = [
-    { id: '115-1-en-vocab', subj: 'en', term: '115-1', name: '學校單字（老師 Quizlet）', publisher: '學校', kind: 'vocab', units: WEEKS.map(function (w) { return { id: 'w' + w, t: 'W' + w, wk: w } }) },
+    { id: '115-1-en-vocab', subj: 'en', term: '115-1', name: '學校單字（老師 Quizlet）', publisher: '學校', kind: 'vocab', words: WL, units: WEEKS.map(function (w) { return { id: 'w' + w, t: 'W' + w, wk: w } }) },
     { id: '115-1-zh', subj: 'zh', term: '115-1', name: '國語 1上第一冊', publisher: '翰林', kind: 'gen', gen: 'zhQs', units: ZHU },
     { id: '115-1-math', subj: 'math', term: '115-1', name: '數學 1上', publisher: '翰林', kind: 'gen', gen: 'mathQs', units: MAU },
     { id: '115-1-life', subj: 'life', term: '115-1', name: '生活 1上（一般練習）', publisher: '康軒', kind: 'gen', gen: 'lifeQs', units: LIU, general: true }];
@@ -49,51 +50,75 @@ var CURR = (function () {
   /* ---------- 家長匯入的教材包（JSON，規格 8.2；第一版支援 single_choice） ---------- */
   function customPack(j) {
     var P = j.pack, us = j.units.map(function (u) { return { id: u.unit_id, t: u.title, custom: true } });
-    return { id: P.pack_id, subj: P.subject_id, term: (j.term || {}).term_id || '', name: P.name, publisher: P.publisher || '自訂', kind: 'json', units: us, json: j, status: P.status === 'active' ? 'active' : 'draft', version: P.version };
+    var ws = (j.words || []).map(function (w) { var u = us.filter(function (x) { return x.id === w.unit_id })[0]; return { en: String(w.en).trim(), zh: String(w.zh).trim(), img: w.image_url || '', grp: P.pack_id + '/' + w.unit_id, tag: u ? u.t : '' } });
+    return { id: P.pack_id, subj: P.subject_id, term: (j.term || {}).term_id || '', name: P.name, publisher: P.publisher || '自訂', kind: 'json', words: ws.length ? ws : null, units: us, json: j, status: P.status === 'active' ? 'active' : 'draft', version: P.version };
   }
   function jsonQs(p, unitIds) {
-    return p.json.questions.filter(function (q) { return q.status !== 'draft' && (!unitIds || unitIds.indexOf(q.unit_id) >= 0) }).map(function (q) {
+    return (p.json.questions || []).filter(function (q) { return q.status !== 'draft' && (!unitIds || unitIds.indexOf(q.unit_id) >= 0) }).map(function (q) {
       var opts = q.options.map(function (o) { return { t: o.text, z: '', oid: o.id } }), a = q.options.map(function (o) { return o.id }).indexOf(q.answer.option_id);
       var u = p.units.filter(function (x) { return x.id === q.unit_id })[0];
       return { id: q.question_id + '@' + q.revision, subj: p.subj, concept: (q.concept_ids || [])[0] || p.subj + ':' + q.unit_id, type: 'choice', q: q.prompt, zh: '', pic: '<span class="zhpic" style="font-size:40px">📝</span>', opts: opts, a: a, say: q.prompt, lang: p.subj === 'en' ? 'en' : 'zh', tag: u ? u.t : '', expl: q.explanation || '' };
     });
   }
   function validate(j) {
-    var err = [], warn = [];
+    var err = [], warn = [], isStr = function (x) { return typeof x === 'string' && x.trim() !== '' };
     try { if (typeof j === 'string') j = JSON.parse(j) } catch (e) { return { ok: false, err: ['不是正確的 JSON 格式：' + e.message] } }
-    if (!j || j.schema_version !== 1) err.push('schema_version 必須是 1');
-    var P = j.pack || {}; ['pack_id', 'subject_id', 'name', 'version'].forEach(function (k) { if (P[k] === undefined || P[k] === '') err.push('pack.' + k + ' 缺少') });
+    if (!j || typeof j !== 'object' || Array.isArray(j)) return { ok: false, err: ['最外層必須是一個物件 { }'] };
+    if (j.schema_version !== 1) err.push('schema_version 必須是 1');
+    var P = j.pack && typeof j.pack === 'object' ? j.pack : {}; if (!j.pack) err.push('缺少 pack 區塊');
+    ['pack_id', 'subject_id', 'name'].forEach(function (k) { if (!isStr(P[k])) err.push('pack.' + k + ' 缺少或不是文字') });
+    if (!(Number.isInteger(P.version) && P.version >= 1)) err.push('pack.version 必須是 1 以上的整數');
+    if (isStr(P.pack_id) && !/^[A-Za-z0-9_.-]+$/.test(P.pack_id)) err.push('pack.pack_id 只能用英文、數字、- _ .');
+    if (PACKS.some(function (x) { return x.id === P.pack_id })) err.push('pack.pack_id「' + P.pack_id + '」和內建教材相同，請換一個');
     if (P.subject_id && !subj(P.subject_id)) err.push('pack.subject_id 必須是 en、zh、math、life 其中一個');
     if (!Array.isArray(j.units) || !j.units.length) err.push('units 至少要一個單元');
-    if (!Array.isArray(j.questions) || !j.questions.length) err.push('questions 至少要一題');
-    var uid = {}, qid = {}; (j.units || []).forEach(function (u) { if (!u.unit_id) err.push('有單元缺 unit_id'); else if (uid[u.unit_id]) err.push('單元 ID 重複：' + u.unit_id); uid[u.unit_id] = 1 });
-    (j.questions || []).forEach(function (q, i) {
-      var n = '第 ' + (i + 1) + ' 題（' + (q.question_id || '無 ID') + '）';
-      if (!q.question_id) err.push(n + '缺 question_id'); else if (qid[q.question_id]) err.push('題目 ID 重複：' + q.question_id); qid[q.question_id] = 1;
+    var hasQ = Array.isArray(j.questions) && j.questions.length, hasW = Array.isArray(j.words) && j.words.length;
+    if (j.questions !== undefined && !Array.isArray(j.questions)) err.push('questions 必須是陣列');
+    if (j.words !== undefined && !Array.isArray(j.words)) err.push('words 必須是陣列');
+    if (!hasQ && !hasW) err.push('至少要有 questions（題目）或 words（英文單字）其中一種');
+    if (hasW && P.subject_id !== 'en') err.push('words（單字清單）只能用在英文教材（subject_id: en）');
+    var uid = {}, qid = {}; (Array.isArray(j.units) ? j.units : []).forEach(function (u, i) { if (!u || !isStr(u.unit_id)) err.push('第 ' + (i + 1) + ' 個單元缺 unit_id'); else if (uid[u.unit_id]) err.push('單元 ID 重複：' + u.unit_id); else uid[u.unit_id] = 1; if (u && !isStr(u.title)) warn.push('單元 ' + (u.unit_id || i + 1) + ' 沒有 title，孩子畫面會顯示空白') });
+    var other = {}; (S.custom || []).forEach(function (c) { if (c.pack.pack_id === P.pack_id) return; (c.questions || []).forEach(function (q) { other[q.question_id] = c.pack.pack_id }) });
+    (hasQ ? j.questions : []).forEach(function (q, i) {
+      var n = '第 ' + (i + 1) + ' 題（' + (q && q.question_id || '無 ID') + '）'; if (!q || typeof q !== 'object') { err.push(n + '格式錯誤'); return }
+      if (!isStr(q.question_id)) err.push(n + '缺 question_id'); else if (qid[q.question_id]) err.push('題目 ID 重複：' + q.question_id); else { qid[q.question_id] = 1; if (other[q.question_id]) err.push(n + '的 ID 已經用在教材「' + other[q.question_id] + '」，請換一個') }
       if (q.type !== 'single_choice') err.push(n + '題型 ' + q.type + ' 第一版還不支援（目前只支援 single_choice）');
-      if (!uid[q.unit_id]) err.push(n + '的 unit_id 不存在');
-      if (!q.prompt) err.push(n + '缺題目文字');
-      var ids = (q.options || []).map(function (o) { return o.id }); if (ids.length < 2) err.push(n + '選項少於 2 個');
-      if (!q.answer || ids.indexOf(q.answer.option_id) < 0) err.push(n + '的答案不在選項裡');
+      if (!uid[q.unit_id]) err.push(n + '的 unit_id「' + q.unit_id + '」不在 units 裡');
+      if (!isStr(q.prompt)) err.push(n + '缺題目文字 prompt');
+      if (!Array.isArray(q.options)) { err.push(n + '缺 options 陣列'); return }
+      var oid = {}, otx = {}; q.options.forEach(function (o, k) { if (!o || !isStr(o.id)) err.push(n + '第 ' + (k + 1) + ' 個選項缺 id'); else if (oid[o.id]) err.push(n + '選項 ID 重複：' + o.id); else oid[o.id] = 1; if (!o || !isStr(o.text)) err.push(n + '第 ' + (k + 1) + ' 個選項缺文字'); else { if (otx[o.text]) warn.push(n + '有兩個選項文字一樣：' + o.text); otx[o.text] = 1 } });
+      if (q.options.length < 2) err.push(n + '選項少於 2 個'); if (q.options.length > 4) warn.push(n + '選項超過 4 個，畫面會比較擠');
+      if (!q.answer || !oid[q.answer.option_id]) err.push(n + '的答案 option_id 不在選項裡');
+      if (q.concept_ids !== undefined) { if (!Array.isArray(q.concept_ids) || !q.concept_ids.every(isStr)) err.push(n + '的 concept_ids 必須是文字陣列'); else q.concept_ids.forEach(function (c) { if (c.indexOf(P.subject_id + ':') !== 0) warn.push(n + '的概念 ' + c + ' 建議用「' + P.subject_id + ':」開頭，才會算進這一科的熟練度') }) }
+      else warn.push(n + '沒有 concept_ids，熟練度會以單元計算');
       if (!q.revision) warn.push(n + '沒有 revision，預設為 1');
     });
+    var wseen = {}; (hasW ? j.words : []).forEach(function (w, i) { var n = '第 ' + (i + 1) + ' 個單字'; if (!w || !isStr(w.en) || !isStr(w.zh)) { err.push(n + '缺 en 或 zh'); return } if (!uid[w.unit_id]) err.push(n + '「' + w.en + '」的 unit_id 不在 units 裡'); var k = w.en.trim().toLowerCase(); if (wseen[k]) warn.push('單字重複：' + w.en); wseen[k] = 1 });
     var old = (S.custom || []).filter(function (c) { return c.pack.pack_id === P.pack_id })[0], mode = 'new';
-    if (old) { if (old.pack.version === P.version) mode = JSON.stringify(old) === JSON.stringify(j) ? 'same' : 'conflict'; else mode = P.version > old.pack.version ? 'upgrade' : 'older' }
+    if (old && !err.length) { var a = JSON.parse(JSON.stringify(old)); delete a.pack.status; var b = JSON.parse(JSON.stringify(j)); delete b.pack.status; (a.questions || []).forEach(function (q) { q.revision = q.revision || 1 }); (b.questions || []).forEach(function (q) { q.revision = q.revision || 1 });
+      if (old.pack.version === P.version) mode = JSON.stringify(a) === JSON.stringify(b) ? 'same' : 'conflict'; else mode = P.version > old.pack.version ? 'upgrade' : 'older' }
     if (mode === 'conflict') err.push('同一版本（version ' + P.version + '）內容不同：請把 version 加 1 再匯入');
     if (mode === 'older') err.push('要匯入的版本比現有的舊');
-    return { ok: !err.length, err: err, warn: warn, mode: mode, j: j, nQ: (j.questions || []).length, nU: (j.units || []).length };
+    return { ok: !err.length, err: err, warn: warn, mode: mode, j: j, nQ: hasQ ? j.questions.length : 0, nW: hasW ? j.words.length : 0, nU: Array.isArray(j.units) ? j.units.length : 0 };
   }
-  function importPack(j) { var v = validate(j); if (!v.ok || v.mode === 'same') return v; j = v.j; j.pack.status = 'draft'; j.questions.forEach(function (q) { q.revision = q.revision || 1 }); S.custom = (S.custom || []).filter(function (c) { return c.pack.pack_id !== j.pack.pack_id }).concat([j]); S.packs[j.pack.pack_id] = 'draft'; ST.emit('pack', { id: j.pack.pack_id, v: j.pack.version }); ST.save(); return v }
+  function importPack(j) { var v = validate(j); if (!v.ok || v.mode === 'same') return v; j = v.j; j.pack.status = 'draft'; (j.questions || []).forEach(function (q) { q.revision = q.revision || 1 }); S.custom = (S.custom || []).filter(function (c) { return c.pack.pack_id !== j.pack.pack_id }).concat([j]); S.packs[j.pack.pack_id] = 'draft'; ST.emit('pack', { id: j.pack.pack_id, v: j.pack.version }); ST.save(); return v }
 
   /* ---------- 出題 ---------- */
   function recent(k) { return (S.recent = S.recent || {})[k] || [] }
   function addRecent(k, ids) { S.recent = S.recent || {}; S.recent[k] = recent(k).concat(ids).slice(-40) }
-  function normGen(sid, Q) { var ans = Q.opts[Q.a] ? Q.opts[Q.a].t : ''; return { id: sid + ':' + ST.h32(Q.q + '|' + ans), subj: sid, concept: sid + ':' + (Q.tag || '') + ':' + (Q.zh || ''), type: 'choice', q: Q.q, zh: Q.zh, pic: Q.pic, opts: Q.opts, a: Q.a, say: Q.say || Q.q, lang: 'zh', tag: Q.tag } }
+  // 概念：國語以「能力＋單一國字」追蹤（同一課不同字分開）；沒有單字目標的題（閱讀、標點、生活判斷）以題目本身追蹤
+  var ZAB = [[/圈出正確的注音|認讀字/, 'py'], [/看注音選國字/, 'zi'], [/部首/, 'rad'], [/造詞/, 'ci'], [/課文填空|填入正確的字/, 'fill']];
+  function conceptOf(sid, Q, ans) {
+    if (sid === 'zh') { for (var i = 0; i < ZAB.length; i++) if (ZAB[i][0].test(Q.zh || '')) { var m = /「(.)」/.exec(Q.q), ch = ZAB[i][1] === 'zi' || ZAB[i][1] === 'fill' ? ans : (m ? m[1] : ans); if (ch && ch.length === 1) return 'zh:' + ZAB[i][1] + ':' + ch } return 'zh:q:' + ST.h32(Q.q) }
+    if (sid === 'math') return 'math:' + (Q.tag || '') + ':' + (Q.zh || '');
+    return sid + ':q:' + ST.h32(Q.q);
+  }
+  function normGen(sid, Q) { var ans = Q.opts[Q.a] ? Q.opts[Q.a].t : ''; return { id: sid + ':' + ST.h32(Q.q + '|' + ans), subj: sid, concept: conceptOf(sid, Q, ans), type: 'choice', q: Q.q, zh: Q.zh, pic: Q.pic, opts: Q.opts, a: Q.a, say: Q.say || Q.q, lang: 'zh', tag: Q.tag } }
   function genPool(sid, unitKeys, want) {
     var out = [], have = {}, tries = 0;
     packs(sid).forEach(function (p) {
       var us = unitKeys ? p.units.filter(function (u) { return unitKeys.indexOf(p.id + '/' + u.id) >= 0 }) : p.units; if (!us.length) return;
-      if (p.kind === 'json') { jsonQs(p, us.map(function (u) { return u.id })).forEach(function (q) { if (!have[q.id]) { have[q.id] = 1; out.push(q) } }); return }
+      if (p.kind === 'json' && (p.json.questions || []).length) { jsonQs(p, us.map(function (u) { return u.id })).forEach(function (q) { if (!have[q.id]) { have[q.id] = 1; out.push(q) } }); return }
       if (p.kind !== 'gen' || !window.EXZ || !EXZ[p.gen]) return;
       var all = !unitKeys;
       for (tries = 0; tries < 40 && out.length < want; tries++) EXZ[p.gen]().forEach(function (Q) { if (!all && !us.some(function (u) { return u.m(Q.tag || '') })) return; var q = normGen(sid, Q); if (!have[q.id]) { have[q.id] = 1; out.push(q) } });
@@ -109,17 +134,24 @@ var CURR = (function () {
     scored.forEach(function (x) { if (out.length < n && !seenQ[x.q.id] && !seenC[x.q.concept + '|' + x.q.q]) { seenQ[x.q.id] = 1; seenC[x.q.concept + '|' + x.q.q] = 1; out.push(x.q) } });
     addRecent(key, out.map(function (q) { return q.id })); return shuf(out);
   }
-  // 英文：依週次與熟練度挑字，再分配題型（拼字最多 spellMax 題）
+  // 英文：從所有「使用中」的單字教材包挑字（內建 Quizlet 單字＋家長匯入的單字包），封存的教材不出題
+  function activeWords(unitKeys) {
+    var all = [], seen = {}; packs('en').forEach(function (p) { (p.words || []).forEach(function (w) { if (unitKeys && unitKeys.indexOf(w.grp) < 0) return; var k = w.en.toLowerCase(); if (seen[k]) return; seen[k] = 1; all.push(w) }) }); return all;
+  }
   function enSet(unitKeys, n, prefer, spellMax) {
-    var wks = unitKeys ? unitKeys.map(function (k) { return +k.split('/w')[1] }) : null;
-    var ws = WL.filter(function (w) { return !wks || wks.indexOf(w.wk) >= 0 }), seen = {}; ws = ws.filter(function (w) { if (seen[w.en]) return false; seen[w.en] = 1; return true });
-    if (!packs('en').length) return [];
-    var rc = {}; recent('en').forEach(function (x) { rc[x.split(':')[1]] = 1 });
-    var sc = ws.map(function (w) { var s = Math.max(ST.weak(cEn(w, 'L')), ST.weak(cEn(w, 'M')), ST.weak(cEn(w, 'S'))); return { w: w, s: (prefer === 'weak' ? s * 2 : 0) + Math.random() * 2 - (rc[w.en] ? 3 : 0) } }).sort(function (a, b) { return b.s - a.s });
-    var pickW = sc.slice(0, n).map(function (x) { return x.w });
-    var bySpell = pickW.slice().sort(function (a, b) { return ST.weak(cEn(b, 'S')) - ST.weak(cEn(a, 'S')) }).filter(function (w) { return w.en.length <= 10 }).slice(0, spellMax == null ? 3 : spellMax);
-    var out = pickW.map(function (w, i) { if (bySpell.indexOf(w) >= 0) return enQ(w, 'S'); return enQ(w, ST.weak(cEn(w, 'L')) >= ST.weak(cEn(w, 'M')) ? 'L' : 'M') });
-    addRecent('en', out.map(function (q) { return q.id })); return shuf(out);
+    var ws = activeWords(unitKeys); POOL = activeWords(null); if (POOL.length < 4) POOL = WL;
+    var jq = genPool('en', unitKeys, n * 5);
+    var nj = !ws.length ? n : !jq.length ? 0 : Math.round(n * jq.length / (jq.length + ws.length * 2));
+    var out = nj ? pick(jq, nj, 'en-q', prefer) : [];
+    if (ws.length && out.length < n) {
+      var rc = {}, m = n - out.length; recent('en').forEach(function (x) { rc[x.split(':')[1]] = 1 });
+      var sc = ws.map(function (w) { var s = Math.max(ST.weak(cEn(w, 'L')), ST.weak(cEn(w, 'M')), ST.weak(cEn(w, 'S'))); return { w: w, s: (prefer === 'weak' ? s * 2 : 0) + Math.random() * 2 - (rc[w.en] ? 3 : 0) } }).sort(function (a, b) { return b.s - a.s });
+      var pickW = sc.slice(0, m).map(function (x) { return x.w });
+      var bySpell = pickW.slice().sort(function (a, b) { return ST.weak(cEn(b, 'S')) - ST.weak(cEn(a, 'S')) }).filter(function (w) { return /^[a-z '-]+$/i.test(w.en) && w.en.length <= 10 }).slice(0, spellMax == null ? 3 : spellMax);
+      var vq = pickW.map(function (w) { if (bySpell.indexOf(w) >= 0) return enQ(w, 'S'); return enQ(w, !w.img || ST.weak(cEn(w, 'L')) < ST.weak(cEn(w, 'M')) ? 'M' : 'L') });
+      addRecent('en', vq.map(function (q) { return q.id })); out = out.concat(vq);
+    }
+    return shuf(out);
   }
   function questions(sid, o) {
     o = o || {}; var n = o.n || 8;
