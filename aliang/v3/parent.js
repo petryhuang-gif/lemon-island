@@ -5,8 +5,14 @@ var WD = ['日', '一', '二', '三', '四', '五', '六'];
 
 /* ---------- PIN 門 ---------- */
 function gate() {
-  $('gate').hidden = false; $('app').hidden = true; $('pin').value = ''; $('pin').focus();
-  $('pgo').onclick = function () { var v = $('pin').value; $('pin').value = ''; if (ST.pinOk(v)) { $('gate').hidden = true; $('app').hidden = false; $('pmsg').textContent = ''; sessionStorage.setItem('al3p', '1'); draw() } else $('pmsg').textContent = '密碼不對' };
+  // 已登入雲端：改用雲端帳號密碼，由 Supabase 伺服器驗證（不是只靠前端 PIN）；離線時才退回 PIN
+  var cloud = !!SY.auth() && navigator.onLine, pin = $('pin');
+  $('gate').hidden = false; $('app').hidden = true; pin.value = ''; $('ghint').textContent = cloud ? '請輸入雲端帳號（' + (SY.auth().email || '') + '）的密碼' : '請輸入家長密碼';
+  pin.type = 'password'; pin.inputMode = cloud ? 'text' : 'numeric'; pin.maxLength = cloud ? 100 : 8; pin.focus();
+  var open = function () { $('gate').hidden = true; $('app').hidden = false; $('pmsg').textContent = ''; sessionStorage.setItem('al3p', '1'); draw() };
+  $('pgo').onclick = function () { var v = pin.value; pin.value = '';
+    if (!cloud) { if (ST.pinOk(v)) open(); else $('pmsg').textContent = '密碼不對'; return }
+    $('pmsg').textContent = '確認中…'; SY.verify(v).then(open, function (e) { $('pmsg').textContent = /Invalid login/.test(e.message) ? '密碼不對' : '暫時無法驗證：' + e.message }) };
   $('pin').onkeydown = function (e) { if (e.key === 'Enter') $('pgo').click() };
 }
 function tabs() { document.querySelectorAll('.ptabs button').forEach(function (b) { b.classList.toggle('on', b.dataset.t === TAB); b.onclick = function () { TAB = b.dataset.t; draw(); window.scrollTo(0, 0) } }) }
@@ -31,7 +37,7 @@ function pToday() {
 function ledgerHtml(L) { return '<ul class="plist ledger">' + (L.map(function (t) { return '<li><span class="lt">' + fmtTs(t.at) + '<br><small>' + esc(CATN[t.cat] || t.cat) + '</small></span><span class="lr">' + esc(t.reason) + (t.req !== t.amt ? '<br><small>申請 ' + t.req + '，實際 ' + t.amt + '（點數不足）</small>' : '') + (t.revBy ? '<br><small>已撤銷</small>' : '') + '</span><b class="' + (t.amt < 0 ? 'neg' : 'posi') + '">' + (t.amt > 0 ? '+' : '') + t.amt + '</b>' + (!t.revBy && t.src !== 'reversal' && t.amt !== 0 ? '<button class="lnk" data-rev="' + t.id + '">撤銷</button>' : '') + '</li>' }).join('') || '<li>沒有紀錄</li>') + '</ul>' }
 function bindLedger() { document.querySelectorAll('[data-rev]').forEach(function (b) { b.onclick = function () { var t = S.tx.filter(function (x) { return x.id === b.dataset.rev })[0]; var rid = t.ek && t.ek.indexOf('redeem:') === 0 ? t.ek.slice(7) : '', r = rid ? byId(S.red, rid) : null;
     if (!confirm('撤銷「' + t.reason + '」（' + t.amt + ' 點）？會新增一筆反向紀錄' + (r ? '，兌換改成「已退回點數」，獎品數量加回去' : '') + '。')) return;
-    if (ST.reverse(t.id) && r) { r.st = 'refunded'; r.done = Date.now(); var it = byId(S.shop, r.rid); if (it && it.qty != null) it.qty++; ST.emit('redeem', { id: r.id, st: 'refunded' }); ST.save() } draw() } }) }
+    if (ST.reverse(t.id) && r) { r.st = 'refunded'; r.done = Date.now(); ST.emit('redeem', { id: r.id, st: 'refunded' }); ST.save() } draw() } }) }
 function pPts() {
   var cats = ['honest', 'respect', 'self', 'grow'], pend = S.red.filter(function (r) { return r.st === 'pending' || r.st === 'approved' });
   $('pm').innerHTML = box('目前 ' + ST.balance() + ' 點', '<p class="small">扣到 0 為止，不會變負數；撤銷會留下紀錄。</p>') +
@@ -40,13 +46,13 @@ function pPts() {
       '<p class="catn">自訂</p><div class="row"><input id="camt" type="number" inputmode="numeric" placeholder="點數，扣點打負數"><input id="crsn" placeholder="具體原因（必填）"></div><button class="pbtn" id="cgo">送出</button>') +
     box('點數明細', ledgerHtml(S.tx.slice().reverse().slice(0, 50))) +
     box('管理加扣點項目', '<div id="tpll">' + S.tpl.map(function (t, i) { return '<div class="row tplrow"><select data-g="cat" data-i="' + i + '">' + ['honest', 'respect', 'self', 'grow', 'other'].map(function (c) { return '<option value="' + c + '"' + (c === t.cat ? ' selected' : '') + '>' + CATN[c] + '</option>' }).join('') + '</select><input data-g="label" data-i="' + i + '" value="' + esc(t.label) + '"><input data-g="d" data-i="' + i + '" type="number" class="num" value="' + t.d + '"><label><input type="checkbox" data-g="on" data-i="' + i + '"' + (t.on ? ' checked' : '') + '>使用</label></div>' }).join('') + '</div><p class="small">扣點打負數；不用的取消勾選（舊紀錄不受影響）。</p><div class="row"><button class="pbtn ghost" id="tadd">新增項目</button><button class="pbtn" id="tsave">儲存</button></div><p class="small" id="tmsg"></p>') +
-    box('獎品管理', '<div id="shopl">' + S.shop.map(function (r, i) { return '<div class="row shoprow"><input data-f="n" data-i="' + i + '" value="' + esc(r.n) + '"><input data-f="c" data-i="' + i + '" type="number" value="' + r.c + '" class="num"><input data-f="qty" data-i="' + i + '" type="number" placeholder="數量" value="' + (r.qty == null ? '' : r.qty) + '" class="num"><label><input type="checkbox" data-f="on" data-i="' + i + '"' + (r.on ? ' checked' : '') + '>上架</label></div>' }).join('') + '</div><div class="row"><button class="pbtn ghost" id="sadd">新增獎品</button><button class="pbtn" id="ssave">儲存</button></div><p class="small" id="smsg"></p>');
+    box('獎品管理', '<div id="shopl">' + S.shop.map(function (r, i) { return '<div class="row shoprow"><input data-f="n" data-i="' + i + '" value="' + esc(r.n) + '"><input data-f="c" data-i="' + i + '" type="number" value="' + r.c + '" class="num"><input data-f="qty" data-i="' + i + '" type="number" placeholder="數量" value="' + (r.qty == null ? '' : ST.stockLeft(r)) + '" class="num"><label><input type="checkbox" data-f="on" data-i="' + i + '"' + (r.on ? ' checked' : '') + '>上架</label></div>' }).join('') + '</div><div class="row"><button class="pbtn ghost" id="sadd">新增獎品</button><button class="pbtn" id="ssave">儲存</button></div><p class="small" id="smsg"></p>');
   bindLedger();
   document.querySelectorAll('[data-tp]').forEach(function (b) { b.onclick = function () { var t = S.tpl.filter(function (x) { return x.id === b.dataset.tp })[0]; if (!t.d) { $('crsn').focus(); return } confirmPost(t.d, t.label, t.cat) } });
   $('cgo').onclick = function () { var a = parseInt($('camt').value, 10), r = $('crsn').value.trim(); if (!a) { alert('請輸入點數'); return } if (!r) { alert('請寫具體原因'); return } confirmPost(a, r, 'other') };
   document.querySelectorAll('[data-ap]').forEach(function (b) { b.onclick = function () { approve(b.dataset.ap) } });
-  document.querySelectorAll('[data-rj]').forEach(function (b) { b.onclick = function () { var r = byId(S.red, b.dataset.rj); r.st = 'rejected'; r.done = Date.now(); ST.emit('redeem', { id: r.id, st: 'rejected' }); ST.save(); draw() } });
-  document.querySelectorAll('[data-dl]').forEach(function (b) { b.onclick = function () { var r = byId(S.red, b.dataset.dl); r.st = 'delivered'; r.done = Date.now(); ST.emit('redeem', { id: r.id, st: 'delivered' }); ST.save(); draw() } });
+  document.querySelectorAll('[data-rj]').forEach(function (b) { b.onclick = function () { var r = byId(S.red, b.dataset.rj); if (r.st !== 'pending') { draw(); return } r.st = 'rejected'; r.done = Date.now(); ST.emit('redeem', { id: r.id, st: 'rejected' }); ST.save(); draw() } });
+  document.querySelectorAll('[data-dl]').forEach(function (b) { b.onclick = function () { var r = byId(S.red, b.dataset.dl); if (r.st !== 'approved') { draw(); return } r.st = 'delivered'; r.done = Date.now(); ST.emit('redeem', { id: r.id, st: 'delivered' }); ST.save(); draw() } });
   var readTpl = function () { document.querySelectorAll('#tpll [data-g]').forEach(function (el) { var t = S.tpl[+el.dataset.i], g = el.dataset.g; if (g === 'on') t.on = el.checked; else if (g === 'd') t.d = parseInt(el.value, 10) || 0; else if (g === 'label') t.label = el.value.trim() || t.label; else t.cat = el.value }) };
   $('tadd').onclick = function () { readTpl(); S.tpl.push({ id: 't' + ST.uid(), cat: 'grow', label: '新的項目', d: 2, on: true }); ST.touch(); ST.save(); draw() };
   $('tsave').onclick = function () { readTpl(); ST.touch(); ST.save(); draw() };
@@ -54,21 +60,22 @@ function pPts() {
   $('ssave').onclick = function () { readShop(); ST.touch(); ST.save(); $('smsg').textContent = '已儲存' };
 }
 function byId(a, id) { return a.filter(function (x) { return x.id === id })[0] }
-function readShop() { document.querySelectorAll('#shopl [data-f]').forEach(function (el) { var r = S.shop[+el.dataset.i], f = el.dataset.f; if (f === 'on') r.on = el.checked; else if (f === 'n') r.n = el.value.trim() || r.n; else if (f === 'c') r.c = Math.max(1, parseInt(el.value, 10) || r.c); else r.qty = el.value === '' ? null : Math.max(0, parseInt(el.value, 10) || 0) }) }
+function readShop() { document.querySelectorAll('#shopl [data-f]').forEach(function (el) { var r = S.shop[+el.dataset.i], f = el.dataset.f; if (f === 'on') r.on = el.checked; else if (f === 'n') r.n = el.value.trim() || r.n; else if (f === 'c') r.c = Math.max(1, parseInt(el.value, 10) || r.c); else ST.setStock(r, el.value === '' ? null : Math.max(0, parseInt(el.value, 10) || 0)) }) }
 function confirmPost(amt, reason, cat) {
   var bal = ST.balance(), real = amt < 0 ? -Math.min(-amt, bal) : amt;
   var sh = sheet('<b style="font-size:19px">' + (amt < 0 ? '扣點' : '加點') + '：' + esc(reason) + '</b><p>' + (amt < 0 ? '預計扣 ' + (-amt) + '，目前 ' + bal + ' 點，實際扣 ' + (-real) + '，扣完剩 ' + (bal + real) : '加 ' + amt + ' 點，加完 ' + (bal + amt)) + '</p>' +
     '<label class="small"><input type="checkbox" id="nt" checked> 讓阿兩下次打開時看到通知（多筆會一起列出，他按「我知道了」才消失）</label><div class="row"><button class="pbtn" id="cy">確定</button><button class="pbtn ghost" id="cn">取消</button></div>');
   $('cn').onclick = function () { sh.remove() };
-  $('cy').onclick = function () { var t = ST.post({ src: 'behavior', cat: cat, reason: reason, req: amt, actor: 'parent' }); if ($('nt').checked) { S.notices.push({ tx: t.id, amt: t.amt, reason: reason, cat: cat, seen: false, at: Date.now() }); if (S.notices.length > 30) S.notices.splice(0, S.notices.length - 30) } ST.save(); sh.remove(); draw() };
+  $('cy').onclick = function () { var t = ST.post({ src: 'behavior', cat: cat, reason: reason, req: amt, actor: 'parent' }); if ($('nt').checked) { S.notices.push({ tx: t.id, amt: t.amt, reason: reason, cat: cat, seen: false, at: Date.now() }); S.notices = ST.trimN(S.notices) } ST.save(); sh.remove(); draw() };
 }
 function approve(id) {
   var r = byId(S.red, id), it = byId(S.shop, r.rid);
+  if (!r || r.st !== 'pending' || ST.seen('redeem:' + r.id)) { draw(); return }
   if (ST.balance() < r.c) { r.st = 'failed'; r.done = Date.now(); ST.save(); alert('點數不夠（現在 ' + ST.balance() + ' 點），這筆改成「點數不足，未兌換」。'); draw(); return }
-  if (it && it.qty != null && it.qty <= 0) { alert('這個獎品已經沒有數量了'); return }
+  if (it && ST.stockLeft(it) === 0) { alert('這個獎品已經沒有數量了'); return }
   if (!confirm('核准用 ' + r.c + ' 點換「' + r.n + '」？')) return;
   ST.post({ ek: 'redeem:' + r.id, src: 'shop', cat: 'shop', reason: '兌換：' + r.n, req: -r.c, actor: 'parent' });
-  if (it && it.qty != null) it.qty--; r.st = 'approved'; r.done = Date.now(); ST.emit('redeem', { id: r.id, st: 'approved' }); ST.save(); draw();
+  r.st = 'approved'; r.done = Date.now(); ST.emit('redeem', { id: r.id, st: 'approved' }); ST.save(); draw();
 }
 
 /* ---------- 學習與成長 ---------- */
@@ -113,7 +120,7 @@ function pPack() {
   document.querySelectorAll('[data-pv]').forEach(function (b) { b.onclick = function () { var p = CURR.allPacks().filter(function (x) { return x.id === b.dataset.pv })[0], old = S.packs[p.id]; S.packs[p.id] = 'active'; var qs = CURR.questions(p.subj, { n: 5, units: p.units.map(function (u) { return p.id + '/' + u.id }), spellMax: 1 }); if (old === undefined) delete S.packs[p.id]; else S.packs[p.id] = old; sheet('<b>' + esc(p.name) + ' 試看 5 題</b><ol class="pv">' + qs.map(function (q) { return '<li>' + esc(q.q) + (q.zh ? '（' + esc(q.zh) + '）' : '') + '<br><small>答案：' + esc(q.type === 'spell' ? q.word : (q.opts[q.a].t || q.opts[q.a].z)) + '</small></li>' }).join('') + '</ol>') } });
   $('jf').onchange = function () { var f = $('jf').files[0]; if (!f) return; var r = new FileReader(); r.onload = function () { $('jt').value = r.result }; r.readAsText(f) };
   $('jgo').onclick = function () { var v = CURR.validate($('jt').value); if (v.ok && v.mode !== 'same') { ST.touch(); CURR.importPack(v.j) }
-    $('jrep').innerHTML = '<div class="rep ' + (v.ok ? 'ok' : 'bad') + '">' + (v.ok ? (v.mode === 'same' ? '內容和現有版本一樣，沒有變動。' : '匯入成功（草稿）：' + v.nU + ' 個單元' + (v.nQ ? '、' + v.nQ + ' 題' : '') + (v.nW ? '、' + v.nW + ' 個單字' : '') + (v.mode === 'upgrade' ? '，已升級版本' : '')) : '沒有匯入，請修正：') + '<ul>' + (v.err || []).concat((v.warn || []).map(function (w) { return '提醒：' + w })).map(function (e) { return '<li>' + esc(e) + '</li>' }).join('') + '</ul></div>'; if (v.ok) setTimeout(pPack, 1500) };
+    $('jrep').innerHTML = '<div class="rep ' + (v.ok ? 'ok' : 'bad') + '">' + (v.ok ? (v.mode === 'same' ? '內容和現有版本一樣，沒有變動。' : '匯入成功（草稿）：' + v.nU + ' 個單元' + (v.nQ ? '、' + v.nQ + ' 題' : '') + (v.nW ? '、' + v.nW + ' 個單字' : '') + (v.mode === 'upgrade' ? '，已升級版本' : '') + (v.bridged && v.bridged.length ? '；熟練度已銜接 ' + v.bridged.length + ' 個概念' : '')) : '沒有匯入，請修正：') + '<ul>' + (v.err || []).concat((v.warn || []).map(function (w) { return '提醒：' + w })).map(function (e) { return '<li>' + esc(e) + '</li>' }).join('') + '</ul></div>'; if (v.ok) setTimeout(pPack, 1500) };
 }
 
 /* ---------- 系統管理 ---------- */
@@ -128,14 +135,15 @@ function migPlan() {
 function doMigrate(P) {
   var O = P.O;
   if (P.pts > 0) ST.post({ ek: 'migrate:' + P.hash, src: 'migrate', cat: 'migrate', reason: 'V2 初始移轉餘額', req: P.pts, actor: 'parent' });
-  P.ids.forEach(function (id) { S.comp.dex[id] = Math.max(S.comp.dex[id] || 0, O.dex[id]); S.comp.mx[id] = Math.max(S.comp.mx[id] || 0, (O.mx || {})[id] || 0); if (P.lock[id]) S.comp.evoLock[id] = 1; if ((O.names || {})[id]) S.comp.names[id] = O.names[id] });
+  var B = S.comp.base = S.comp.base || { dex: {}, mx: {} };
+  P.ids.forEach(function (id) { B.dex[id] = Math.max(B.dex[id] || 0, O.dex[id]); B.mx[id] = Math.max(B.mx[id] || 0, (O.mx || {})[id] || 0); if (P.lock[id]) S.comp.evoLock[id] = 1; if ((O.names || {})[id]) S.comp.names[id] = O.names[id] });
   if (O.buddy && O.dex[O.buddy]) S.comp.buddy = O.buddy; if (Array.isArray(P.V.camp)) S.comp.camp = P.V.camp.slice(0, 5); if (Array.isArray(P.V.decor)) S.comp.decor = P.V.decor.slice();
   Object.keys(P.m).forEach(function (k) { var a = S.mastery[k] || [], seen = {}; a.concat(P.m[k]).forEach(function (r) { seen[r[0] + r[1]] = r }); S.mastery[k] = Object.keys(seen).map(function (x) { return seen[x] }).sort(function (a, b) { return a[0] - b[0] }) });
   if (P.shop) S.shop = P.shop.map(function (r, i) { return { id: 'v2r' + i, n: r.n, c: r.c, on: r.on !== false, qty: null } });
   P.log.forEach(function (l, i) { S.red.push({ id: 'v2l' + i, n: l.n, c: l.c, st: 'delivered', at: Date.parse((l.d || '').replace(' ', 'T')) || Date.now(), v2: 1 }) });
   P.hist.forEach(function (h) { S.hist.push(Object.assign({ v2: 1 }, h)) });
   if (O.pin && O.pin !== '0000' && !S.set.pinH) ST.setPin(O.pin);
-  S.migrated = { at: Date.now(), hash: P.hash, pts: P.pts, pals: P.ids.length, concepts: Object.keys(P.m).length }; ST.emit('migrate', S.migrated); ST.save();
+  ST.recalc(); S.migrated = { at: Date.now(), hash: P.hash, pts: P.pts, pals: P.ids.length, concepts: Object.keys(P.m).length }; ST.emit('migrate', S.migrated); ST.save();
 }
 function pSys() {
   var P = migPlan(), M = S.migrated;

@@ -35,7 +35,7 @@ input,select,textarea{font:inherit;font-size:16px;border:1px solid var(--line);b
 </style>
 </head>
 <body>
-<div id="gate" hidden><h2>家長區</h2><p class="small">請輸入家長密碼</p><input id="pin" type="password" inputmode="numeric" autocomplete="off" maxlength="8"><button class="pbtn" id="pgo">進入</button><p class="small" id="pmsg"></p><a href="index.html" class="lnk">回孩子畫面</a></div>
+<div id="gate" hidden><h2>家長區</h2><p class="small" id="ghint">請輸入家長密碼</p><input id="pin" type="password" inputmode="numeric" autocomplete="current-password" maxlength="8"><button class="pbtn" id="pgo">進入</button><p class="small" id="pmsg"></p><a href="index.html" class="lnk">回孩子畫面</a></div>
 <div id="app" hidden>
 <header class="phead"><h1>家長區</h1><button id="lock">鎖上</button><a href="index.html">回孩子畫面</a></header>
 <nav class="ptabs"><button data-t="today">今日</button><button data-t="pts">點數與獎品<span id="pbadge"></span></button><button data-t="learn">學習與成長</button><button data-t="set">任務設定</button><button data-t="pack">教材</button><button data-t="sys">系統</button></nav>
@@ -44,10 +44,10 @@ input,select,textarea{font:inherit;font-size:16px;border:1px solid var(--line);b
 <script src="../v2/words.js?v=4"></script>
 <script src="../v2/exams.js?v=2"></script>
 <script src="data.js?v=2"></script>
-<script src="store.js?v=3"></script>
-<script src="curr.js?v=2"></script>
+<script src="store.js?v=4"></script>
+<script src="curr.js?v=3"></script>
 <script src="common.js?v=2"></script>
-<script src="sync.js?v=2"></script>
-<script src="parent.js?v=3"></script>
+<script src="sync.js?v=3"></script>
+<script src="parent.js?v=4"></script>
 </body>
 </html>

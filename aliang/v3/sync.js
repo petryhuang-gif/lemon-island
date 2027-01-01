@@ -20,6 +20,7 @@ var SY = (function () {
   function login(email, pw) { return req('/auth/v1/token?grant_type=password', { method: 'POST', body: { email: email, password: pw } }).then(function (j) { saveAuth(j); return sync(true) }) }
   function signup(email, pw) { return req('/auth/v1/signup', { method: 'POST', body: { email: email, password: pw } }).then(function (j) { if (j && j.access_token) { saveAuth(j); return sync(true).then(function () { return 'in' }) } return 'confirm' }) }
   function logout() { saveAuth(null); set('off') }
+  function verify(pw) { var a = auth(); if (!a || !a.email) return Promise.reject(new Error('尚未登入')); return req('/auth/v1/token?grant_type=password', { method: 'POST', body: { email: a.email, password: pw } }).then(function (j) { saveAuth(j); return true }) }
 
   function payload() { var o = JSON.parse(JSON.stringify(S)); o.outbox = []; o.att = (o.att || []).slice(-800); o.recent = {}; return o }
 
@@ -42,5 +43,5 @@ var SY = (function () {
   document.addEventListener('visibilitychange', function () { if (!document.hidden) sync(); else if (auth() && S.outbox.length) sync() });
   window.addEventListener('online', function () { sync() });
   if (auth()) setTimeout(sync, 300);
-  return { sync: sync, login: login, signup: signup, logout: logout, auth: auth, state: state, on: function (f) { subs.push(f) }, URL: URL0 };
+  return { sync: sync, verify: verify, login: login, signup: signup, logout: logout, auth: auth, state: state, on: function (f) { subs.push(f) }, URL: URL0 };
 })();

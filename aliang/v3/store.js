@@ -12,7 +12,7 @@ var ST = (function () {
   function h32(s) { var h = 2166136261; for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) } return (h >>> 0).toString(16) }
 
   function fresh() {
-    return { schema: 3, profile: { id: 'aliang', name: '阿兩' }, created: Date.now(),
+    return { schema: 4, cev: {}, profile: { id: 'aliang', name: '阿兩' }, created: Date.now(),
       tx: [], ek: {}, mastery: {}, att: [], tasks: {}, stars: {}, catches: {}, enc: {},
       comp: { dex: {}, mx: {}, evoLock: {}, names: {}, buddy: '', camp: [], decor: ['tree', 'bench'] },
       shop: null, red: [], tpl: null, exams: null, set: {}, packs: {}, custom: [], auto: {},
@@ -28,6 +28,15 @@ var ST = (function () {
   Object.keys(SET0).forEach(function (k) { if (S.set[k] === undefined) S.set[k] = SET0[k] });
 
   if (S.notice && !S.notices.length) { S.notices.push(S.notice) } S.notice = null;
+  // 第三輪升級：先把原存檔另存一份，再把夥伴數值轉成「基礎值＋事件」、庫存改成「總數－已兌換」
+  if ((S.schema || 3) < 4) {
+    try { if (!localStorage.getItem(KEY + '-bak-r3') && localStorage.getItem(KEY)) localStorage.setItem(KEY + '-bak-r3', localStorage.getItem(KEY)) } catch (e) {}
+    S.comp.base = { dex: JSON.parse(JSON.stringify(S.comp.dex || {})), mx: JSON.parse(JSON.stringify(S.comp.mx || {})) }; S.cev = S.cev || {};
+    (S.shop || []).forEach(function (it) { if (it.qty != null) it.qty = it.qty + usedOf(it.id) });
+    var td = today(); for (var i = 0; i < ((S.catches || {})[td] || 0); i++) S.cev['c:pre' + i + ':' + td] = { t: 'c', id: '', d: td, at: Date.now() };
+    S.schema = 4;
+  }
+  if (!S.comp.base) S.comp.base = { dex: {}, mx: {} };
   var listeners = [], lastW = S._w || '';
   function notify() { listeners.forEach(function (f) { try { f() } catch (e) {} }) }
   // 同一台裝置同時開孩子端和家長端：寫入前先看另一個分頁有沒有先寫，有就先合併再寫，不會互相蓋掉
@@ -37,13 +46,31 @@ var ST = (function () {
   function emit(type, data) { S.outbox.push({ id: uid(), type: type, data: data, at: Date.now() }); if (S.outbox.length > 500) S.outbox.splice(0, S.outbox.length - 500) }
 
   /* ---------- 點數交易帳 ---------- */
+  // 依時間重算每筆實際點數：扣點最多扣到當下餘額（兩台同時扣也不會變負數）；撤銷＝原筆實際點數的相反
+  function recalc() {
+    S.tx.sort(function (a, b) { return a.at - b.at || (a.id < b.id ? -1 : 1) });
+    var run = 0, eff = {}, rb = {};
+    S.tx.forEach(function (t) {
+      var want = t.src === 'reversal' ? -(eff[t.rev] || 0) : t.req;
+      t.amt = want < 0 ? -Math.min(-want, run) : want; run += t.amt; eff[t.id] = t.amt; if (t.src === 'reversal' && t.rev) rb[t.rev] = t.id;
+    });
+    S.tx.forEach(function (t) { if (rb[t.id]) t.revBy = rb[t.id]; else delete t.revBy });
+    // 夥伴：基礎值（V2／升級前）＋捕捉、經驗事件
+    var B = S.comp.base || { dex: {}, mx: {} }, dex = Object.assign({}, B.dex), mx = Object.assign({}, B.mx), cat = {};
+    Object.keys(S.cev || {}).forEach(function (k) { var e = S.cev[k]; if (e.t === 'c') { if (e.id) dex[e.id] = (dex[e.id] || 0) + 1; cat[e.d] = (cat[e.d] || 0) + 1 } else if (e.id) mx[e.id] = (mx[e.id] || 0) + e.n });
+    S.comp.dex = dex; S.comp.mx = mx; var d = today(); S.catches = {}; if (cat[d]) S.catches[d] = cat[d];
+  }
   function balance() { var b = 0; S.tx.forEach(function (t) { b += t.amt }); return b }
+  // 獎品庫存：qty＝總數，剩餘＝總數－已核准（退回的不算）
+  function usedOf(rid) { return (S.red || []).filter(function (r) { return r.rid === rid && (r.st === 'approved' || r.st === 'delivered') }).length }
+  function stockLeft(it) { return it.qty == null ? null : Math.max(0, it.qty - usedOf(it.id)) }
+  function setStock(it, left) { it.qty = left == null ? null : left + usedOf(it.id) }
   // post：ek 相同只記一次；扣點不足時實扣到 0，保留申請額
   function post(o) {
     if (o.ek && S.ek[o.ek]) return null;
     var req = o.req, bal = balance(), amt = req < 0 ? -Math.min(-req, bal) : req;
     var t = { id: uid(), ek: o.ek || '', src: o.src, cat: o.cat || o.src, reason: o.reason || '', req: req, amt: amt, at: Date.now(), d: today(), actor: o.actor || 'system', rev: o.rev || '' };
-    S.tx.push(t); if (t.ek) S.ek[t.ek] = t.id; emit('tx', t); save(); return t;
+    S.tx.push(t); if (t.ek) S.ek[t.ek] = t.id; recalc(); emit('tx', t); save(); return t;
   }
   function reverse(id, actor) {
     var t = S.tx.filter(function (x) { return x.id === id })[0]; if (!t || t.revBy || t.src === 'reversal') return null;
@@ -83,7 +110,7 @@ var ST = (function () {
   function shownName(id) { var i = info(id); return isEvo(id) ? i.e : i.n }
   function caughtIds() { return Object.keys(S.comp.dex).filter(function (k) { return S.comp.dex[k] > 0 }).sort(function (a, b) { return S.comp.dex[b] - S.comp.dex[a] || (a < b ? -1 : 1) }) }
   function buddy() { if (S.comp.buddy && caught(S.comp.buddy)) return S.comp.buddy; return caughtIds()[0] || '' }
-  function giveExp(id, n, ek) { if (!id || !caught(id)) return null; if (ek && !once('exp:' + ek)) return null; var l0 = level(id), e0 = isEvo(id); S.comp.mx[id] = (S.comp.mx[id] || 0) + n; emit('exp', { id: id, n: n, ek: ek }); save(); return { up: level(id) > l0, evo: !e0 && isEvo(id), lv: level(id) } }
+  function giveExp(id, n, ek) { if (!id || !caught(id)) return null; if (ek && !once('exp:' + ek)) return null; var l0 = level(id), e0 = isEvo(id); S.cev[ek ? 'x:' + ek : 'x:' + uid()] = { t: 'x', id: id, n: n, at: Date.now() }; recalc(); emit('exp', { id: id, n: n, ek: ek }); save(); return { up: level(id) > l0, evo: !e0 && isEvo(id), lv: level(id) } }
   function legendId() { return MONS.filter(function (m) { return m[6] === 3 })[0][0] }
   function taskDays() { return Object.keys(S.tasks).filter(function (d) { return S.tasks[d].allDone }).length }
   function pityLeft() { return caught(legendId()) ? 0 : Math.max(0, 20 - taskDays()) }
@@ -99,8 +126,7 @@ var ST = (function () {
   function extraLeft() { var reserved = seen('catch:gc:' + today()) ? 0 : 1; return Math.max(0, CAP - reserved - catchesToday()) }
   function doCatch(id, ek) {
     if (ek && !once('catch:' + ek)) return null;
-    var d = today(); Object.keys(S.catches).forEach(function (k) { if (k !== d) delete S.catches[k] }); S.catches[d] = (S.catches[d] || 0) + 1;
-    var e0 = isEvo(id), l0 = level(id), isNew = !caught(id); S.comp.dex[id] = caught(id) + 1; if (!S.comp.buddy || !caught(S.comp.buddy)) S.comp.buddy = id;
+    var d = today(), e0 = isEvo(id), l0 = level(id), isNew = !caught(id); S.cev[ek ? 'c:' + ek : 'c:' + uid()] = { t: 'c', id: id, d: d, at: Date.now() }; recalc(); if (!S.comp.buddy || !caught(S.comp.buddy)) S.comp.buddy = id;
     emit('catch', { id: id, ek: ek }); save(); return { id: id, isNew: isNew, evo: !isNew && !e0 && isEvo(id), up: !isNew && level(id) > l0 };
   }
 
@@ -120,7 +146,9 @@ var ST = (function () {
 
   /* ---------- 合併兩份存檔（分頁之間、雲端同步共用） ---------- */
   function byId(a, b, key, pick) { var m = {}, order = []; (a || []).concat(b || []).forEach(function (x) { var k = key(x), o = m[k]; if (!o) order.push(k); m[k] = o ? pick(o, x) : x }); return order.map(function (k) { return m[k] }) }
-  var RR = { pending: 0, approved: 1, rejected: 2, failed: 2, delivered: 3, refunded: 4 };
+  // 兌換狀態只往前走；「核准」有扣點紀錄，所以比同時發生的「不核准」優先
+  var RR = { pending: 0, rejected: 1, failed: 1, approved: 2, delivered: 3, refunded: 4 };
+  function iprog(x) { return x.state === 'done' ? 1e6 : x.state === 'doing' ? 1 + (x.i || 0) : 0 }
   function tprog(t) { if (!t || !t.items) return -1; var n = 0; t.items.forEach(function (x) { n += x.state === 'done' ? 1000 : (x.i || 0) }); return n }
   function merge(L, R) {
     if (!R) return L; var O = Object.assign({}, L), cfgR = (R.cfgAt || 0) > (L.cfgAt || 0);
@@ -129,22 +157,32 @@ var ST = (function () {
     O.ek = Object.assign({}, R.ek, L.ek);
     O.mastery = {}; Object.keys(Object.assign({}, L.mastery, R.mastery)).forEach(function (c) { O.mastery[c] = byId(L.mastery[c], R.mastery[c], function (r) { return r[0] + r[1] }, function (a) { return a }).sort(function (a, b) { return a[0] - b[0] }).slice(-20) });
     // 今日任務保留原本物件（孩子正在答題時不會斷掉）；重設過的（gen 較大）優先，否則進度多的優先
-    O.tasks = {}; Object.keys(Object.assign({}, L.tasks, R.tasks)).forEach(function (d) { var a = L.tasks[d], b = R.tasks[d]; if (!a || !b) { O.tasks[d] = a || b; return } var ga = a.gen || 0, gb = b.gen || 0; O.tasks[d] = ga !== gb ? (ga > gb ? a : b) : (tprog(b) > tprog(a) ? b : a) });
+    // 每日任務逐項合併：同一天兩台各做不同項，兩項都保留；重設過的（gen 較大）以重設後為準
+    O.tasks = {}; Object.keys(Object.assign({}, L.tasks, R.tasks)).forEach(function (d) { var a = L.tasks[d], b = R.tasks[d]; if (!a || !b) { O.tasks[d] = a || b; return } var ga = a.gen || 0, gb = b.gen || 0; if (ga !== gb) { O.tasks[d] = ga > gb ? a : b; return }
+      if (!a.items || !b.items) { O.tasks[d] = a.items ? a : b; return }
+      (b.items || []).forEach(function (bi, k) { var ai = a.items[k]; if (!ai || ai.subj !== bi.subj) { if (!ai) a.items[k] = bi; return } if (iprog(bi) > iprog(ai)) a.items[k] = bi });
+      a.allDone = a.items.length > 0 && a.items.every(function (x) { return x.state === 'done' }); O.tasks[d] = a });
+    O.cev = Object.assign({}, R.cev, L.cev); Object.keys(R.cev || {}).forEach(function (k) { var l = (L.cev || {})[k], r = R.cev[k]; if (l && r.at < l.at) O.cev[k] = r }); // 同一事件兩邊都有：取先發生的那筆，兩台結果一致
     ['stars', 'catches', 'tm'].forEach(function (k) { O[k] = Object.assign({}, R[k], L[k]); Object.keys(R[k] || {}).forEach(function (x) { O[k][x] = Math.max((L[k] || {})[x] || 0, R[k][x]) }) });
     O.enc = Object.assign({}, R.enc, L.enc);
-    var LC = L.comp, RC = R.comp || {}, C = O.comp = Object.assign({}, LC, { dex: Object.assign({}, LC.dex), mx: Object.assign({}, LC.mx) });
-    ['dex', 'mx'].forEach(function (k) { Object.keys(RC[k] || {}).forEach(function (x) { C[k][x] = Math.max(LC[k][x] || 0, RC[k][x]) }) }); C.evoLock = Object.assign({}, RC.evoLock, LC.evoLock);
+    var LC = L.comp, RC = R.comp || {}, C = O.comp = Object.assign({}, LC); C.evoLock = Object.assign({}, RC.evoLock, LC.evoLock);
+    // 基礎值：本機沒有（新裝置）就用對方的；對方是升級前的舊存檔，就把它的 dex／mx 當基礎值
+    var Rb = RC.base || (R.cev ? null : { dex: RC.dex || {}, mx: RC.mx || {} }), ne = function (b) { return b && Object.keys(b.dex || {}).length };
+    if (!ne(LC.base) && ne(Rb)) C.base = Rb;
     if (cfgR) { C.names = RC.names || {}; C.buddy = RC.buddy; C.camp = RC.camp; C.decor = RC.decor }
     O.red = byId(L.red, R.red, function (r) { return r.id }, function (a, b) { return (RR[b.st] || 0) > (RR[a.st] || 0) ? b : a }).sort(function (a, b) { return a.at - b.at });
-    O.notices = byId(L.notices, R.notices, function (n) { return n.tx }, function (a, b) { return b.seen ? b : a }).sort(function (a, b) { return (a.at || 0) - (b.at || 0) }).slice(-30);
+    O.notices = trimN(byId(L.notices, R.notices, function (n) { return n.tx }, function (a, b) { return b.seen ? b : a }).sort(function (a, b) { return (a.at || 0) - (b.at || 0) }));
     O.hist = byId(L.hist, R.hist, function (h) { return h.d + h.h + h.n + (h.ok || '') }, function (a) { return a }).sort(function (a, b) { return (b.d + b.h) < (a.d + a.h) ? -1 : 1 }).slice(0, 5000);
     if (cfgR) ['shop', 'tpl', 'exams', 'set', 'packs', 'custom', 'cfgAt'].forEach(function (k) { if (R[k] !== undefined) O[k] = R[k] });
     O.migrated = L.migrated || R.migrated; O.lastBk = Math.max(L.lastBk || 0, R.lastBk || 0); O.syncAt = Math.max(L.syncAt || 0, R.syncAt || 0);
     return O;
   }
-  function apply(O) { Object.keys(O).forEach(function (k) { S[k] = O[k] }) }
+  // 通知：未讀的全部保留，已讀的只留最近 30 筆
+  function trimN(a) { var read = a.filter(function (n) { return n.seen }), keep = {}; read.slice(-30).forEach(function (n) { keep[n.tx] = 1 }); return a.filter(function (n) { return !n.seen || keep[n.tx] }) }
+  function apply(O) { Object.keys(O).forEach(function (k) { S[k] = O[k] }); recalc() }
 
-  return { S: S, save: save, merge: merge, apply: apply, onChange: function (f) { listeners.push(f) }, today: today, dnum: dnum, dayOfTs: dayOfTs, uid: uid, h32: h32, emit: emit,
+  recalc();
+  return { S: S, save: save, merge: merge, apply: apply, recalc: recalc, stockLeft: stockLeft, setStock: setStock, usedOf: usedOf, trimN: trimN, onChange: function (f) { listeners.push(f) }, today: today, dnum: dnum, dayOfTs: dayOfTs, uid: uid, h32: h32, emit: emit,
     balance: balance, post: post, reverse: reverse, once: once, seen: seen,
     recs: recs, status: status, dueIn: dueIn, isDue: isDue, weak: weak, rec: rec, masteredCount: masteredCount,
     caught: caught, exp: exp, level: level, isEvo: isEvo, info: info, shownName: shownName, caughtIds: caughtIds, buddy: buddy, giveExp: giveExp, rollMon: rollMon, pityLeft: pityLeft, taskDays: taskDays, catchesToday: catchesToday, extraLeft: extraLeft, doCatch: doCatch, CAP: CAP, PER: PER,

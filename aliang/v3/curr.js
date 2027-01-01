@@ -78,6 +78,8 @@ var CURR = (function () {
     if (!hasQ && !hasW) err.push('至少要有 questions（題目）或 words（英文單字）其中一種');
     if (hasW && P.subject_id !== 'en') err.push('words（單字清單）只能用在英文教材（subject_id: en）');
     var uid = {}, qid = {}; (Array.isArray(j.units) ? j.units : []).forEach(function (u, i) { if (!u || !isStr(u.unit_id)) err.push('第 ' + (i + 1) + ' 個單元缺 unit_id'); else if (uid[u.unit_id]) err.push('單元 ID 重複：' + u.unit_id); else uid[u.unit_id] = 1; if (u && !isStr(u.title)) warn.push('單元 ' + (u.unit_id || i + 1) + ' 沒有 title，孩子畫面會顯示空白') });
+    var CID = /^(en|zh|math|life):[A-Za-z0-9\u4e00-\u9fff_.\-/]+(:[A-Za-z0-9\u4e00-\u9fff_.\-/]+)*$/, cdef = null;
+    if (j.concepts !== undefined) { if (!Array.isArray(j.concepts)) err.push('concepts 必須是陣列'); else { cdef = {}; j.concepts.forEach(function (c, i) { var n = '第 ' + (i + 1) + ' 個概念'; if (!c || !isStr(c.concept_id)) { err.push(n + '缺 concept_id'); return } if (!CID.test(c.concept_id) || c.concept_id.indexOf(P.subject_id + ':') !== 0) err.push(n + '「' + c.concept_id + '」格式不對，要用「' + P.subject_id + ':」開頭、不能有空白'); if (cdef[c.concept_id]) err.push('概念 ID 重複：' + c.concept_id); cdef[c.concept_id] = 1; if (c.replaces !== undefined && (!Array.isArray(c.replaces) || !c.replaces.every(function (x) { return isStr(x) && CID.test(x) }))) err.push(n + '「' + c.concept_id + '」的 replaces 必須是舊概念 ID 的陣列') }) } }
     var other = {}; (S.custom || []).forEach(function (c) { if (c.pack.pack_id === P.pack_id) return; (c.questions || []).forEach(function (q) { other[q.question_id] = c.pack.pack_id }) });
     (hasQ ? j.questions : []).forEach(function (q, i) {
       var n = '第 ' + (i + 1) + ' 題（' + (q && q.question_id || '無 ID') + '）'; if (!q || typeof q !== 'object') { err.push(n + '格式錯誤'); return }
@@ -89,7 +91,7 @@ var CURR = (function () {
       var oid = {}, otx = {}; q.options.forEach(function (o, k) { if (!o || !isStr(o.id)) err.push(n + '第 ' + (k + 1) + ' 個選項缺 id'); else if (oid[o.id]) err.push(n + '選項 ID 重複：' + o.id); else oid[o.id] = 1; if (!o || !isStr(o.text)) err.push(n + '第 ' + (k + 1) + ' 個選項缺文字'); else { if (otx[o.text]) warn.push(n + '有兩個選項文字一樣：' + o.text); otx[o.text] = 1 } });
       if (q.options.length < 2) err.push(n + '選項少於 2 個'); if (q.options.length > 4) warn.push(n + '選項超過 4 個，畫面會比較擠');
       if (!q.answer || !oid[q.answer.option_id]) err.push(n + '的答案 option_id 不在選項裡');
-      if (q.concept_ids !== undefined) { if (!Array.isArray(q.concept_ids) || !q.concept_ids.every(isStr)) err.push(n + '的 concept_ids 必須是文字陣列'); else q.concept_ids.forEach(function (c) { if (c.indexOf(P.subject_id + ':') !== 0) warn.push(n + '的概念 ' + c + ' 建議用「' + P.subject_id + ':」開頭，才會算進這一科的熟練度') }) }
+      if (q.concept_ids !== undefined) { if (!Array.isArray(q.concept_ids) || !q.concept_ids.length || !q.concept_ids.every(isStr)) err.push(n + '的 concept_ids 必須是至少一個的文字陣列'); else q.concept_ids.forEach(function (c) { if (!CID.test(c)) err.push(n + '的概念「' + c + '」格式不對：要像 ' + P.subject_id + ':be-verb（科目代碼＋冒號＋英數字，不能有空白）'); else if (c.indexOf(P.subject_id + ':') !== 0) err.push(n + '的概念「' + c + '」開頭要是「' + P.subject_id + ':」，和教材科目一致'); else if (cdef && !cdef[c]) err.push(n + '的概念「' + c + '」不在 concepts 清單裡') }) }
       else warn.push(n + '沒有 concept_ids，熟練度會以單元計算');
       if (!q.revision) warn.push(n + '沒有 revision，預設為 1');
     });
@@ -101,7 +103,17 @@ var CURR = (function () {
     if (mode === 'older') err.push('要匯入的版本比現有的舊');
     return { ok: !err.length, err: err, warn: warn, mode: mode, j: j, nQ: hasQ ? j.questions.length : 0, nW: hasW ? j.words.length : 0, nU: Array.isArray(j.units) ? j.units.length : 0 };
   }
-  function importPack(j) { var v = validate(j); if (!v.ok || v.mode === 'same') return v; j = v.j; j.pack.status = 'draft'; (j.questions || []).forEach(function (q) { q.revision = q.revision || 1 }); S.custom = (S.custom || []).filter(function (c) { return c.pack.pack_id !== j.pack.pack_id }).concat([j]); S.packs[j.pack.pack_id] = 'draft'; ST.emit('pack', { id: j.pack.pack_id, v: j.pack.version }); ST.save(); return v }
+  // 銜接熟練度：concepts[].replaces 指定的舊概念、以及同一題換了概念 ID 的，把舊紀錄帶到新概念（舊的保留不刪）
+  function bridge(j) {
+    var map = {}, old = (S.custom || []).filter(function (c) { return c.pack.pack_id === j.pack.pack_id })[0], oq = {};
+    (j.concepts || []).forEach(function (c) { (c.replaces || []).forEach(function (o) { map[o] = c.concept_id }) });
+    if (old) (old.questions || []).forEach(function (q) { oq[q.question_id] = (q.concept_ids || [])[0] || old.pack.subject_id + ':' + q.unit_id });
+    (j.questions || []).forEach(function (q) { var nc = (q.concept_ids || [])[0] || j.pack.subject_id + ':' + q.unit_id, oc = oq[q.question_id]; if (oc && oc !== nc && !map[oc]) map[oc] = nc });
+    var done = [];
+    Object.keys(map).forEach(function (o) { var nc = map[o], a = S.mastery[o]; if (!a || !a.length) return; var b = S.mastery[nc] || [], seen = {}; b.concat(a).forEach(function (r) { seen[r[0] + r[1]] = r }); S.mastery[nc] = Object.keys(seen).map(function (k) { return seen[k] }).sort(function (x, y) { return x[0] - y[0] }).slice(-20); done.push(o + ' → ' + nc) });
+    return done;
+  }
+  function importPack(j) { var v = validate(j); if (!v.ok || v.mode === 'same') return v; j = v.j; v.bridged = bridge(j); j.pack.status = 'draft'; (j.questions || []).forEach(function (q) { q.revision = q.revision || 1 }); S.custom = (S.custom || []).filter(function (c) { return c.pack.pack_id !== j.pack.pack_id }).concat([j]); S.packs[j.pack.pack_id] = 'draft'; ST.emit('pack', { id: j.pack.pack_id, v: j.pack.version }); ST.save(); return v }
 
   /* ---------- 出題 ---------- */
   function recent(k) { return (S.recent = S.recent || {})[k] || [] }
@@ -131,6 +143,8 @@ var CURR = (function () {
     var fresh = pool.filter(function (q) { return !rc[q.id] }); if (fresh.length < n) fresh = fresh.concat(pool.filter(function (q) { return rc[q.id] }));
     var scored = fresh.map(function (q) { return { q: q, s: (prefer === 'weak' ? ST.weak(q.concept) * 2 : 0) + Math.random() * 2 } }).sort(function (a, b) { return b.s - a.s });
     var out = [], seenC = {}, seenQ = {};
+    // 間隔複習保留名額：已精熟且到期的概念，每輪至少留 2 成，不會被新題和弱點題擠掉
+    if (prefer === 'weak') { var quota = Math.max(1, Math.round(n * 0.2)); scored.filter(function (x) { return ST.status(x.q.concept) === 'mastered' && ST.isDue(x.q.concept) }).forEach(function (x) { if (quota > 0 && !seenQ[x.q.id]) { quota--; seenQ[x.q.id] = 1; seenC[x.q.concept + '|' + x.q.q] = 1; out.push(x.q) } }) }
     scored.forEach(function (x) { if (out.length < n && !seenQ[x.q.id] && !seenC[x.q.concept + '|' + x.q.q]) { seenQ[x.q.id] = 1; seenC[x.q.concept + '|' + x.q.q] = 1; out.push(x.q) } });
     addRecent(key, out.map(function (q) { return q.id })); return shuf(out);
   }
@@ -139,16 +153,17 @@ var CURR = (function () {
     var all = [], seen = {}; packs('en').forEach(function (p) { (p.words || []).forEach(function (w) { if (unitKeys && unitKeys.indexOf(w.grp) < 0) return; var k = w.en.toLowerCase(); if (seen[k]) return; seen[k] = 1; all.push(w) }) }); return all;
   }
   function enSet(unitKeys, n, prefer, spellMax) {
-    var ws = activeWords(unitKeys); POOL = activeWords(null); if (POOL.length < 4) POOL = WL;
+    var ws = activeWords(unitKeys); POOL = activeWords(null); /* 干擾選項也只用使用中的教材，封存的不會出現 */
     var jq = genPool('en', unitKeys, n * 5);
     var nj = !ws.length ? n : !jq.length ? 0 : Math.round(n * jq.length / (jq.length + ws.length * 2));
     var out = nj ? pick(jq, nj, 'en-q', prefer) : [];
     if (ws.length && out.length < n) {
       var rc = {}, m = n - out.length; recent('en').forEach(function (x) { rc[x.split(':')[1]] = 1 });
       var sc = ws.map(function (w) { var s = Math.max(ST.weak(cEn(w, 'L')), ST.weak(cEn(w, 'M')), ST.weak(cEn(w, 'S'))); return { w: w, s: (prefer === 'weak' ? s * 2 : 0) + Math.random() * 2 - (rc[w.en] ? 3 : 0) } }).sort(function (a, b) { return b.s - a.s });
-      var pickW = sc.slice(0, m).map(function (x) { return x.w });
+      var dueM = function (w) { return ['L', 'M', 'S'].some(function (t) { var c = cEn(w, t); return ST.status(c) === 'mastered' && ST.isDue(c) }) }, quota = prefer === 'weak' ? Math.max(1, Math.round(m * 0.2)) : 0;
+      var pickW = sc.filter(function (x) { return dueM(x.w) }).slice(0, quota).map(function (x) { return x.w }); sc.forEach(function (x) { if (pickW.length < m && pickW.indexOf(x.w) < 0) pickW.push(x.w) });
       var bySpell = pickW.slice().sort(function (a, b) { return ST.weak(cEn(b, 'S')) - ST.weak(cEn(a, 'S')) }).filter(function (w) { return /^[a-z '-]+$/i.test(w.en) && w.en.length <= 10 }).slice(0, spellMax == null ? 3 : spellMax);
-      var vq = pickW.map(function (w) { if (bySpell.indexOf(w) >= 0) return enQ(w, 'S'); return enQ(w, !w.img || ST.weak(cEn(w, 'L')) < ST.weak(cEn(w, 'M')) ? 'M' : 'L') });
+      var vq = pickW.map(function (w) { if (bySpell.indexOf(w) >= 0 || POOL.length < 2) return enQ(w, 'S'); return enQ(w, !w.img || ST.weak(cEn(w, 'L')) < ST.weak(cEn(w, 'M')) ? 'M' : 'L') });
       addRecent('en', vq.map(function (q) { return q.id })); out = out.concat(vq);
     }
     return shuf(out);
