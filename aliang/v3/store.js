@@ -104,7 +104,9 @@ var ST = (function () {
   function mon(id) { for (var i = 0; i < MONS.length; i++) if (MONS[i][0] === id) return MONS[i] }
   function caught(id) { return S.comp.dex[id] || 0 }
   function exp(id) { var n = caught(id); return n ? (n - 1) * PER + (S.comp.mx[id] || 0) : 0 }
-  function level(id) { return caught(id) ? Math.min(10, 1 + Math.floor(exp(id) / PER)) : 0 }
+  var MAXLV = 20; // 滿級＝養成（Lv.5 進化，Lv.20 養成）
+  function level(id) { return caught(id) ? Math.min(MAXLV, 1 + Math.floor(exp(id) / PER)) : 0 }
+  function maxed(id) { return level(id) >= MAXLV }
   function isEvo(id) { return !!S.comp.evoLock[id] || level(id) >= 5 }
   function info(id) { var m = mon(id), c = S.comp.names[id] || {}, cu = !!(c.n || c.e); return { id: id, n: c.n || m[1], e: c.e || c.n || m[2], t: c.t || (cu ? '' : m[3]), d: c.d || '', color: m[4], emoji: m[5], r: m[6], rare: RARE[m[6]] } }
   function shownName(id) { var i = info(id); return isEvo(id) ? i.e : i.n }
@@ -185,6 +187,6 @@ var ST = (function () {
   return { S: S, save: save, merge: merge, apply: apply, recalc: recalc, stockLeft: stockLeft, setStock: setStock, usedOf: usedOf, trimN: trimN, onChange: function (f) { listeners.push(f) }, today: today, dnum: dnum, dayOfTs: dayOfTs, uid: uid, h32: h32, emit: emit,
     balance: balance, post: post, reverse: reverse, once: once, seen: seen,
     recs: recs, status: status, dueIn: dueIn, isDue: isDue, weak: weak, rec: rec, masteredCount: masteredCount,
-    caught: caught, exp: exp, level: level, isEvo: isEvo, info: info, shownName: shownName, caughtIds: caughtIds, buddy: buddy, giveExp: giveExp, rollMon: rollMon, pityLeft: pityLeft, taskDays: taskDays, catchesToday: catchesToday, extraLeft: extraLeft, doCatch: doCatch, CAP: CAP, PER: PER,
+    caught: caught, exp: exp, level: level, isEvo: isEvo, info: info, shownName: shownName, caughtIds: caughtIds, buddy: buddy, giveExp: giveExp, rollMon: rollMon, pityLeft: pityLeft, taskDays: taskDays, catchesToday: catchesToday, extraLeft: extraLeft, doCatch: doCatch, CAP: CAP, PER: PER, MAXLV: MAXLV, maxed: maxed,
     touch: function () { S.cfgAt = Date.now() }, hist: hist, minutes: minutes, overTime: overTime, examsSoon: examsSoon, pinOk: pinOk, setPin: setPin, KEY: KEY };
 })();

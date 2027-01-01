@@ -41,9 +41,11 @@ function home() {
   if (T.allDone) {
     h += '<div class="card done-box">' + (ST.seen('catch:gc:' + ST.today()) ? '<b>今天的任務都完成了！</b><p class="note">想多練一點，可以做加練' + (ST.seen('extra:' + ST.today()) ? '（今天的加練點數已經領過）' : '（第一次 +2 點）') + '，或到「冒險」自己選。</p>' : '<b>任務全部完成！有夥伴來找你了！</b><button class="btn" id="gc">去看看</button>') + '<button class="btn ghost" id="extra">加練一下</button></div>';
   }
+  var bb = ST.buddy(); if (bb && ST.maxed(bb)) h += '<div class="card maxtip">🏆 <b>' + esc(ST.shownName(bb)) + '</b> 已經養成了！到「夥伴」換一隻陪你長大吧。</div>';
   h += growthCard();
   $('main').innerHTML = h;
   if ($('gall')) $('gall').onclick = function () { ledger('all') };
+  if ($('help1')) $('help1').onclick = function () { howto('pts') };
   document.querySelectorAll('[data-task]').forEach(function (el) { el.onclick = function () { startTask(+el.dataset.task) } });
   document.querySelectorAll('[data-pal]').forEach(function (el) { el.onclick = function () { var id = el.dataset.pal, p = el; p.classList.remove('bob', 'hop'); void p.offsetWidth; p.classList.add('hop'); playFx(p.querySelector('.pic'), fxOf(id), 120, 900); setTimeout(function () { p.classList.add('bob') }, 600) } });
   if ($('gc')) $('gc').onclick = function () { encounter(true, 'gc:' + ST.today(), function () { ST.giveExp(ST.buddy(), 20, 'tday:' + ST.today()); render() }) };
@@ -80,11 +82,14 @@ function advSubj(sid) {
 
 /* ---------- 夥伴 ---------- */
 function pals() {
-  var ids = MONS.map(function (m) { return m[0] }), got = ST.caughtIds().length;
-  $('main').innerHTML = '<h2 class="sec">夥伴圖鑑 <small>' + got + ' / ' + ids.length + '</small></h2><div class="dex">' + ids.map(function (id) { var c = ST.caught(id), i = ST.info(id);
-    return '<button class="dx card' + (c ? '' : ' no') + (ST.buddy() === id ? ' bud' : '') + '" data-id="' + id + '"><span class="dp">' + monPic(id, { sil: !c }) + '</span><b>' + (c ? esc(ST.shownName(id)) : '？？？') + '</b><small>' + (c ? 'Lv.' + ST.level(id) + ((S.comp.camp || []).indexOf(id) >= 0 ? ' · 營地' : '') : i.rare) + '</small></button>' }).join('') + '</div>' +
+  var ids = MONS.map(function (m) { return m[0] }), got = ST.caughtIds().length, done = ids.filter(function (id) { return ST.caught(id) && ST.maxed(id) }).length, b = ST.buddy();
+  $('main').innerHTML = (b && ST.maxed(b) ? '<div class="card maxtip">🏆 <b>' + esc(ST.shownName(b)) + '</b> 已經養成了！<br>點一隻還沒養成的夥伴，按「請牠陪我」，牠就會跟著你長大。</div>' : '') +
+    '<h2 class="sec">夥伴圖鑑 <small>收服 ' + got + ' / ' + ids.length + '　養成 ' + done + ' / ' + ids.length + '</small><button class="helpl" id="help2">❓ 怎麼玩</button></h2><div class="dex">' + ids.map(function (id) { var c = ST.caught(id), i = ST.info(id), lv = ST.level(id), e = ST.exp(id) % ST.PER, mx = c && ST.maxed(id);
+    return '<button class="dx card' + (c ? '' : ' no') + (b === id ? ' bud' : '') + (mx ? ' maxed' : '') + '" data-id="' + id + '">' + (b === id ? '<span class="budtag">🤝 陪我中</span>' : '') + ((S.comp.camp || []).indexOf(id) >= 0 ? '<span class="camptag" title="在營地">🏕️</span>' : '') + '<span class="dp">' + monPic(id, { sil: !c }) + '</span><b>' + (c ? esc(ST.shownName(id)) : '？？？') + '</b>' +
+      (c ? '<small>Lv.' + lv + '</small>' + (mx ? '<small class="gold">🏆 養成</small>' : '<span class="xpbar sm"><i style="width:' + e / ST.PER * 100 + '%"></i></span><small class="hint">' + (ST.isEvo(id) ? '再 ' + (ST.MAXLV - lv) + ' 級養成' : '再 ' + (5 - lv) + ' 級進化！') + '</small>') : '<small>' + i.rare + '</small>') + '</button>' }).join('') + '</div>' +
     '<p class="note center">' + (ST.pityLeft() ? '再完成 ' + ST.pityLeft() + ' 天每日任務，一定遇到傳說夥伴。' : '') + '</p>' +
     '<h2 class="sec">營地裝飾</h2><div class="decos">' + DECOR.map(function (d) { var o = owned(d), on = (S.comp.decor || []).indexOf(d.id) >= 0; return '<button class="deco card' + (o ? '' : ' no') + (on && o ? ' on' : '') + '" data-d="' + d.id + '"><img src="../art/' + d.f + '.webp" alt=""><b>' + d.n + '</b><small>' + (o ? (on ? '擺放中' : '點一下擺放') : d.how) + '</small></button>' }).join('') + '</div>';
+  $('help2').onclick = function () { howto('pal') };
   document.querySelectorAll('[data-id]').forEach(function (el) { el.onclick = function () { palSheet(el.dataset.id) } });
   document.querySelectorAll('[data-d]').forEach(function (el) { el.onclick = function () { var d = DECOR.filter(function (x) { return x.id === el.dataset.d })[0]; if (!owned(d)) return; var a = S.comp.decor, k = a.indexOf(d.id); if (k >= 0) a.splice(k, 1); else a.push(d.id); ST.touch(); ST.save(); pals() } });
 }
@@ -92,7 +97,7 @@ function palSheet(id) {
   if (!ST.caught(id)) { sheet('<div style="text-align:center"><div class="bigpal">' + monPic(id, { sil: true }) + '</div><b>還沒遇到的夥伴</b><p class="note">' + ST.info(id).rare + '夥伴。完成任務、拿 3 顆星，就有機會遇到！</p></div>'); return }
   var i = ST.info(id), lv = ST.level(id), e = ST.exp(id) % ST.PER, camp = S.comp.camp || [];
   var sh = sheet('<div style="text-align:center"><div class="bigpal" id="bp">' + monPic(id) + '</div><b style="font-size:22px">' + esc(ST.shownName(id)) + '</b><p class="note">' + i.rare + (i.t ? ' · ' + esc(i.t) : '') + ' · 收服 ' + ST.caught(id) + ' 次</p>' +
-    '<p>Lv.' + lv + (lv < 10 ? '　<span class="xpbar"><i style="width:' + e / ST.PER * 100 + '%"></i></span> ' + e + '/' + ST.PER : '　最高等級！') + '</p>' + (!ST.isEvo(id) ? '<p class="note">升到 Lv.5 就會進化成「' + esc(i.e) + '」</p>' : '') + (i.d ? '<p>' + esc(i.d) + '</p>' : '') +
+    '<p>Lv.' + lv + (lv < ST.MAXLV ? '　<span class="xpbar"><i style="width:' + e / ST.PER * 100 + '%"></i></span> ' + e + '/' + ST.PER : '　🏆 養成了！') + '</p>' + (!ST.isEvo(id) ? '<p class="note">升到 Lv.5 就會進化成「' + esc(i.e) + '」</p>' : '') + (i.d ? '<p>' + esc(i.d) + '</p>' : '') +
     '<div class="row2"><button class="btn" id="setb"' + (ST.buddy() === id ? ' disabled' : '') + '>' + (ST.buddy() === id ? '正在陪你' : '請牠陪我') + '</button><button class="btn ghost" id="setc">' + (camp.indexOf(id) >= 0 ? '離開營地' : '放到營地') + '</button></div></div>');
   $('bp').onclick = function () { playFx($('bp'), fxOf(id), 160, 1000) };
   $('setb').onclick = function () { ST.touch(); S.comp.buddy = id; ST.save(); sh.remove(); pals() };
@@ -110,12 +115,34 @@ function shop() {
     $('rn').onclick = function () { sh.remove() }; $('ry').onclick = function () { S.red.push({ id: ST.uid(), rid: r.id, n: r.n, c: r.c, st: 'pending', at: Date.now() }); ST.emit('redeem', { rid: r.id }); ST.save(); sh.remove(); shop() } } });
 }
 
+/* ---------- ❓ 怎麼玩（夥伴／點數），可整頁唸出來；加扣點項目直接讀家長設定 ---------- */
+function howto(tab) {
+  tab = tab || 'pal'; var old = document.querySelector('.sheet-bg.howto'); if (old) old.remove();
+  var PAL = [['🏕️', '每天做完 2 個任務', '一定有夥伴來找你'], ['⭐', '練習拿到 3 顆星', '一定遇到夥伴；2 顆星有機會'], ['📅', '一天最多遇到 3 次夥伴', '明天再來'], ['🔁', '又遇到一樣的夥伴', '那一隻經驗值 +25'], ['🤝', '選一隻夥伴「陪我」', '你認真學習，牠就長大'], ['📈', '經驗值滿 25', '升 1 級'], ['✨', '升到 5 級', '進化！樣子會改變'], ['🏆', '升到 20 級', '養成了！換下一隻陪你長大'], ['🌟', '每日任務做滿 20 天', '傳說夥伴一定會來']];
+  var EXP = [['今天 2 個任務都做完', '+20'], ['每天第一次加練', '+15'], ['學會一個新東西', '+10']];
+  var on = S.tpl.filter(function (t) { return t.on && t.d }), cats = ['honest', 'respect', 'self', 'grow', 'other'];
+  var good = cats.map(function (c) { var a = on.filter(function (t) { return t.cat === c && t.d > 0 }); return a.length ? [CATN[c], a] : null }).filter(Boolean), bad = on.filter(function (t) { return t.d < 0 });
+  var h, talk;
+  if (tab === 'pal') {
+    h = '<ul class="hw">' + PAL.map(function (r) { return '<li><span class="hi">' + r[0] + '</span><span><b>' + r[1] + '</b><small>' + r[2] + '</small></span></li>' }).join('') + '</ul><p class="hsub">陪你的夥伴怎麼拿經驗值</p><ul class="hw">' + EXP.map(function (r) { return '<li><span class="hi">🤝</span><span><b>' + r[0] + '</b></span><b class="posi">' + r[1] + '</b></li>' }).join('') + '</ul><p class="note">點夥伴頁的任何一隻，可以看到牠幾級、還差多少。</p>';
+    talk = PAL.map(function (r) { return r[1] + '，' + r[2] }).join('。') + '。陪你的夥伴，' + EXP.map(function (r) { return r[0] + '，經驗值加' + r[1].slice(1) }).join('。') + '。';
+  } else {
+    h = '<p class="hsub">📚 認真學習</p><ul class="hw"><li><span class="hi">✅</span><span><b>做完 1 個每日任務</b></span><b class="posi">+5</b></li><li><span class="hi">💪</span><span><b>每天第一次加練</b></span><b class="posi">+2</b></li></ul>' +
+      '<p class="hsub">🌱 好的表現，爸媽會加點</p>' + good.map(function (g) { return '<p class="hcat">' + g[0] + '</p><ul class="hw">' + g[1].map(function (t) { return '<li><span><b>' + esc(t.label) + '</b></span><b class="posi">+' + t.d + '</b></li>' }).join('') + '</ul>' }).join('') +
+      (bad.length ? '<p class="hsub">⚠️ 這些行為會扣點</p><ul class="hw">' + bad.map(function (t) { return '<li><span><b>' + esc(t.label) + '</b><small>' + esc(CATN[t.cat] || '') + '</small></span><b class="neg">−' + (-t.d) + '</b></li>' }).join('') + '</ul>' : '') +
+      '<p class="hsub">🎁 點數怎麼用</p><ul class="hw"><li><span class="hi">🛍️</span><span><b>到「商店」選獎品，按「我想換」</b></span></li><li><span class="hi">👨‍👩‍👦</span><span><b>爸爸媽媽同意後才會扣點</b></span></li><li><span class="hi">0️⃣</span><span><b>點數最少是 0，不會變成負的</b></span></li><li><span class="hi">📣</span><span><b>爸媽加點或扣點，你會收到通知</b><small>看完按「我知道了」</small></span></li><li><span class="hi">📒</span><span><b>每一筆都記在「我的成長紀錄」</b></span></li></ul>';
+    talk = '認真學習：做完一個每日任務，加5點。每天第一次加練，加2點。好的表現，爸媽會加點：' + good.map(function (g) { return g[0] + '，' + g[1].map(function (t) { return t.label + '，加' + t.d + '點' }).join('，') }).join('。') + '。' + (bad.length ? '這些行為會扣點：' + bad.map(function (t) { return t.label + '，扣' + (-t.d) + '點' }).join('，') + '。' : '') + '點數可以到商店換獎品，爸爸媽媽同意後才會扣點。點數最少是0，不會變成負的。爸媽加點或扣點，你會收到通知，看完按我知道了。';
+  }
+  var sh = sheet('<div class="ftabs"><button data-h="pal"' + (tab === 'pal' ? ' class="on"' : '') + '>🐾 夥伴怎麼玩</button><button data-h="pts"' + (tab === 'pts' ? ' class="on"' : '') + '>🪙 點數怎麼賺</button></div><button class="say" id="hsay">🔊 唸給我聽</button>' + h);
+  sh.classList.add('howto'); sh.querySelectorAll('[data-h]').forEach(function (x) { x.onclick = function () { try { speechSynthesis.cancel() } catch (e) {} howto(x.dataset.h) } });
+  $('hsay').onclick = function () { say(talk, 'zh') };
+}
 /* ---------- 我的成長紀錄 ---------- */
 var KN = { learn: '學習獎勵', life: '生活加減點', shop: '獎品兌換', other: '其他' };
 function txKind(t) { if (t.src === 'reversal') { var o = S.tx.filter(function (x) { return x.id === t.rev })[0]; return o ? txKind(o) : 'other' } return t.src === 'learn' ? 'learn' : t.src === 'behavior' ? 'life' : t.src === 'shop' ? 'shop' : 'other' }
 function whenOf(ts) { var d = ST.dayOfTs(ts), t = new Date(ts), hm = String(t.getHours()).padStart(2, '0') + ':' + String(t.getMinutes()).padStart(2, '0'), diff = ST.dnum(ST.today()) - ST.dnum(d); return (diff === 0 ? '今天 ' : diff === 1 ? '昨天 ' : (t.getMonth() + 1) + '/' + t.getDate() + ' ') + hm }
 function txRow(t) { var k = txKind(t), sub = k === 'life' ? (CATN[t.cat] || '生活') : KN[k]; return '<li class="gr"><span class="gt"><b>' + esc(t.reason.replace(/^完成每日任務：/, '完成') + (t.reason.indexOf('完成每日任務') === 0 ? '任務' : '')) + '</b><small>' + esc(sub) + '・' + whenOf(t.at) + (t.revBy ? '・已撤銷' : '') + (t.req !== t.amt ? '・點數不夠，只扣 ' + (-t.amt) : '') + '</small></span><b class="ga ' + (t.amt < 0 ? 'neg' : 'posi') + '">' + (t.amt > 0 ? '+' : t.amt < 0 ? '−' : '') + Math.abs(t.amt) + '</b></li>' }
-function growthCard() { var L = S.tx.slice().reverse().slice(0, 3); return '<section class="card grow"><div class="ghd"><b>我的成長紀錄</b><span>🪙 ' + ST.balance() + ' 點</span></div><ul class="list gl">' + (L.map(txRow).join('') || '<li class="note">完成任務、好的表現，都會記在這裡</li>') + '</ul>' + (S.tx.length ? '<button class="btn ghost" id="gall">查看全部紀錄</button>' : '') + '</section>' }
+function growthCard() { var L = S.tx.slice().reverse().slice(0, 3); return '<section class="card grow"><div class="ghd"><b>我的成長紀錄</b><span>🪙 ' + ST.balance() + ' 點</span></div><ul class="list gl">' + (L.map(txRow).join('') || '<li class="note">完成任務、好的表現，都會記在這裡</li>') + '</ul>' + (S.tx.length ? '<button class="btn ghost" id="gall">查看全部紀錄</button>' : '') + '<button class="helpl" id="help1">❓ 點數怎麼賺？</button></section>' }
 function ledger(f) {
   f = f || 'all'; var L = S.tx.slice().reverse().filter(function (t) { return f === 'all' || txKind(t) === f });
   var old = document.querySelector('.sheet-bg.led'); if (old) old.remove();
@@ -233,7 +260,7 @@ function encounter(guaranteed, ek, cb) {
 
 /* ---------- 啟動 ---------- */
 document.querySelectorAll('.tabbar button').forEach(function (b) { b.onclick = function () { nav(b.dataset.v) } });
-$('ptsb').onclick = function () { ledger('all') }; $('pquit').onclick = function () { if (P && P.task && !confirm('先離開嗎？做到一半的任務會保留，下次可以繼續。')) return; quit() };
+$('ptsb').onclick = function () { ledger('all') }; $('helpb').onclick = function () { howto('pal') }; $('pquit').onclick = function () { if (P && P.task && !confirm('先離開嗎？做到一半的任務會保留，下次可以繼續。')) return; quit() };
 if (!S.migrated && localStorage.getItem('aliang-rocket-v1') && !S.tx.length) $('mig').hidden = false;
 window.onSynced = function () { if (!P) render() };
 loadLocal(function () { render() });
